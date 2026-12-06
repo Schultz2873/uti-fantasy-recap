@@ -1,0 +1,11 @@
+<div class="ui-panel-head"><h2 id="mlbLeadersTitle">Top MLB players</h2></div>
+<p class="ui-panel-note"><span id="weeklyLeaderRange">{{ season }} Season</span> · category leaders and the UTI team that owns them</p>
+<ul class="home-leaders" id="weeklyLeadersGrid">
+  @if (message()) {
+    <li class="home-leader-message" role="status">{{ message() }}</li>
+  } @else {
+    @for (leader of leaders(); track leader.label) {
+      <li uti-category-leader-card [leader]="leader" [attr.data-leader-index]="$index"></li>
+    }
+  }
+</ul>

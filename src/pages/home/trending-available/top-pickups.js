@@ -8,7 +8,7 @@
     2. Fallback when there is no market file: rank available players by MLB stat impact
        across the UTI categories.
 
-  Requires scripts/category-leaders.js to be loaded first for the shared helpers
+  Requires the adjacent category-leader-helpers.js to load first for the shared helpers
   (fetchHittingAndPitchingStats, getFantasyOwner, normalizePlayerName, escapeHtml, ...).
 */
 

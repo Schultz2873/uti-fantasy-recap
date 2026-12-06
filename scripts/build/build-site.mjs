@@ -24,7 +24,7 @@ const entryPoints = [
 const pageComponents = {
   index: {
     component: "import('../pages/home/home-page').then(module => module.HomePage)",
-    preload: /^(?:data\/(?:team-logos|weekly-team-stats|recaps|prize-money|draft-order)|scripts\/league-analytics)\.js/,
+    preload: /^(?:data\/(?:fantasy-owners|team-logos|weekly-team-stats|recaps|prize-money|draft-order)|scripts\/league-analytics)\.js/,
   },
   'draft-night': {
     component: "import('../pages/draft-night/draft-night-page').then(module => module.DraftNightPage)",

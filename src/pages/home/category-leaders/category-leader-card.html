@@ -1,0 +1,28 @@
+@let entry = leader();
+@let shown = player();
+<span class="home-leader-top">
+  <span class="home-leader-cat">{{ entry.label }}</span>
+  @if (entry.players.length > 1) {
+    <button class="home-leader-flip" type="button" [attr.data-tie-index]="tieIndex()"
+      [attr.aria-label]="'Tied for the lead: showing ' + (tieIndex() + 1) + ' of ' + entry.players.length + '. Show the next one.'"
+      (click)="nextPlayer()">Tied {{ tieIndex() + 1 }}/{{ entry.players.length }} <span aria-hidden="true">›</span></button>
+  }
+  <span class="home-leader-value">{{ entry.value }}</span>
+</span>
+<span class="home-leader-who">
+  @if (shown.photo; as src) {
+    <img class="home-leader-headshot" [src]="src" alt="" loading="lazy">
+  } @else {
+    <span class="home-leader-headshot is-empty" aria-hidden="true"></span>
+  }
+  <span>
+    <strong>{{ shown.name }}</strong>
+    <small>{{ shown.team || '—' }}</small>
+  </span>
+</span>
+<span class="home-leader-owner" [class.is-available]="!shown.owner">
+  @if (shown.ownerLogo; as logo) {
+    <img class="ui-team-photo is-small" [src]="logo" alt="" loading="lazy">
+  }
+  <span>{{ shown.owner || 'Available' }}</span>
+</span>
