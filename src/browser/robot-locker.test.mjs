@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const browserScripts = new URL('./', import.meta.url);
 const artSource = readFileSync(new URL('robot-locker-art.js', browserScripts), 'utf8');
-const source = readFileSync(new URL('robot-locker.js', browserScripts), 'utf8');
+const source = readFileSync(new URL('testing/robot-locker-controller.js', browserScripts), 'utf8');
 const rewardSource = readFileSync(new URL('robot-rewards.js', browserScripts), 'utf8');
 function mount(storage, extras = {}) {
   const nodes = new Map();

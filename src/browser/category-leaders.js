@@ -3,7 +3,7 @@
   Pulls player stats from the MLB Stats API and shows the leader in each UTI category,
   with arrows to cycle through tied leaders and a badge for the UTI team that owns him.
 
-  This file also defines shared helpers that scripts/top-pickups.js uses, so load it first:
+  The disabled Trending Available feature also uses these helpers:
   dates, MLB Stats API fetches, stat math, player-name matching, fantasy owner lookup, and escapeHtml.
 */
 

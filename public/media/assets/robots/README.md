@@ -46,7 +46,7 @@ Generated with the built-in imagegen tool using the previously approved six-robo
 
 - `robot-bodies-v1.png`: 1536 × 1024 transparent atlas, three columns and two rows. Slugger, Ace, Scrap / Orbit, Tank, Glitch. Each body occupies one 512 × 512 cell.
 - `robot-gear-v2.png`: 1536 × 1024 transparent equipment atlas. Cap, helmet, home jersey / away jersey, bat, glove. Its final pass removes background haze and the helmet's face opening.
-- Gear crop rectangles and individual character fitting rectangles are in `scripts/robot-locker.js`. Keep nested SVG dimensions intact; style the outer preview SVG with direct-child selectors only.
+- Gear crop rectangles and individual character fitting rectangles are in `src/browser/robot-locker-art.js`. Keep nested SVG dimensions intact; style the outer preview SVG with direct-child selectors only.
 - Existing locked reward icons remain vector previews. This art update does not grant rewards or add accounts.
 
 Body prompt: Use the supplied character lineup as style and identity reference. Create six richly rendered collectible 3D robot base bodies on a transparent 3-column, 2-row atlas: chunky cream retro Slugger, slender silver cyclops Ace, rusty patchwork Scrap, hovering baseball-shaped Orbit, broad navy armored Tank, and CRT-headed Glitch. Straight-on neutral paper-doll poses, empty hands, no caps, jerseys, gloves, bats, balls, or UI. Consistent head/chest/hand zones and full silhouettes within equal cells; expressive teal eyes, detailed worn metal and rivets.
