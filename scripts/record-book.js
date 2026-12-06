@@ -420,7 +420,7 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initialize() {
     if (!window.UTIAnalytics) return;
     const allRows = allTrackedRows();
     if (!allRows.length) return;
@@ -428,5 +428,11 @@
     setupSeasonButtons(allRows);
     renderSelection(allRows);
     renderRivalries(allRows);
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize, { once: true });
+  } else {
+    initialize();
+  }
 })();

@@ -269,7 +269,7 @@
       <b>${blowout.winner.score}–${blowout.loser.score} <span aria-hidden="true">→</span></b>`;
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initialize() {
     const recaps = Array.isArray(window.UTI_RECAPS) ? window.UTI_RECAPS : [];
     renderHero(recaps[0]);
     renderLatestRecaps(recaps);
@@ -297,5 +297,11 @@
     const standingsCard = document.getElementById("standings");
     if (draftCard) draftCard.hidden = !showDraft;
     if (standingsCard) standingsCard.hidden = showDraft;
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize, { once: true });
+  } else {
+    initialize();
+  }
 })();

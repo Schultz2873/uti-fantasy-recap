@@ -998,9 +998,9 @@ function renderPickupGroup(title, subtitle, studs, emptyText) {
 
       <div class="pickup-group-grid">
         ${studs.length
-          ? studs.map(stud => stud.addedPercent !== undefined ? renderMarketTrendCard(stud) : renderFallbackPickupCard(stud)).join("")
-          : renderMessageCard(escapeHtml(emptyText))
-        }
+      ? studs.map(stud => stud.addedPercent !== undefined ? renderMarketTrendCard(stud) : renderFallbackPickupCard(stud)).join("")
+      : renderMessageCard(escapeHtml(emptyText))
+    }
       </div>
     </div>
   `;

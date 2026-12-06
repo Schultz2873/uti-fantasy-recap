@@ -15,7 +15,7 @@
 </head>
 
 <body>
-  <script src="scripts/site-header.js?v=standings-1"></script>
+  <script src="scripts/site-header.js?v=ticker-2"></script>
   <main class="page hist">
 
     <header class="hist-head">
@@ -259,7 +259,7 @@
 
       function showSeason(year) {
         const match = seasons.find(section => section.dataset.season === year) || seasons[0];
-        seasons.forEach(section => { section.hidden = section !== match; });
+        seasons.forEach(section => {section.hidden = section !== match;});
         press([...toggle.querySelectorAll("[data-archive-year]")], toggle.querySelector(`[data-archive-year="${match.dataset.season}"]`));
       }
 
@@ -283,7 +283,7 @@
       // Links like history.html#season-2024 open that season.
       const fromHash = () => location.hash.match(/^#season-(\d{4})$/)?.[1];
       showSeason(fromHash() || seasons[0].dataset.season);
-      window.addEventListener("hashchange", () => { if (fromHash()) showSeason(fromHash()); });
+      window.addEventListener("hashchange", () => {if (fromHash()) showSeason(fromHash());});
     })();
   </script>
 </body>

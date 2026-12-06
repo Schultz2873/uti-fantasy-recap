@@ -1,5 +1,40 @@
 UTI Fantasy Baseball
 
+## Repository layout
+
+| Area | Entry points and source |
+| --- | --- |
+| League home, recaps, and records | `index.html`, `recaps.html`, `record-book.html`, and published weekly pages in `2026/` |
+| Team pages and league analytics | `team.html`, `uti-intelligence.html`, and their page scripts in `scripts/` |
+| Draft Night and Robot Locker | `draft-night.html`, `robot-locker.html`, and the corresponding scripts and styles |
+| League tools | Pages in `tools/`, including the Trade Analyzer and MLB Top 100, with page logic in `scripts/` |
+| Shared navigation and design | `scripts/site-header.js`, `styles/theme.css`, and page styles in `styles/` |
+| Data and automation | Snapshots in `data/`, import and update commands in `scripts/`, scheduled jobs in `.github/workflows/`, and reports in `exports/` |
+
+## Angular development
+
+Use Node 22.22.3+, 24.15+, or 26.x, within those release lines.
+
+```sh
+npm ci
+npm start
+```
+
+In Windows PowerShell, call the npm command launcher directly if the script execution policy blocks `npm.ps1`.
+
+```powershell
+npm.cmd ci
+npm.cmd start
+```
+
+Open `http://127.0.0.1:4200`. The preview serves a development build. Re-run `npm start` after editing source files.
+
+- `src/` contains the Angular bootstrap, native recap component, and Tailwind stylesheet.
+- `scripts/build-site.mjs` compiles the active page templates into Angular components. For existing pages, edit their original HTML and scripts. The builder generates Angular templates in `src/generated/` and loads each page's scripts after its component renders.
+- Tailwind utilities are available in Angular templates. Preflight is omitted so the existing stylesheet cascade and form styling are preserved.
+- `npm run build` produces the publishable site in `dist/uti-fantasy-baseball/browser/`. Serve that directory on a static host. The built site keeps the existing `.html` paths, query strings, and weekly archive files.
+- `npm test` runs the existing league and feature tests.
+
 Robot Locker preview:
 - Open `robot-locker.html` or choose Robot Locker in League Hub.
 - The locker currently focuses on Slugger only, with explicit body, face, torso, hand, and foot anchors for equipment. Existing outfits saved on other robot bodies migrate to Slugger while retaining eligible gear. Select a team, color, and available gear; the matchup preview updates immediately. Team colors tint the home jersey and cap; the robot's original metal finish stays intact.

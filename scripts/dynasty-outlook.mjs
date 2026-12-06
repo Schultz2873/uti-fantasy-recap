@@ -33,16 +33,22 @@ export function buildDynastyOutlook(player) {
   const productionWeight = .3 * effectiveSample;
   const productionScore = effectiveSample ? seasons.reduce((sum, s) => sum + (s.score ?? 0) * s.recency * s.reliability, 0) / effectiveSample : null;
   const score = baseline == null ? null : Math.round((baseline * (1 - productionWeight) + (productionScore ?? 0) * productionWeight) * 100) / 100;
-  return { ...player, performanceScore, dynastyOutlook: score,
-    dynastyBreakdown: { baseline, productionScore, seasons, productionWeight: Math.round(productionWeight * 1000) / 1000,
-      sourceWeight: Math.round((1 - productionWeight) * 1000) / 1000 },
-    dynastyConfidence: baseline == null ? 'No expert baseline' : productionWeight === 0 ? 'Expert baseline only' : effectiveSample < .999 ? 'Limited production sample' : 'Established production sample' };
+  return {
+    ...player, performanceScore, dynastyOutlook: score,
+    dynastyBreakdown: {
+      baseline, productionScore, seasons, productionWeight: Math.round(productionWeight * 1000) / 1000,
+      sourceWeight: Math.round((1 - productionWeight) * 1000) / 1000
+    },
+    dynastyConfidence: baseline == null ? 'No expert baseline' : productionWeight === 0 ? 'Expert baseline only' : effectiveSample < .999 ? 'Limited production sample' : 'Established production sample'
+  };
 }
 
 export function withScoreMode(player, mode) {
   const dynasty = mode === 'dynasty';
-  return { ...player, dynastyValue: dynasty ? player.dynastyOutlook : player.performanceScore,
+  return {
+    ...player, dynastyValue: dynasty ? player.dynastyOutlook : player.performanceScore,
     tier: dynasty ? 'Provisional dynasty outlook' : `${player.performanceSeason} league performance`,
     valueSource: dynasty ? 'Expert dynasty baseline + actual league production' : `Fantrax ${player.performanceSeason} actual league score`,
-    needsReview: dynasty || player.performanceScore == null };
+    needsReview: dynasty || player.performanceScore == null
+  };
 }

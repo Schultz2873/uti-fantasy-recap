@@ -3,3 +3,11 @@
 
 # Yahoo login cookie for the one-time 2023 import. Never commit.
 .yahoo-cookie
+
+# Local Chromium and Electron diagnostics.
+/debug.log
+
+/node_modules/
+/dist/
+/.angular/
+/src/generated/

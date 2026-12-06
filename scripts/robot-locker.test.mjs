@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+const artSource = readFileSync(new URL('./robot-locker-art.js', import.meta.url), 'utf8');
 const source = readFileSync(new URL('./robot-locker.js', import.meta.url), 'utf8');
 function mount(storage, extras = {}) {
   const nodes = new Map();
@@ -12,7 +13,9 @@ function mount(storage, extras = {}) {
     if (!nodes.has(id)) nodes.set(id, make());
     return nodes.get(id);
   }, querySelectorAll() { return tabs; } };
-  new Function('document', 'window', 'localStorage', source)(document, { UTI_ROSTERS: { teams: { Alpha: [], Beta: [] } }, ...extras }, storage);
+  const window = { UTI_ROSTERS: { teams: { Alpha: [], Beta: [] } }, ...extras };
+  new Function('window', artSource)(window);
+  new Function('document', 'window', 'localStorage', source)(document, window, storage);
   return { nodes, tabs, click(id, dataset) { nodes.get(id).listeners.click({ target: { closest: () => ({ dataset }) } }); } };
 }
 test('outfits persist by team, restore on reload, and reject locked gear', () => {
@@ -29,6 +32,25 @@ test('outfits persist by team, restore on reload, and reject locked gear', () =>
   assert.equal(JSON.parse(value).Beta.color, 'Orange');
   assert.equal(JSON.parse(value).Alpha.robot, 'Slugger');
   assert.match(mount(storage).nodes.get('outfitDescription').textContent, /Batting helmet/);
+});
+
+test('inventory controls update the grid without rebuilding robot artwork', () => {
+  const app = mount({ getItem: () => null, setItem() {} });
+  const writes = [];
+  for (const id of ['robotPreview', 'matchupRobot', 'opponentRobot', 'achievementList', 'gearGrid']) {
+    const node = app.nodes.get(id);
+    let html = node.innerHTML;
+    Object.defineProperty(node, 'innerHTML', {
+      get: () => html,
+      set(value) { html = value; writes.push(id); },
+    });
+  }
+
+  app.tabs.find(tab => tab.dataset.slot === 'jersey').listeners.click();
+  assert.match(app.nodes.get('gearGrid').innerHTML, /Home jersey/);
+  app.nodes.get('inventoryFilter').listeners.change({ target: { value: 'equipped' } });
+  assert.doesNotMatch(app.nodes.get('gearGrid').innerHTML, /Away jersey/);
+  assert.deepEqual(writes, ['gearGrid', 'gearGrid']);
 });
 
 test('earned gear equips and team switching rechecks source eligibility', () => {

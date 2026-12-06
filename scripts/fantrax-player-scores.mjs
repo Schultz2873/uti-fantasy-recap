@@ -17,9 +17,11 @@ export function parsePlayerExport(csv, role) {
       if (data[field] === '' || !Number.isFinite(Number(data[field]))) throw new Error(`Missing ${field} for ${data.Player}`);
       return [field, Number(data[field])];
     }));
-    return { id: data.ID.replaceAll('*', ''), name: data.Player, team: data.Team,
+    return {
+      id: data.ID.replaceAll('*', ''), name: data.Player, team: data.Team,
       positions: data.Position.split(',').map(p => p.trim()), role, rank, score, stats,
-      games: Number(data.GP || 0), atBats: role === 'hitter' && /^\d+\/\d+$/.test(data['H/AB'] || '') ? Number(data['H/AB'].split('/')[1]) : null };
+      games: Number(data.GP || 0), atBats: role === 'hitter' && /^\d+\/\d+$/.test(data['H/AB'] || '') ? Number(data['H/AB'].split('/')[1]) : null
+    };
   });
 }
 
@@ -33,7 +35,8 @@ export function applyExportScore(player, snapshot) {
     matches = matches.filter(p => team(p.team) === team(player.mlbTeam));
   }
   const entry = matches.length === 1 ? matches[0] : null;
-  return { ...player, dynastyEstimate: player.dynastyValue,
+  return {
+    ...player, dynastyEstimate: player.dynastyValue,
     dynastyValue: entry?.score ?? null,
     performanceRank: entry?.rank ?? null, performanceSeason: snapshot.season,
     performanceStats: entry?.stats || null,
@@ -44,5 +47,6 @@ export function applyExportScore(player, snapshot) {
     positions: entry?.positions || player.positions,
     needsReview: entry?.score == null,
     // Source scores already use league scoring: never apply our adjustments again.
-    leagueBaseValue: null, leagueAdjustment: 0, leagueAdjustmentApplied: false };
+    leagueBaseValue: null, leagueAdjustment: 0, leagueAdjustmentApplied: false
+  };
 }

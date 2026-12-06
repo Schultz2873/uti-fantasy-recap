@@ -27,7 +27,7 @@ test('only current Top 100 membership permits prospect labels', () => {
   assert.equal(baseballTier(cam), 'Franchise Player');
   assert.equal(isTop100Prospect(cam, []), false);
   assert.equal(isTop100Prospect(cam, [{ rank: 101, player: cam.name }]), false);
-  assert.equal(isTop100Prospect({ name: 'Jesus Made' }, [{ rank: 1, player: 'Jesús Made' }]), true);
+  assert.equal(isTop100Prospect({ name: 'Jesus Made' }, [{ rank: 1, player: 'Jes\u00fas Made' }]), true);
   assert.equal(isTop100Prospect({ name: 'Alias', aliases: ['Listed Name'] }, [{ rank: 100, player: 'Listed Name' }]), true);
   assert.equal(isTop100Prospect(cam, [{ rank: 0, player: cam.name }]), false);
 });

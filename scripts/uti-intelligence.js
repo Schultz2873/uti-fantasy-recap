@@ -59,7 +59,11 @@
   const YAHOO_SEASONS = [
     { season: 2025, src: "data/history/2025-yahoo-weekly-team-stats.js", globalName: "UTI_YAHOO_2025_WEEKLY_TEAM_STATS" },
     { season: 2024, src: "data/history/2024-yahoo-weekly-team-stats.js", globalName: "UTI_YAHOO_2024_WEEKLY_TEAM_STATS" },
-    { season: 2023, src: "data/history/2023-yahoo-weekly-team-stats.js?v=2023-full", globalName: "UTI_YAHOO_2023_WEEKLY_TEAM_STATS" }
+    {
+      season: 2023,
+      src: "data/history/2023-yahoo-weekly-team-stats.js?v=2023-full",
+      globalName: "UTI_YAHOO_2023_WEEKLY_TEAM_STATS"
+    }
   ];
 
   // Old team names that should open the current franchise's profile.
@@ -219,9 +223,9 @@
     return `
       <div class="uti-rank-chart">
         ${allPlay.map((row, index) => {
-          const pct = Number(row.winPct || 0);
-          const width = Math.max(3, (pct / maxPct) * 100);
-          return `
+      const pct = Number(row.winPct || 0);
+      const width = Math.max(3, (pct / maxPct) * 100);
+      return `
             <div class="uti-rank-row">
               <span class="uti-rank-number">${index + 1}</span>
               ${teamIdentity(row.team, false, season)}
@@ -234,7 +238,7 @@
               <strong class="uti-rank-value">${formatPct(pct)}</strong>
             </div>
           `;
-        }).join("")}
+    }).join("")}
       </div>
     `;
   }
@@ -243,8 +247,8 @@
     return `
       <div class="uti-rank-chart">
         ${powerRankings.map((row, index) => {
-          const rating = Math.max(0, Math.min(100, Number(row.rating || 0) * 100));
-          return `
+      const rating = Math.max(0, Math.min(100, Number(row.rating || 0) * 100));
+      return `
             <div class="uti-rank-row ${index < 3 ? `is-top-${index + 1}` : ""}">
               <span class="uti-rank-number">${index + 1}</span>
               ${teamIdentity(row.team, false, season)}
@@ -259,7 +263,7 @@
               <strong class="uti-rank-value">${rating.toFixed(1)}</strong>
             </div>
           `;
-        }).join("")}
+    }).join("")}
       </div>
     `;
   }
@@ -275,11 +279,11 @@
           <span>Lucky</span>
         </div>
         ${luckIndex.map((row, index) => {
-          const luck = Number(row.luck || 0);
-          const halfWidth = (Math.abs(luck) / maxAbs) * 50;
-          const isPositive = luck >= 0;
+      const luck = Number(row.luck || 0);
+      const halfWidth = (Math.abs(luck) / maxAbs) * 50;
+      const isPositive = luck >= 0;
 
-          return `
+      return `
             <div class="uti-luck-row">
               <span class="uti-rank-number">${index + 1}</span>
               ${teamIdentity(row.team, false, season)}
@@ -288,8 +292,8 @@
                 <span
                   class="uti-luck-bar ${isPositive ? "is-positive" : "is-negative"}"
                   style="${isPositive
-                    ? `left:50%;width:${halfWidth.toFixed(1)}%`
-                    : `right:50%;width:${halfWidth.toFixed(1)}%`}"
+          ? `left:50%;width:${halfWidth.toFixed(1)}%`
+          : `right:50%;width:${halfWidth.toFixed(1)}%`}"
                 ></span>
               </div>
               <strong class="uti-luck-value ${isPositive ? "is-positive" : "is-negative"}">${formatSigned(luck)}</strong>
@@ -298,7 +302,7 @@
               </span>
             </div>
           `;
-        }).join("")}
+    }).join("")}
       </div>
     `;
   }
@@ -307,9 +311,9 @@
     return `
       <div class="uti-category-grid">
         ${data.categories.map(category => {
-          const king = data.categoryKings[category][0];
-          const pct = Number(king?.winPct || 0);
-          return `
+      const king = data.categoryKings[category][0];
+      const pct = Number(king?.winPct || 0);
+      return `
             <article class="uti-category-card">
               <div class="uti-category-top">
                 <span class="uti-category-name">${escapeHtml(category)}</span>
@@ -323,7 +327,7 @@
               </div>
             </article>
           `;
-        }).join("")}
+    }).join("")}
       </div>
     `;
   }
@@ -877,7 +881,13 @@
   /* ---------- 6. Board renderers ---------- */
 
   const CURRENT_BOARD_CARDS = [
-    { kind: "allPlay", icon: "🏆", eyebrow: "All-Play King", copy: row => `${formatPct(row.winPct)} against the entire league`, tone: "is-leader" },
+    {
+      kind: "allPlay",
+      icon: "🏆",
+      eyebrow: "All-Play King",
+      copy: row => `${formatPct(row.winPct)} against the entire league`,
+      tone: "is-leader"
+    },
     { kind: "power", icon: "🔥", eyebrow: "Power #1", copy: "50% all-play · 30% categories · 20% form", tone: "is-power" },
     { kind: "luckiest", icon: "🍀", eyebrow: "Luckiest", copy: "Wins above all-play expectation", tone: "is-lucky" },
     { kind: "unluckiest", icon: "💀", eyebrow: "Unluckiest", copy: "Wins below all-play expectation", tone: "is-unlucky" }
@@ -885,10 +895,34 @@
 
   function yahooSeasonCards(season) {
     return [
-      { kind: "allPlay", icon: "🏛️", eyebrow: `${season} All-Play King`, copy: row => `${formatPct(row.winPct)} against the ${season} league`, tone: "is-history" },
-      { kind: "power", icon: "📼", eyebrow: `${season} Power #1`, copy: `${season} all-play · categories · recent form`, tone: "is-history" },
-      { kind: "luckiest", icon: "🍀", eyebrow: `${season} Luckiest`, copy: `Wins above ${season} all-play expectation`, tone: "is-history" },
-      { kind: "unluckiest", icon: "🪦", eyebrow: `${season} Unluckiest`, copy: `Wins below ${season} all-play expectation`, tone: "is-history" }
+      {
+        kind: "allPlay",
+        icon: "🏛️",
+        eyebrow: `${season} All-Play King`,
+        copy: row => `${formatPct(row.winPct)} against the ${season} league`,
+        tone: "is-history"
+      },
+      {
+        kind: "power",
+        icon: "📼",
+        eyebrow: `${season} Power #1`,
+        copy: `${season} all-play · categories · recent form`,
+        tone: "is-history"
+      },
+      {
+        kind: "luckiest",
+        icon: "🍀",
+        eyebrow: `${season} Luckiest`,
+        copy: `Wins above ${season} all-play expectation`,
+        tone: "is-history"
+      },
+      {
+        kind: "unluckiest",
+        icon: "🪦",
+        eyebrow: `${season} Unluckiest`,
+        copy: `Wins below ${season} all-play expectation`,
+        tone: "is-history"
+      }
     ];
   }
 
@@ -1018,14 +1052,14 @@
         </thead>
         <tbody>
           ${teams.map(team => {
-            const ap25 = Number(historyAllPlay[team]?.winPct || 0);
-            const ap26 = Number(currentAllPlay[team]?.winPct || 0);
-            const power25 = Number(historyPower[team]?.rating || 0) * 100;
-            const power26 = Number(currentPower[team]?.rating || 0) * 100;
-            const apDelta = (ap26 - ap25) * 100;
-            const powerDelta = power26 - power25;
+      const ap25 = Number(historyAllPlay[team]?.winPct || 0);
+      const ap26 = Number(currentAllPlay[team]?.winPct || 0);
+      const power25 = Number(historyPower[team]?.rating || 0) * 100;
+      const power26 = Number(currentPower[team]?.rating || 0) * 100;
+      const apDelta = (ap26 - ap25) * 100;
+      const powerDelta = power26 - power25;
 
-            return `
+      return `
               <tr>
                 <td>${historyTeamLink(team, "2026", true)}</td>
                 <td class="num">${formatPct(ap25)}</td>
@@ -1035,7 +1069,7 @@
                 <td class="num">${power26.toFixed(1)}</td>
                 <td class="num ${deltaClass(powerDelta)}">${signedOne(powerDelta)}</td>
               </tr>`;
-          }).join("")}
+    }).join("")}
         </tbody>
       </table>
     `;
@@ -1123,32 +1157,32 @@
       </article>
 
       ${yahooAnalytics(2023) ? historySpotlightCard("overview", {
-        label: "2023 Imported All-Play #1",
-        team: leader2023?.team,
-        season: 2023,
-        note: leader2023 ? `${formatPct(leader2023.winPct)} in imported 2023 weeks` : "—"
-      }) : ""}
+      label: "2023 Imported All-Play #1",
+      team: leader2023?.team,
+      season: 2023,
+      note: leader2023 ? `${formatPct(leader2023.winPct)} in imported 2023 weeks` : "—"
+    }) : ""}
 
       ${yahooAnalytics(2024) ? historySpotlightCard("overview", {
-        label: "2024 All-Play #1",
-        team: leader2024?.team,
-        season: 2024,
-        note: leader2024 ? `${formatPct(leader2024.winPct)} vs 2024 league` : "—"
-      }) : ""}
+      label: "2024 All-Play #1",
+      team: leader2024?.team,
+      season: 2024,
+      note: leader2024 ? `${formatPct(leader2024.winPct)} vs 2024 league` : "—"
+    }) : ""}
 
       ${yahooAnalytics(2025) ? historySpotlightCard("overview", {
-        label: "2025 All-Play #1",
-        team: leader2025?.team,
-        season: 2025,
-        note: leader2025 ? `${formatPct(leader2025.winPct)} vs 2025 league` : "—"
-      }) : ""}
+      label: "2025 All-Play #1",
+      team: leader2025?.team,
+      season: 2025,
+      note: leader2025 ? `${formatPct(leader2025.winPct)} vs 2025 league` : "—"
+    }) : ""}
 
       ${riser ? historySpotlightCard("overview", {
-        label: "Biggest Power Riser",
-        team: riser.team,
-        season: 2026,
-        note: `${riser.delta >= 0 ? "+" : ""}${riser.delta.toFixed(1)} from 2025 → 2026`
-      }) : ""}
+      label: "Biggest Power Riser",
+      team: riser.team,
+      season: 2026,
+      note: `${riser.delta >= 0 ? "+" : ""}${riser.delta.toFixed(1)} from 2025 → 2026`
+    }) : ""}
     `;
   }
 
@@ -1198,11 +1232,11 @@
       ${seasonTeasers(2025)}
 
       ${riser ? historySpotlightCard("teaser", {
-        label: "Biggest 2025 → 2026 Riser",
-        team: riser.team,
-        season: 2026,
-        note: `${riser.delta >= 0 ? "+" : ""}${riser.delta.toFixed(1)} Power`
-      }) : ""}
+      label: "Biggest 2025 → 2026 Riser",
+      team: riser.team,
+      season: 2026,
+      note: `${riser.delta >= 0 ? "+" : ""}${riser.delta.toFixed(1)} Power`
+    }) : ""}
 
       <a class="uti-history-teaser-card is-link" href="history.html">
         <span>Season Archive</span>
@@ -1276,9 +1310,9 @@
         </thead>
         <tbody>
           ${records.map(({ team, former, record }) => {
-            const played = record.games > 0;
-            const pct = played ? record.winPct * 100 : 0;
-            return `
+      const played = record.games > 0;
+      const pct = played ? record.winPct * 100 : 0;
+      return `
               <tr class="${former ? "is-former" : ""}">
                 <td class="hist-rank">${former ? "" : ++rank}</td>
                 <td class="hist-col-team"><span class="hist-team-cell">${historyTeamLink(team, preferredSeasonForTeam(team, "2026"), true)}${former ? '<span class="hist-dash hist-former">former</span>' : ""}</span>${placementSummary(team)}</td>
@@ -1286,7 +1320,7 @@
                 <td class="hist-col-pct">${played ? `<span class="hist-pct"><i><b style="width:${pct.toFixed(1)}%"></b></i>${pct.toFixed(1)}%</span>` : '<span class="hist-dash">—</span>'}</td>
                 ${Object.keys(PLACEMENT_META).map(field => `<td class="hist-place hist-col-medal">${placementMedal(team, field)}</td>`).join("")}
               </tr>`;
-          }).join("")}
+    }).join("")}
         </tbody>
       </table>
     `;
@@ -1338,8 +1372,8 @@
           </thead>
           <tbody>
             ${rows.map((row, index) => {
-              const pct = row.regular.winPct * 100;
-              return `
+      const pct = row.regular.winPct * 100;
+      return `
                 <tr>
                   <td class="hist-rank">${index + 1}</td>
                   <td class="hist-col-team">${historyTeamLink(row.team, String(season), true)}</td>
@@ -1348,7 +1382,7 @@
                   <td class="num hist-col-playoffs">${row.playoffs.games ? formatRecord(row.playoffs) : '<span class="hist-dash">—</span>'}</td>
                   <td class="hist-place">${finishBadges(row.team)}</td>
                 </tr>`;
-            }).join("")}
+    }).join("")}
           </tbody>
         </table>
       </div>
@@ -1638,11 +1672,11 @@
         <div class="pf-rank-axis" aria-hidden="true"><span>#1</span><span>#${teamCount}</span></div>
         <div class="pf-rank-plot">
           ${weeklyRanks.map(row => {
-            const isUp = row.rank < middle;
-            const size = Math.max(4, (Math.abs(middle - row.rank) / halfRange) * 50);
-            const tip = `Week ${row.week}: #${row.rank} of ${teamCount}`;
-            return `<span class="pf-rank-col" tabindex="0" role="img" aria-label="${tip}" data-tip="${tip}"><span class="pf-rank-bar ${isUp ? "is-up" : "is-down"}" style="height:${size.toFixed(1)}%"></span></span>`;
-          }).join("")}
+      const isUp = row.rank < middle;
+      const size = Math.max(4, (Math.abs(middle - row.rank) / halfRange) * 50);
+      const tip = `Week ${row.week}: #${row.rank} of ${teamCount}`;
+      return `<span class="pf-rank-col" tabindex="0" role="img" aria-label="${tip}" data-tip="${tip}"><span class="pf-rank-bar ${isUp ? "is-up" : "is-down"}" style="height:${size.toFixed(1)}%"></span></span>`;
+    }).join("")}
         </div>
       </div>
       <div class="pf-rank-weeks" aria-hidden="true"><span>Wk ${firstWeek}</span><span>Wk ${lastWeek}</span></div>

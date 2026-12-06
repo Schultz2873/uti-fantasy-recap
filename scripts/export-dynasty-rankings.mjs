@@ -12,7 +12,7 @@ const ranked = players.map(player => buildDynastyOutlook(applyExportScore(player
 if (ranked.length !== 500) throw new Error(`Only ${ranked.length} players have a dynasty baseline; cannot produce a top 500`);
 const headings = ['Rank', 'Player', 'Position', 'MLB team', 'Dynasty score', '2026 Fantrax score', 'FantraxHQ rank', 'Expert baseline points', 'Production weight (%)', 'Three-season production score', '2025 Fantrax score', '2024 Fantrax score', 'Confidence'];
 const rows = ranked.map((p, i) => [i + 1, p.name, p.positions.join('/'), p.mlbTeam, p.dynastyOutlook, p.performanceScore ?? '', p.dynastyRank,
-  p.dynastyBreakdown.baseline, Math.round(p.dynastyBreakdown.productionWeight * 1000) / 10, p.dynastyBreakdown.productionScore == null ? '' : Math.round(p.dynastyBreakdown.productionScore * 100) / 100, ...[2025, 2024].map(year => p.dynastyBreakdown.seasons.find(s => s.season === year)?.score ?? ''), p.dynastyConfidence]);
+p.dynastyBreakdown.baseline, Math.round(p.dynastyBreakdown.productionWeight * 1000) / 10, p.dynastyBreakdown.productionScore == null ? '' : Math.round(p.dynastyBreakdown.productionScore * 100) / 100, ...[2025, 2024].map(year => p.dynastyBreakdown.seasons.find(s => s.season === year)?.score ?? ''), p.dynastyConfidence]);
 const csv = value => /[",\n]/.test(String(value)) ? '"' + String(value).replaceAll('"', '""') + '"' : String(value);
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const out = fileURLToPath(new URL('../exports/', import.meta.url));
@@ -31,4 +31,8 @@ search.addEventListener('input',()=>{const query=search.value.toLowerCase();let 
 document.querySelectorAll('th button').forEach(button=>{let ascending=true;button.addEventListener('click',()=>{const column=Number(button.dataset.column);rows.sort((a,b)=>{const x=a.cells[column].textContent,y=b.cells[column].textContent;const numeric=x!==''&&y!==''&&Number.isFinite(Number(x))&&Number.isFinite(Number(y));return (numeric?Number(x)-Number(y):x.localeCompare(y))*(ascending?1:-1)});rows.forEach(row=>body.appendChild(row));document.querySelectorAll('th').forEach(th=>th.removeAttribute('aria-sort'));button.parentElement.setAttribute('aria-sort',ascending?'ascending':'descending');ascending=!ascending})});
 </script></main></body></html>`;
 fs.writeFileSync(out + '/dynasty-top-500.html', html);
-console.log(JSON.stringify({ count: rows.length, top10: rows.slice(0, 10).map(row => ({ rank: row[0], name: row[1], score: row[4] })), vargas: rows.find(row => row[1] === 'Miguel Vargas') }, null, 2));
+console.log(JSON.stringify({
+  count: rows.length,
+  top10: rows.slice(0, 10).map(row => ({ rank: row[0], name: row[1], score: row[4] })),
+  vargas: rows.find(row => row[1] === 'Miguel Vargas')
+}, null, 2));

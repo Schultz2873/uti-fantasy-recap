@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 
 test('team dropdowns populate even when the tier module fails to load', async () => {
   const html = readFileSync(new URL('../tools/uti-trade-analyzer.html', import.meta.url), 'utf8');
-  const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+  const entryPoint = html.match(/<script type="module" src="([^"]+)"><\/script>/)[1];
+  const script = readFileSync(new URL(entryPoint, new URL('../tools/uti-trade-analyzer.html', import.meta.url)), 'utf8');
   const nodes = new Map();
   const document = { getElementById(id) {
     if (!nodes.has(id)) nodes.set(id, { innerHTML: '', hidden: true, value: '' });

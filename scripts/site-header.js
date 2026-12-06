@@ -129,10 +129,9 @@
     });
   }
 
-  async function loadMissingData() {
-    for (const { src, isLoaded } of DATA_SCRIPTS) {
-      if (!isLoaded()) await loadScript(src);
-    }
+  function loadMissingData() {
+    const missing = DATA_SCRIPTS.filter(({ isLoaded }) => !isLoaded());
+    return Promise.all(missing.map(({ src }) => loadScript(src)));
   }
 
   // The season the odds are for: next year once this year's championship has been played (September on).
@@ -176,9 +175,15 @@
 
   renderHeader();
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initialize() {
     loadMissingData()
       .then(renderTicker)
       .catch(error => console.warn("League ticker could not load.", error));
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize, { once: true });
+  } else {
+    initialize();
+  }
 })();

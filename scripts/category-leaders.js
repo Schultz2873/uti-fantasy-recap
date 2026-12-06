@@ -619,7 +619,7 @@ function setupPastWeekSelect() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function initialize() {
   leaderRangeMode = document.getElementById("mlb-weekly-leaders")?.dataset.leaderRange || leaderRangeMode;
   setupPastWeekSelect();
   setupTieFlips();
@@ -632,4 +632,10 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   loadWeeklyLeaders();
-});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initialize, { once: true });
+} else {
+  initialize();
+}

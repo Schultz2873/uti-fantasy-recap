@@ -245,8 +245,14 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initialize() {
     loadHomeRunPool();
     if (!POOL_IS_FINAL) setInterval(loadHomeRunPool, HOME_RUN_POOL_REFRESH_MS);
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initialize, { once: true });
+  } else {
+    initialize();
+  }
 })();

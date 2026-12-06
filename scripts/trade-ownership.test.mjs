@@ -6,8 +6,8 @@ import { players } from '../data/players.js';
 import { reconcileRosters } from './trade-rosters.mjs';
 
 test('the real analyzer search never restores dropped players from historical owners', () => {
-  const html = fs.readFileSync(new URL('../tools/uti-trade-analyzer.html', import.meta.url), 'utf8');
-  const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/\s+init\(\);\s*$/, '');
+  const script = fs.readFileSync(new URL('./trade-analyzer.mjs', import.meta.url), 'utf8')
+    .replace(/\s+init\(\);\s*$/, '');
   const window = {};
   new Function('window', fs.readFileSync(new URL('../data/rosters.js', import.meta.url), 'utf8'))(window);
   const context = vm.createContext({ document: { getElementById: () => ({}) }, window, console, URL });

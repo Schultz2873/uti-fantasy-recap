@@ -9,7 +9,7 @@
 (() => {
   const HITTING = ["R", "HR", "RBI", "BB", "SO", "NSB", "AVG", "TB"];
   const PITCHING = ["W", "L", "QS", "K", "ERA", "WHIP", "NS", "BAA"];
-  
+
   // Field spots follow the wide stadium reference; bullpens occupy the top 16%.
   const FIELD_SPOTS = {
     C: [[50, 94]],
@@ -136,14 +136,16 @@
 
   function honorsMarkup(H, team, seasons, results) {
     const record = H.franchiseRecord(team);
-    const championships = results.filter(r => r.champion === team).map(r => Number(r.season)).sort((a,b) => b-a);
+    const championships = results.filter(r => r.champion === team).map(r => Number(r.season)).sort((a, b) => b - a);
     const playoffs = seasons.filter(year => H.franchiseRecord(team, null, year, 'playoffs').games > 0);
-    const awards = results.map(r => ({ year: r.season, honors: [
-      r.champion === team ? ['gold', '&#127942;', 'League champion'] : null,
-      r.runnerUp === team ? ['silver', '&#129352;', 'Runner-up'] : null,
-      r.thirdPlace === team ? ['bronze', '&#129353;', 'Third place'] : null,
-      r.regularSeasonFirst === team ? ['teal', '&#128081;', 'Best regular-season record'] : null
-    ].filter(Boolean) })).filter(r => r.honors.length).sort((a,b) => b.year-a.year);
+    const awards = results.map(r => ({
+      year: r.season, honors: [
+        r.champion === team ? ['gold', '&#127942;', 'League champion'] : null,
+        r.runnerUp === team ? ['silver', '&#129352;', 'Runner-up'] : null,
+        r.thirdPlace === team ? ['bronze', '&#129353;', 'Third place'] : null,
+        r.regularSeasonFirst === team ? ['teal', '&#128081;', 'Best regular-season record'] : null
+      ].filter(Boolean)
+    })).filter(r => r.honors.length).sort((a, b) => b.year - a.year);
     return `<div class="honors-spotlight"><div class="honors-trophy" aria-hidden="true">&#127942;</div><div><span class="honors-kicker">The trophy room</span><strong>${championships.length ? championships.length + (championships.length === 1 ? ' championship' : ' championships') : 'The next chapter awaits'}</strong><span>${championships.length ? championships.join(' &middot; ') : 'Building toward the first league title'}</span></div></div>
       <div class="honors-numbers"><div><span>All-time record</span><strong>${escapeHtml(formatRecord(record))}</strong><small>${seasons.length ? 'Member since ' + seasons[0] : 'League history'}</small></div><div><span>Playoff appearances</span><strong>${playoffs.length}</strong><small>${playoffs.length ? playoffs.join(' &middot; ') : 'First appearance still ahead'}</small></div></div>
       <section class="honors-section"><h3>Honors by season</h3>${awards.length ? '<ol class="honors-timeline">' + awards.map(row => '<li><span class="honors-year">' + escapeHtml(row.year) + '</span><div>' + row.honors.map(([tone, icon, label]) => '<div class="honors-award is-' + tone + '"><span aria-hidden="true">' + icon + '</span><strong>' + label + '</strong></div>').join('') + '</div></li>').join('') + '</ol>' : '<p class="honors-empty">No podium finishes yet. There is room on the shelf.</p>'}</section>
@@ -335,10 +337,10 @@
     document.getElementById("teamCats").innerHTML = [["Hitting", HITTING], ["Pitching", PITCHING]].map(([group, list]) => `
       <h3>${group}</h3>
       ${list.map(category => {
-        const pct = share(category);
-        if (pct == null) return "";
-        return `<div class="cat" title="${category}: won ${pct}% of matchups"><b>${category}</b><span class="track"><span class="bar ${pct >= 50 ? "up" : "down"}" style="width:${Math.abs(pct - 50)}%"></span></span><em>${pct}%</em></div>`;
-      }).join("")}`).join("");
+      const pct = share(category);
+      if (pct == null) return "";
+      return `<div class="cat" title="${category}: won ${pct}% of matchups"><b>${category}</b><span class="track"><span class="bar ${pct >= 50 ? "up" : "down"}" style="width:${Math.abs(pct - 50)}%"></span></span><em>${pct}%</em></div>`;
+    }).join("")}`).join("");
   }
 
   function renderRivals(H, team) {

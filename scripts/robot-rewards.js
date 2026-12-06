@@ -95,8 +95,10 @@
         earnedWeek = history[gear.metric][gear.target - 1] ?? null;
       }
       const unlocked = known && progress >= gear.target;
-      return { ...gear, progress, known, unlocked, earnedWeek, season,
-        evidence: gear.metric === 'starter' ? 'Included with every robot' : !known ? (gear.metric === 'manual' ? 'Commissioner verification needed' : 'Source data unavailable') : unlocked ? `${season}${earnedWeek ? ` · Week ${earnedWeek}` : ' · Season finish'}` : `${Math.min(progress, gear.target)} / ${gear.target}` };
+      return {
+        ...gear, progress, known, unlocked, earnedWeek, season,
+        evidence: gear.metric === 'starter' ? 'Included with every robot' : !known ? (gear.metric === 'manual' ? 'Commissioner verification needed' : 'Source data unavailable') : unlocked ? `${season}${earnedWeek ? ` · Week ${earnedWeek}` : ' · Season finish'}` : `${Math.min(progress, gear.target)} / ${gear.target}`
+      };
     });
   }
   window.UTIRobotRewards = { catalog, evaluate };

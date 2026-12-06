@@ -87,7 +87,9 @@ export function applyFantraxHQ(player, snapshot) {
   // A transparent local value curve, not FantraxHQ's trade prices. Expert rank
   // replaces the dynasty formula without adding age/position/upside weights again.
   const dynastyValue = Math.round(100 / Math.sqrt(1 + (entry.rank - 1) / 25));
-  return { ...player, localDynastyValue: player.dynastyValue, dynastyValue,
+  return {
+    ...player, localDynastyValue: player.dynastyValue, dynastyValue,
     dynastyRank: entry.rank, rankingUpdated: snapshot.updated, rankingUrl: snapshot.url,
-    valueSource: 'FantraxHQ Roto rank; estimated trade points', needsReview: false };
+    valueSource: 'FantraxHQ Roto rank; estimated trade points', needsReview: false
+  };
 }

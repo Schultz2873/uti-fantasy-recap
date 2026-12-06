@@ -2,7 +2,7 @@
    Fixes 7D / 14D / SEA showing season-only stats by reading a real
    range-specific stat object first, then running the best-highlight picker.
 */
-(function () {
+(function() {
   const RANGE_LABELS = { last7: 'Last 7', last14: 'Last 14', season: 'Season' };
   const RANGE_ALIASES = {
     last7: ['last7', 'last7days', 'last_7', 'last_7_days', 'lastSeven', 'lastSevenDays', 'stats7', 'stats7days', 'statsLast7', 'last7Stats', 'sevenDayStats', 'recent7', 'recent7Stats', 'rolling7', 'rolling7days', 'period7', 'split7', '7day', '7days', '7', 'week'],
@@ -401,7 +401,7 @@
     apply();
   });
   window.applyTrendingBestRangeStats = apply;
-  window.debugTrendingRangeStats = function () {
+  window.debugTrendingRangeStats = function() {
     return trendPlayers().map(player => ({
       name: getPlayerName(player),
       last7: Object.keys(findRangeStats(player, 'last7') || {}),
