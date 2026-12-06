@@ -39,6 +39,7 @@ Open `http://127.0.0.1:4200`. The preview serves a development build. Re-run `np
 - The disabled Trending Available template and scripts are grouped in `src/pages/home/trending-available/`. The Angular build leaves those files out of the published site.
 - The Record Book's All-Star archive renders from typed component inputs. Edit the 2026 roster in `data/all-stars.js` and its presentation in `src/pages/record-book/`. The historical records still use the existing Record Book script.
 - The Trade Analyzer's TypeScript data service loads the roster and rating snapshots. Its existing browser view handles interactions and shares pure tier and package calculations in `src/domain/trades/`.
+- MLB Top 100 lives in `src/pages/mlb-top-100/`. Its TypeScript data service reads the ranking, ownership, and logo snapshots. The Angular page handles search, filters, and temporary ownership edits.
 - The Fantrax API client is a Node TypeScript module in `scripts/fantrax/`. It shares the existing import jobs' credential handling. Run `npm run typecheck:scripts` to check Node TypeScript files.
 - `scripts/build/build-site.mjs` compiles compatibility page templates into Angular components. The builder writes generated templates in `src/generated/` and loads each page's UI scripts after its component renders.
 - Tailwind utilities are available in Angular templates. Preflight is omitted so the existing stylesheet cascade and form styling are preserved.
