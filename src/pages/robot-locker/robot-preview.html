@@ -1,0 +1,24 @@
+<div class="stage-toolbar">
+  <label for="lockerTeam">Team</label>
+  <select id="lockerTeam" #teamSelect (change)="state.selectTeam(teamSelect.value)">
+    @for (team of state.teams; track team) {
+      <option [value]="team" [selected]="team === state.team()">{{ team }}</option>
+    }
+  </select>
+</div>
+<div id="robotPreview" class="robot-art" [innerHTML]="state.preview()"></div>
+<div class="stage-caption">
+  <span class="eyebrow">READY FOR THE MATCHUP</span>
+  <h2 id="robotName">Slugger</h2>
+  <p id="outfitDescription">{{ state.description() }}</p>
+</div>
+<fieldset class="color-choices">
+  <legend>Team color</legend>
+  <div id="colorChoices">
+    @for (color of state.colors; track color[0]) {
+      <button type="button" [attr.data-color]="color[0]" [style.--swatch]="color[1]"
+        [attr.aria-label]="color[0]" [attr.aria-pressed]="state.look().color === color[0]"
+        (click)="state.selectColor(color[0])"></button>
+    }
+  </div>
+</fieldset>

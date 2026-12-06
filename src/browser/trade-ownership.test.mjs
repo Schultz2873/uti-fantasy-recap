@@ -2,14 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { players } from '../data/players.js';
-import { reconcileRosters } from './trade-rosters.mjs';
+import { players } from '../../data/players.js';
+import { reconcileRosters } from '../domain/trades/trade-rosters.mjs';
 
 test('the real analyzer search never restores dropped players from historical owners', () => {
   const script = fs.readFileSync(new URL('./trade-analyzer.mjs', import.meta.url), 'utf8')
     .replace(/\s+init\(\);\s*$/, '');
   const window = {};
-  new Function('window', fs.readFileSync(new URL('../data/rosters.js', import.meta.url), 'utf8'))(window);
+  new Function('window', fs.readFileSync(new URL('../../data/rosters.js', import.meta.url), 'utf8'))(window);
   const context = vm.createContext({ document: { getElementById: () => ({}) }, window, console, URL });
   vm.runInContext(script + `
     globalThis.analyzer = {

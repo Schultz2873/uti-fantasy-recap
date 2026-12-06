@@ -1,0 +1,19 @@
+<div>
+  <p class="eyebrow">ON THE FIELD</p>
+  <h2 id="matchupTitle">A little more personality on game day.</h2>
+  <p>Your equipped look follows you into matchups.</p>
+</div>
+<div class="robot-matchup">
+  <div class="matchup-owner">
+    <div id="matchupRobot" [innerHTML]="state.matchup()"></div>
+    <span id="matchupTeam">{{ state.team() }}</span>
+  </div>
+  <div class="matchup-vs">
+    <span>VS</span>
+    <small>Matchup preview</small>
+  </div>
+  <div class="matchup-owner">
+    <div id="opponentRobot" [innerHTML]="state.opponent"></div>
+    <span>The opposition</span>
+  </div>
+</div>

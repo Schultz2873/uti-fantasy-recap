@@ -1,0 +1,79 @@
+<main class="page record-book">
+  <header class="hero rb-hero">
+    <span class="ui-kicker">Every season since 2023</span>
+    <h1>Record Book</h1>
+    <p class="deck">
+      The best weeks, the worst beatdowns, the longest streaks, the luckiest wins, and who owns whom.
+      Everything updates from the weekly stats.
+    </p>
+    <div class="hist-seg rb-seasons" role="group" aria-label="Season" id="rbSeasons"></div>
+  </header>
+
+  <section class="rb-highlights" id="rbHighlights" aria-label="Records"></section>
+
+  <section class="ui-panel" aria-labelledby="categoryRecordsTitle">
+    <div class="ui-panel-head">
+      <h2 id="categoryRecordsTitle">Best single weeks</h2>
+      <p>Top team-week in each category, <span data-rb-span></span>. Week 1 and the All-Star break week (both about two weeks long) are left out. Saves + holds was a 2023–2025 category; net saves and opponent average started in 2026.</p>
+    </div>
+    <div class="rb-record-grid" id="rbCategoryRecords"></div>
+  </section>
+
+  <div class="rb-two-up">
+    <section class="ui-panel" aria-labelledby="blowoutsTitle">
+      <div class="ui-panel-head">
+        <h2 id="blowoutsTitle">Biggest blowouts</h2>
+        <p>Widest category margins, <span data-rb-span></span></p>
+      </div>
+      <ol class="rb-list" id="rbBlowouts"></ol>
+    </section>
+
+    <section class="ui-panel" aria-labelledby="streaksTitle">
+      <div class="ui-panel-head">
+        <h2 id="streaksTitle">Streaks</h2>
+        <p>Current, best, and worst runs within a season, playoffs included</p>
+      </div>
+      <ol class="rb-list" id="rbStreaks"></ol>
+    </section>
+  </div>
+
+  <div class="rb-two-up">
+    <section class="ui-panel" aria-labelledby="robbedTitle">
+      <div class="ui-panel-head">
+        <h2 id="robbedTitle">Robbed</h2>
+        <p>Top-3 week against the whole league, still lost</p>
+      </div>
+      <ol class="rb-list" id="rbRobbed"></ol>
+    </section>
+
+    <section class="ui-panel" aria-labelledby="stolenTitle">
+      <div class="ui-panel-head">
+        <h2 id="stolenTitle">Stolen</h2>
+        <p>Bottom-3 week against the whole league, still won</p>
+      </div>
+      <ol class="rb-list" id="rbStolen"></ol>
+    </section>
+  </div>
+
+  <section class="ui-panel" aria-labelledby="rivalriesTitle">
+    <div class="ui-panel-head">
+      <h2 id="rivalriesTitle">Rivalry ledger</h2>
+      <p>Every tracked matchup, 2023–2026, playoffs included</p>
+    </div>
+    <div class="rb-two-up rb-rivalries">
+      <div>
+        <h3 class="ui-label">Most lopsided</h3>
+        <ol class="rb-list" id="rbLopsided"></ol>
+      </div>
+      <div>
+        <h3 class="ui-label">Closest rivalries</h3>
+        <ol class="rb-list" id="rbEven"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-card allstar-compact-section allstar-archive-section" id="all-star-week" uti-all-star-archive [teams]="allStarTeams" [logos]="teamLogos"></section>
+
+  <div class="footer-note">UTI Fantasy Baseball is powered by Busch Light, Malort, and weekly shots from your
+    weekly losers.</div>
+</main>

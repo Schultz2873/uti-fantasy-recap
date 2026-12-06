@@ -1,0 +1,19 @@
+<p class="eyebrow">A TROPHY CASE YOU CAN WEAR</p>
+<h2 id="achievementTitle">Chase the next piece.</h2>
+<p id="achievementSummary">{{ state.earnedCount() }} of {{ state.achievements().length }} rewards earned · 2026 archive</p>
+<details>
+  <summary>View achievement list and progress</summary>
+  <div id="achievementList">
+    @for (item of state.achievements(); track item.id) {
+      <article class="achievement-row">
+        <span [class]="'rarity-dot rarity-' + item.rarity.toLowerCase()" aria-hidden="true"></span>
+        <div>
+          <strong>{{ item.name }}</strong>
+          <p>{{ item.requirement }}</p>
+          <small>{{ item.unlocked ? 'Earned ' : '' }}{{ item.evidence }} · {{ state.labels[item.slot] }} · {{ item.rarity }}</small>
+        </div>
+        <span class="achievement-state">{{ item.unlocked ? 'Earned' : item.known ? state.progress(item) + ' / ' + item.target : 'Not verified' }}</span>
+      </article>
+    }
+  </div>
+</details>

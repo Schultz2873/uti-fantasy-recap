@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { reconcileRosters, rosterName } from './trade-rosters.mjs';
-import { players, calculateDynastyValue } from '../data/players.js';
+import { players, calculateDynastyValue } from '../../../data/players.js';
 
 test('every saved roster player is available on the correct team', () => {
   const window = {};
-  new Function('window', fs.readFileSync(new URL('../data/rosters.js', import.meta.url), 'utf8'))(window);
+  new Function('window', fs.readFileSync(new URL('../../../data/rosters.js', import.meta.url), 'utf8'))(window);
   const reconciled = reconcileRosters(players, window.UTI_ROSTERS);
   for (const [team, rows] of Object.entries(window.UTI_ROSTERS.teams)) {
     for (const row of rows) {

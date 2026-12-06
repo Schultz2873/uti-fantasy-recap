@@ -8,14 +8,14 @@ test('baseball tier boundaries use overall ranks and preserve missing ratings', 
   }
 });
 test('performance ranks and prospect outlook are separate', () => {
-  globalThis.TOP_100_PLAYERS = [{ rank: 1, player: 'Test Prospect' }];
+  const rankings = [{ rank: 1, player: 'Test Prospect' }];
   const player = { name: 'Test Prospect', dynastyRank: 30, performanceRank: 200, riskTier: 'prospectHitter' };
-  assert.equal(baseballTier(player), 'Blue-Chip Prospect');
-  assert.equal(baseballTier(player, 'performance'), 'Role Player');
-  assert.equal(baseballTier({ ...player, dynastyRank: 100 }), 'Strong Prospect');
-  assert.equal(baseballTier({ ...player, dynastyRank: 300 }), 'Developmental Prospect');
-  assert.equal(baseballTier({ ...player, dynastyRank: null }), 'Unrated');
-  delete globalThis.TOP_100_PLAYERS;
+  assert.equal(baseballTier(player, 'dynasty', rankings), 'Blue-Chip Prospect');
+  assert.equal(baseballTier(player, 'performance', rankings), 'Role Player');
+  assert.equal(baseballTier({ ...player, dynastyRank: 100 }, 'dynasty', rankings), 'Strong Prospect');
+  assert.equal(baseballTier({ ...player, dynastyRank: 300 }, 'dynasty', rankings), 'Developmental Prospect');
+  assert.equal(baseballTier({ ...player, dynastyRank: null }, 'dynasty', rankings), 'Unrated');
+  assert.equal(packageTiers([player, player], 'dynasty', rankings), '2 × Blue-Chip Prospect');
 });
 test('packages retain picks and count tiers without summing ranks', () => {
   assert.equal(packageTiers([]), 'No assets');

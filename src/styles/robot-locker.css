@@ -208,7 +208,8 @@
   gap: 8px;
 }
 
-.gear-item>svg {
+.gear-item>svg,
+.gear-item-art>svg {
   width: 100%;
   height: 90px;
 }
@@ -234,7 +235,8 @@
   cursor: not-allowed;
 }
 
-.gear-item:disabled>svg {
+.gear-item:disabled>svg,
+.gear-item:disabled .gear-item-art>svg {
   opacity: .38;
   filter: grayscale(.7);
 }

@@ -793,8 +793,11 @@ async function init() {
     renderTeamSelects();
 
     // Initialize team choices before loading optional rating dependencies.
-    // Version the module because its exported interface changed with Top 100 membership.
-    ({ baseballTier, packageTiers, isTop100Prospect } = await import('./baseball-tiers.mjs?v=top100-membership-1'));
+    const tiers = await import('./baseball-tiers.mjs?v=explicit-rankings-1');
+    const rankings = window.TOP_100_PLAYERS ?? [];
+    baseballTier = (player, mode) => tiers.baseballTier(player, mode, rankings);
+    packageTiers = (players, mode) => tiers.packageTiers(players, mode, rankings);
+    isTop100Prospect = player => tiers.isTop100Prospect(player, rankings);
 
     const module = await loadPlayersModule();
     if (!module.players || !Array.isArray(module.players)) {

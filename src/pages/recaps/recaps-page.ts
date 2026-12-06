@@ -1,16 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-
-interface Recap {
-  week: number;
-  label: string;
-  title: string;
-  summary: string;
-  href: string;
-  tags?: string[];
-}
+import { RecapCard, type Recap } from './recap-card';
 
 @Component({
   selector: 'uti-page',
+  standalone: true,
+  imports: [RecapCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="page">
@@ -21,21 +15,7 @@ interface Recap {
         <p id="recapCount" class="ui-panel-note">{{ recaps.length }} recaps · newest first</p>
         <ul id="recapList" class="ui-recap-list m-0 grid list-none p-0">
           @for (recap of recaps; track recap.href) {
-            <li class="ui-recap">
-              <span class="ui-recap-week"><small>Week</small>{{ recap.week }}</span>
-              <div class="ui-recap-body">
-                <span class="ui-label">{{ recap.label }}</span>
-                <a [href]="recap.href">{{ recap.title }}</a>
-                <p>{{ recap.summary }}</p>
-                @if (recap.tags?.length) {
-                  <div class="ui-recap-tags">
-                    @for (tag of recap.tags; track $index) {
-                      <span>{{ tag }}</span>
-                    }
-                  </div>
-                }
-              </div>
-            </li>
+            <li uti-recap-card class="ui-recap" [recap]="recap"></li>
           }
         </ul>
       </section>

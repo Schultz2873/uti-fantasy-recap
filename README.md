@@ -4,11 +4,10 @@ UTI Fantasy Baseball
 
 | Area | Entry points and source |
 | --- | --- |
-| League home, recaps, and records | `index.html`, `recaps.html`, `record-book.html`, and published weekly pages in `2026/` |
-| Team pages and league analytics | `team.html`, `uti-intelligence.html`, and their page scripts in `scripts/` |
-| Draft Night and Robot Locker | `draft-night.html`, `robot-locker.html`, and the corresponding scripts and styles |
-| League tools | Pages in `tools/`, including the Trade Analyzer and MLB Top 100, with page logic in `scripts/` |
-| Shared navigation and design | `scripts/site-header.js`, `styles/theme.css`, and page styles in `styles/` |
+| Pages and Angular features | One folder per page in `src/pages/`, with the HTML document, Angular components, templates, and feature state together |
+| Browser scripts and styles | `src/browser/` and `src/styles/` |
+| Static files | Weekly recaps in `public/archive/`, images in `public/media/`, and mockups in `public/previews/` |
+| Trade rules and tests | Ranking tiers, package comparisons, and roster matching in `src/domain/trades/` |
 | Data and automation | Snapshots in `data/`, import and update commands in `scripts/`, scheduled jobs in `.github/workflows/`, and reports in `exports/` |
 
 ## Angular development
@@ -29,23 +28,27 @@ npm.cmd start
 
 Open `http://127.0.0.1:4200`. The preview serves a development build. Re-run `npm start` after editing source files.
 
-- `src/` contains the Angular bootstrap, native recap component, and Tailwind stylesheet.
-- `scripts/build-site.mjs` compiles the active page templates into Angular components. For existing pages, edit their original HTML and scripts. The builder generates Angular templates in `src/generated/` and loads each page's scripts after its component renders.
+- `src/` contains the Angular bootstrap and Tailwind stylesheet. Under `src/pages/`, each feature keeps its standalone components next to their templates and state.
+- Each `*.document.html` file defines a published page's metadata and resource links. If the page has a native Angular template, edit the adjacent `*-page.html` to change what the page displays.
+- The homepage and Draft Night still use their document markup for their standalone sections. Their scripts in `src/browser/` handle feature behavior.
+- The Record Book's All-Star archive renders from typed component inputs. Edit the 2026 roster in `data/all-stars.js` and its presentation in `src/pages/record-book/`. The historical records still use the existing Record Book script.
+- Trade tiers in `src/domain/trades/baseball-tiers.mjs` are pure functions. The Trade Analyzer passes its Top 100 rankings into them explicitly.
+- `scripts/build/build-site.mjs` compiles compatibility page templates into Angular components. The builder writes generated templates in `src/generated/` and loads each page's UI scripts after its component renders.
 - Tailwind utilities are available in Angular templates. Preflight is omitted so the existing stylesheet cascade and form styling are preserved.
-- `npm run build` produces the publishable site in `dist/uti-fantasy-baseball/browser/`. Serve that directory on a static host. The built site keeps the existing `.html` paths, query strings, and weekly archive files.
+- `npm run build` produces the publishable site in `dist/uti-fantasy-baseball/browser/`. Configure hosting to publish that output directory. If GitHub Pages currently serves the source branch root, switch it to a deployment that uploads the build output. The built site keeps the existing `.html` paths, query strings, and weekly archive files.
 - `npm test` runs the existing league and feature tests.
 
 Robot Locker preview:
 - Open `robot-locker.html` or choose Robot Locker in League Hub.
 - The locker currently focuses on Slugger only, with explicit body, face, torso, hand, and foot anchors for equipment. Existing outfits saved on other robot bodies migrate to Slugger while retaining eligible gear. Select a team, color, and available gear; the matchup preview updates immediately. Team colors tint the home jersey and cap; the robot's original metal finish stays intact.
-- The cap, home/away jerseys, bat, and mitt use complete fitted character renders. `assets/robots/slugger-fitted-bat-v1.png` has Slugger gripping the bat; `slugger-fitted-mitt-v2.png` uses a smaller glove resting at the hip with a visible forearm/wrist connection. Each atlas has four 627px cells for home/away and cap/bare head. Source `slugger-fitted-outfits-v1.png` remains as the clothing-only reference. Gold/team colors and earned equipment finishes affect only selected regions. Other gear remains prototype art and needs an equivalent fitted artwork pass.
-- The batting helmet uses `assets/robots/slugger-fitted-helmet-v1.png`, with home/away columns and bat/mitt rows. It is rendered directly around Slugger's head and ears; no separate helmet overlay remains. Other headwear still selects the earlier cap/bare-head outfit atlases.
-- Eye gear now uses `assets/robots/slugger-optic-visors-v1.png`: Cyclops-style single red optic slit in gold or gunmetal housing, painted into complete head renders. Atlas columns are cap/helmet/bare head; rows are the Rare/Epic visor designs. Existing `clean` and `precision` item IDs and achievement requirements are retained. Unequipping restores the original eyes. Cap colors affect only cap fabric, not the red lens.
+- The cap, home/away jerseys, bat, and mitt use complete fitted character renders. `public/media/assets/robots/slugger-fitted-bat-v1.png` has Slugger gripping the bat; `slugger-fitted-mitt-v2.png` uses a smaller glove resting at the hip with a visible forearm/wrist connection. Each atlas has four 627px cells for home/away and cap/bare head. Source `slugger-fitted-outfits-v1.png` remains as the clothing-only reference. Gold/team colors and earned equipment finishes affect only selected regions. Other gear remains prototype art and needs an equivalent fitted artwork pass.
+- The batting helmet uses `public/media/assets/robots/slugger-fitted-helmet-v1.png`, with home/away columns and bat/mitt rows. It is rendered directly around Slugger's head and ears; no separate helmet overlay remains. Other headwear still selects the earlier cap/bare-head outfit atlases.
+- Eye gear now uses `public/media/assets/robots/slugger-optic-visors-v1.png`: Cyclops-style single red optic slit in gold or gunmetal housing, painted into complete head renders. Atlas columns are cap/helmet/bare head; rows are the Rare/Epic visor designs. Existing `clean` and `precision` item IDs and achievement requirements are retained. Unequipping restores the original eyes. Cap colors affect only cap fabric, not the red lens.
 - Gear is a wearable achievement collection: 21 items across headwear, jerseys, hands, visors, shoulders, power cores, back, cleats, and companions. Common starter gear is included; Rare, Epic, and Legendary gear follows proposed achievement rules.
-- `scripts/robot-rewards.js` derives preview unlocks and progress from the 2026 weekly archive and recorded 2026 season finishes. Paired official 16-category scores must agree; missing or duplicate rows are excluded. Matchup/category ties do not count as wins; weekly HR-lead ties share the reward and require all ten teams. Unavailable sources and commissioner awards stay unverified.
+- `src/browser/robot-rewards.js` derives preview unlocks and progress from the 2026 weekly archive and recorded 2026 season finishes. Paired official 16-category scores must agree; missing or duplicate rows are excluded. Matchup/category ties do not count as wins; weekly HR-lead ties share the reward and require all ten teams. Unavailable sources and commissioner awards stay unverified.
 - This is a browser-local prototype, not authenticated ownership. Each team's selected outfit persists separately in localStorage; unlocked inventory is recomputed from source data, not trusted from local storage. The page explicitly uses the 2026 archive; update its snapshot binding before connecting another season's weekly dataset.
 - Account linking, shared outfits across devices, and server-verified unlocks require the future backend. Saved local data is validated for rendering but is not a security boundary.
-- Checks: `node --test scripts/robot-locker.test.mjs scripts/robot-rewards.test.mjs`. See `docs/robot-achievements.md` for the achievement catalog and backend plan.
+- Checks: `node --test src/browser/robot-locker.test.mjs src/browser/robot-rewards.test.mjs`. See `docs/robot-achievements.md` for the achievement catalog and backend plan.
 
 Draft Night:
 - The navy/teal dashboard shows Best Available, the full round-by-round board,
@@ -82,7 +85,7 @@ Trade package comparison:
 - Run `node scripts/audit-dynasty-ratings.mjs` to regenerate
   `exports/dynasty-ratings-audit.md`. This checks model consistency and highlights
   assumptions; it does not validate future performance or trade market prices.
-- Tests: `node --test scripts/trade-package-values.test.mjs`.
+- Tests: `node --test src/domain/trades/trade-package-values.test.mjs`.
 
 Dynasty outlook and performance views:
 - `scripts/dynasty-outlook.mjs` combines the unadjusted FantraxHQ rank-derived
@@ -224,4 +227,4 @@ Trade analyzer baseball tiers:
 - Dynasty labels follow overall FantraxHQ ranks: 1-25 Franchise Player, 26-75 All-Star, 76-175 Core Starter, 176-350 Role Player, 351+ Depth Piece. Missing ranks remain Unrated.
 - Only members of the shared MLB Top 100 list in tools/players-data.js qualify as prospects; old risk/future flags are ignored for membership. These players use Blue-Chip (1-75), Strong (76-175), and Developmental (176+) Prospect labels on the same overall list. Performance mode instead uses actual-season overall ranks and regular player labels.
 - Picks retain year and round. Package tiers are counted, never summed. The trade assessment retains the existing provisional valuation model and roster-space adjustment.
-- Tests: `node --test scripts/baseball-tiers.test.mjs`.
+- Tests: `node --test src/domain/trades/baseball-tiers.test.mjs`.

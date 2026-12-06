@@ -1,17 +1,62 @@
 import { spawnSync } from 'node:child_process';
-import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse, parseFragment, serialize, serializeOuter } from 'parse5';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const sourcePages = join(root, 'src/pages');
 const generated = join(root, 'src/generated');
 const output = join(root, 'dist/uti-fantasy-baseball/browser');
+// The Trade Analyzer also uses these modules in the browser. Node import,
+// export, and test commands consume them from scripts/ directly.
+const sharedBrowserModules = [
+  'dynasty-outlook.mjs', 'fantrax-player-scores.mjs',
+  'fantraxhq-rankings.mjs', 'player-stat-model.mjs',
+];
 const entryPoints = [
   'index.html', 'recaps.html', 'team.html', 'uti-intelligence.html',
   'record-book.html', 'league-contract.html', 'draft-night.html', 'robot-locker.html',
   'tools/home-run-pool.html', 'tools/mlb-top-100.html', 'tools/uti-trade-analyzer.html',
 ];
+
+const pageComponents = {
+  index: {
+    component: "import('../pages/home/home-page').then(module => module.HomePage)",
+    sections: {
+      'home-featured-recap': '#featured-recap',
+      'home-draft-order': '#draft-order',
+      'home-standings': '#standings',
+      'home-prize-pool': '#league-money',
+      'home-category-leaders': '#mlb-weekly-leaders',
+    },
+  },
+  'draft-night': {
+    component: "import('../pages/draft-night/draft-night-page').then(module => module.DraftNightPage)",
+    sections: {
+      'draft-spotlight': '.stage',
+      'draft-available-players': '.available-panel',
+      'draft-board': '.board-panel',
+      'draft-recent-picks': '.recent-panel',
+      'draft-commissioner': '.commissioner',
+    },
+  },
+  'robot-locker': {
+    component: "import('../pages/robot-locker/robot-locker-page').then(module => module.RobotLockerPage)",
+    preload: /^(?:data\/|scripts\/robot-(?:rewards|locker-art)\.js)/,
+  },
+  recaps: {
+    component: "import('../pages/recaps/recaps-page').then(module => module.RecapsPage)",
+    preload: /^data\/recaps\.js/,
+  },
+  'league-contract': {
+    component: "import('../pages/league-contract/league-contract-page').then(module => module.LeagueContractPage)",
+  },
+  'record-book': {
+    component: "import('../pages/record-book/record-book-page').then(module => module.RecordBookPage)",
+    preload: /^data\/(?:team-logos|all-stars)\.js/,
+  },
+};
 
 function parts(document) {
   const html = document.childNodes.find(node => node.tagName === 'html');
@@ -56,30 +101,52 @@ function append(node, html) {
   }
 }
 
+function sectionHosts(node, selector) {
+  const key = selector.slice(1);
+  const matches = selector.startsWith('#')
+    ? attribute(node, 'id') === key
+    : attribute(node, 'class')?.split(/\s+/).includes(key);
+  return [
+    ...(matches ? [node] : []),
+    ...(node.childNodes ?? []).flatMap(child => sectionHosts(child, selector)),
+  ];
+}
+
+async function extractComponentTemplates(body, sections) {
+  for (const [name, selector] of Object.entries(sections)) {
+    const matches = sectionHosts(body, selector);
+    if (matches.length !== 1) throw Error(`Expected one host for ${name} at ${selector}, found ${matches.length}`);
+    const [host] = matches;
+    await writeFile(join(generated, `${name}.html`), `<ng-container ngNonBindable>${serialize(host)}</ng-container>\n`);
+    host.attrs.push({ name: `uti-${name}`, value: '' });
+    host.childNodes = [];
+  }
+}
+
 async function preparePages() {
   await mkdir(generated, { recursive: true });
   const pages = [];
   const definitions = [];
   for (const filename of entryPoints) {
     const id = posix.basename(filename, '.html');
-    const document = parse(await readFile(join(root, filename), 'utf8'));
+    const feature = id === 'index' ? 'home' : id;
+    const document = parse(await readFile(join(sourcePages, feature, `${feature}.document.html`), 'utf8'));
     const { head, body } = parts(document);
     const scripts = [];
     extractScripts(head, scripts);
     extractScripts(body, scripts);
-    const beforeRender = [];
-    let component = `import('./${id}').then(module => module.Page)`;
-
-    if (id === 'recaps') {
-      component = "import('../recaps-page').then(module => module.RecapsPage)";
-      beforeRender.push(...scripts.filter(script => script.src?.startsWith('data/recaps.js')));
-    } else {
+    const page = pageComponents[id];
+    const component = page?.component ?? `import('./${id}').then(module => module.Page)`;
+    const beforeRender = scripts.filter(script => page?.preload?.test(script.src ?? ''));
+    if (!page || page.sections) {
+      if (page?.sections) await extractComponentTemplates(body, page.sections);
       await writeFile(join(generated, `${id}.html`),
-        `<div class="uti-page-content" ngNonBindable>\n${serialize(body)}\n</div>\n`);
-      await writeFile(join(generated, `${id}.ts`), `import { Component } from '@angular/core';
+        `<div class="uti-page-content"${page ? '' : ' ngNonBindable'}>\n${serialize(body)}\n</div>\n`);
+      if (!page) await writeFile(join(generated, `${id}.ts`), `import { Component } from '@angular/core';
 
 @Component({
   selector: 'uti-page',
+  standalone: true,
   templateUrl: './${id}.html',
   preserveWhitespaces: true,
 })
@@ -88,7 +155,7 @@ export class Page {}
     }
 
     const afterRender = scripts
-      .filter(script => !beforeRender.includes(script) && (id !== 'recaps' || !script.src?.startsWith('scripts/recaps-page.js')))
+      .filter(script => !beforeRender.includes(script))
       .sort((a, b) => {
         // The header used to start its ticker on DOMContentLoaded, after the page scripts.
         const order = script => script.placement === 'before-content' ? 2 : Number(script.deferred);
@@ -115,17 +182,8 @@ async function publish(pages) {
   const scripts = body.childNodes.filter(node => node.tagName === 'script');
   if (!scripts.length) throw Error('Angular build produced no browser scripts');
 
-  const archiveFolders = (await readdir(root, { withFileTypes: true }))
-    .filter(entry => entry.isDirectory() && /^\d{4}$/.test(entry.name))
-    .map(entry => entry.name);
-  const publicEntries = [
-    ...archiveFolders, 'assets', 'data', 'exports', 'images', 'mockups', 'scripts',
-    'styles', 'tools', 'CNAME', 'history.html',
-  ];
-  await Promise.all(publicEntries.map(entry => cp(join(root, entry), join(output, entry), {
-    recursive: true,
-    filter: source => source !== fileURLToPath(import.meta.url) && !/\.test\.[cm]?js$/.test(source),
-  })));
+  await Promise.all(sharedBrowserModules.map(name =>
+    copyFile(join(root, 'scripts', name), join(output, 'scripts', name))));
 
   for (const page of pages) {
     const prefix = posix.relative(posix.dirname(page.filename), '.');

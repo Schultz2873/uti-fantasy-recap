@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 test('team dropdowns populate even when the tier module fails to load', async () => {
-  const html = readFileSync(new URL('../tools/uti-trade-analyzer.html', import.meta.url), 'utf8');
+  const page = new URL('../pages/uti-trade-analyzer/uti-trade-analyzer.document.html', import.meta.url);
+  const html = readFileSync(page, 'utf8');
   const entryPoint = html.match(/<script type="module" src="([^"]+)"><\/script>/)[1];
-  const script = readFileSync(new URL(entryPoint, new URL('../tools/uti-trade-analyzer.html', import.meta.url)), 'utf8');
+  assert.match(entryPoint, /^\.\.\/scripts\//);
+  const script = readFileSync(new URL(entryPoint.replace(/^\.\.\/scripts\//, './'), import.meta.url), 'utf8');
   const nodes = new Map();
   const document = { getElementById(id) {
     if (!nodes.has(id)) nodes.set(id, { innerHTML: '', hidden: true, value: '' });
