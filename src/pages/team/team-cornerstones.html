@@ -1,0 +1,57 @@
+@if (banner(); as banner) {
+  @if (banner.error !== null) {
+    {{ banner.error }}
+  } @else {
+    @let collage = banner.collage;
+    <div class="cornerstones-heading">
+      <div><span class="cornerstones-eyebrow">Built around</span><h2>{{ team() }}</h2></div>
+      <span>THE BIG THREE</span>
+    </div>
+    <div class="cornerstones-grid" [class.is-gunnarrhea-banner]="team() === 'Gunnarrhea'"
+      [class.has-player-collage]="collage && available(collage.src)" [class.is-dixon-collage]="banner.dixonCollage"
+      [class.is-dixon-trio]="banner.camCutout" [class.is-bb-collage]="banner.bbCollage">
+      <svg class="player-color-panels" viewBox="0 0 1440 440" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="m65 335 182-240 335-25-145 254z" [attr.fill]="banner.panelColors[0]" />
+        <path d="m449 365 160-279 264-34-129 335z" [attr.fill]="banner.panelColors[1]" />
+        <path d="m779 390 111-288 250-36 230 231-284 70z" [attr.fill]="banner.panelColors[2]" />
+        <g fill="none" stroke="#d6e2f2" stroke-opacity=".23" stroke-width="2">
+          <path d="m97 313 163-200 282-24-122 218z" />
+          <path d="m481 340 142-235 216-26-118 284z" />
+          <path d="m815 361 94-241 224-32 193 196-251 59z" />
+        </g>
+      </svg>
+      @if (collage && available(collage.src)) {
+        <img class="cornerstones-player-collage" [src]="collage.src" [alt]="collage.alt" loading="lazy" (error)="photoUnavailable(collage.src)">
+      }
+      @for (card of banner.cards; track card.name) {
+        <article class="cornerstone" [attr.aria-label]="card.name" [class.is-franchise]="card.primary"
+          [style.--cornerstone-order]="card.order" [style.--portrait-left]="card.left">
+          <span class="cornerstone-rank">{{ card.label }}</span>
+          <div class="cornerstone-portrait" [class]="card.classes">
+            <span aria-hidden="true">{{ card.initials }}</span>
+            @if (available(card.photoSrc)) {
+              <img [src]="card.photoSrc" [alt]="card.photoAlt" loading="lazy" (error)="photoUnavailable(card.photoSrc)">
+            }
+          </div>
+        </article>
+      }
+    </div>
+    @if (banner.credits.length) {
+      <details class="banner-credits">
+        <summary>Photo credits</summary>
+        <ul>
+          @for (credit of banner.credits; track credit.source) {
+            <li>{{ credit.player }}: {{ credit.author }} · <a [href]="credit.source" target="_blank" rel="noopener">Original</a> · <a [href]="credit.licenseUrl" target="_blank" rel="noopener">{{ credit.license }}</a></li>
+          }
+        </ul>
+        <p>
+          @if (banner.attribution; as attribution) {
+            {{ attribution.text }} Adapted collage: <a [href]="attribution.link">{{ attribution.license }}</a>.
+          } @else {
+            Photos cropped and edge-faded for display.
+          }
+        </p>
+      </details>
+    }
+  }
+}

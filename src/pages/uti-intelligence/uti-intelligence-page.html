@@ -1,0 +1,212 @@
+<div class="uti-page-content">
+<main class="page hist">
+
+    <header class="hist-head">
+      <span class="ui-kicker">2023 – 2026</span>
+      <h1>Standings</h1>
+      <p>This season, every past season, every title, and who owns who.</p>
+    </header>
+
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    <section class="ui-panel" id="season-archives" aria-labelledby="archiveTitle">
+      <div class="ui-panel-head">
+        <h2 id="archiveTitle">Season by season</h2>
+        <div class="hist-seg" role="group" aria-label="Season" id="utiSeasonArchiveToggle">
+          <button type="button" data-archive-year="2026" [attr.aria-pressed]="season() === '2026'" (click)="season.set('2026')">2026</button>
+          <button type="button" data-archive-year="2025" [attr.aria-pressed]="season() === '2025'" (click)="season.set('2025')">2025</button>
+          <button type="button" data-archive-year="2024" [attr.aria-pressed]="season() === '2024'" (click)="season.set('2024')">2024</button>
+          <button type="button" data-archive-year="2023" [attr.aria-pressed]="season() === '2023'" (click)="season.set('2023')">2023</button>
+          <button type="button" data-archive-year="2022" [attr.aria-pressed]="season() === '2022'" (click)="season.set('2022')">2022</button>
+        </div>
+      </div>
+
+      @for (board of seasons; track board.year) {
+        <div class="hist-season" [id]="'season-' + board.year" [attr.data-season]="board.year"
+          [hidden]="season() !== '' + board.year" [utiSeasonBoard]="board" [data]="boardsData()[board.year]" [logo]="logo"></div>
+      }
+
+      <div class="hist-season" id="season-2022" data-season="2022" [hidden]="season() !== '2022'">
+        <p class="ui-panel-note">Final standings only. Weekly stats from 2022 aren't on record.</p>
+        <div class="hist-table-wrap" id="utiFinalStandings2022">
+          <table class="hist-table hist-standings">
+            <thead><tr><th>#</th><th class="hist-col-team">Team</th><th class="hist-place">Finish</th></tr></thead>
+            <tbody>
+              @for (row of finalStandings(); track row.team) {
+                <tr>
+                  <td class="hist-rank">{{ row.rank }}</td>
+                  <td class="hist-col-team"><ng-container *ngTemplateOutlet="identity; context: { $implicit: row.team }" /></td>
+                  <td class="hist-place">{{ row.finish }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <details class="hist-more">
+        <summary>2025 → 2026 comparison</summary>
+        <p>All-Play and Power Rating for each team in 2025 (Yahoo) and 2026 (Fantrax). Both are on a 0–100 scale, so the change compares fairly even though the category lists differ.</p>
+        <div class="hist-table-wrap" id="utiFranchiseTrendTable">
+          <table class="hist-table">
+            <thead><tr><th>Team</th><th class="num">2025 All-Play</th><th class="num">2026 All-Play</th><th class="num">Change</th>
+              <th class="num">2025 Power</th><th class="num">2026 Power</th><th class="num">Change</th></tr></thead>
+            <tbody>
+              @for (row of trend(); track row.team) {
+                <tr>
+                  <td><ng-container *ngTemplateOutlet="identity; context: { $implicit: row.team }" /></td>
+                  <td class="num">{{ row.ap25 }}</td><td class="num">{{ row.ap26 }}</td><td class="num" [class]="row.apTone">{{ row.apDelta }}</td>
+                  <td class="num">{{ row.power25 }}</td><td class="num">{{ row.power26 }}</td><td class="num" [class]="row.powerTone">{{ row.powerDelta }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- Champions by season. Filled from data/history/season-results.js. -->
+    <section class="hist-trophy" id="trophy-room" aria-labelledby="trophyTitle">
+      <div class="hist-trophy-head">
+        <div>
+          <span class="hist-eyebrow">Trophy room</span>
+          <h2 id="trophyTitle">League champions</h2>
+        </div>
+        <div class="hist-title-count" id="utiTitleCount">
+          @for (title of trophies()?.titles; track title[0]) {
+            <span><span aria-hidden="true">🏆</span> {{ title[0] }} <b>×{{ title[1] }}</b></span>
+          }
+        </div>
+      </div>
+      <div class="hist-champs" id="utiSeasonPlacements">
+        @for (result of trophies()?.past; track result.season; let first = $first) {
+          <article class="hist-champ" [class.is-latest]="first">
+            <span class="hist-champ-year">{{ result.season }}</span>
+            <div class="hist-champ-who">
+              <img [src]="logo(result.champion)" alt="">
+              <div><small><span aria-hidden="true">🏆</span> Champion</small>
+                <strong><a class="ui-team-link" [href]="teamLink(result.champion)">{{ result.champion }}</a></strong>
+              </div>
+            </div>
+            <dl>
+              @for (place of result.places; track place.label) {
+                <dt><span aria-hidden="true">{{ place.icon }}</span> {{ place.label }}</dt>
+                <dd><a class="ui-team-link" [href]="teamLink(place.team)">{{ place.team }}</a></dd>
+              }
+            </dl>
+          </article>
+        } @empty {
+          @if (trophies()) { <p class="hist-trophy-note">No champions have been entered yet.</p> }
+        }
+      </div>
+      @if (trophies()?.missing?.length) {
+        <p class="hist-trophy-note" id="utiTrophyNote">The {{ trophies()?.missing?.join(' and ') }} champion isn't on record yet.</p>
+      }
+    </section>
+
+    <section class="ui-panel" id="franchise-records" aria-labelledby="allTimeTitle">
+      <div class="ui-panel-head">
+        <h2 id="allTimeTitle">All-time standings</h2>
+        <div class="hist-seg" role="group" aria-label="Record type" id="utiRecordTypeToggle">
+          <button type="button" data-record-type="all" [attr.aria-pressed]="recordType() === 'all'" (click)="recordType.set('all')">Overall</button>
+          <button type="button" data-record-type="regular" [attr.aria-pressed]="recordType() === 'regular'" (click)="recordType.set('regular')">Regular season</button>
+          <button type="button" data-record-type="playoffs" [attr.aria-pressed]="recordType() === 'playoffs'" (click)="recordType.set('playoffs')">Playoffs</button>
+        </div>
+      </div>
+      <p class="ui-panel-note"><span id="utiFranchiseRecordRange">{{ franchise()?.range ?? "Every matchup" }}</span>, ranked by win percentage. Ties count as half a win.</p>
+      <div class="hist-table-wrap" id="utiFranchiseResumeTable">
+        <table class="hist-table hist-standings">
+          <thead><tr><th>#</th><th class="hist-col-team">Team</th><th class="num">Record</th><th class="hist-col-pct">Win %</th>
+            @for (medal of medals(); track medal.field) {
+              <th class="hist-place hist-col-medal" [title]="medal.label">{{ medal.header }}</th>
+            }
+          </tr></thead>
+          <tbody>
+            @for (row of franchise()?.rows; track row.team) {
+              <tr [class.is-former]="row.former">
+                <td class="hist-rank">{{ row.rank }}</td>
+                <td class="hist-col-team">
+                  <span class="hist-team-cell">
+                    <ng-container *ngTemplateOutlet="identity; context: { $implicit: row.team }" />
+                    @if (row.former) { <span class="hist-dash hist-former">former</span> }
+                  </span>
+                  <span class="hist-team-medals">
+                    @for (medal of row.medals; track medal.field) {
+                      @if (medal.count) { <ng-container *ngTemplateOutlet="placement; context: { $implicit: medal }" /> }
+                    }
+                  </span>
+                </td>
+                <td class="num">{{ row.record }}</td>
+                <td class="hist-col-pct"><ng-container *ngTemplateOutlet="percentage; context: { $implicit: row.pct }" /></td>
+                @for (medal of row.medals; track medal.field) {
+                  <td class="hist-place hist-col-medal"><ng-container *ngTemplateOutlet="placement; context: { $implicit: medal }" /></td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-panel" id="head-to-head" aria-labelledby="h2hTitle">
+      <div class="ui-panel-head">
+        <h2 id="h2hTitle">Head-to-head</h2>
+      </div>
+      <p class="ui-panel-note">Pick a team to see its record against everyone else, best matchup first.</p>
+      <div class="hist-h2h-pick">
+        <label for="utiHeadToHeadTeamSelect">Team</label>
+        <select #team id="utiHeadToHeadTeamSelect" (change)="opponentTeam.set(team.value)">
+          @for (name of teams(); track name) { <option [value]="name" [selected]="name === opponentTeam()">{{ name }}</option> }
+        </select>
+        <span class="hist-h2h-total" id="utiHeadToHeadSummary">
+          @if (headToHead(); as result) { <b>{{ result.overall }}</b> overall · {{ result.regular }} regular season · {{ result.playoffs }} }
+        </span>
+      </div>
+      <ul class="hist-h2h" id="utiHeadToHeadGrid">
+        @for (row of headToHead()?.rows; track row.opponent) {
+          <li [title]="row.split">
+            <div class="hist-h2h-top">
+              <span class="ui-team"><img class="ui-team-photo is-medium" [src]="logo(row.opponent)" alt="" loading="lazy">
+                <span><em>vs.</em><a class="ui-team-link" [href]="teamLink(row.opponent)">{{ row.opponent }}</a></span>
+              </span>
+              <span class="hist-h2h-record">{{ row.record }}<small>{{ row.pct }} overall</small></span>
+            </div>
+            <span class="hist-wl" role="img" [attr.aria-label]="row.allTime.wins + ' wins, ' + row.allTime.ties + ' ties, ' + row.allTime.losses + ' losses'">
+              @if (row.allTime.wins) { <b class="is-win" [style.flex]="row.allTime.wins"></b> }
+              @if (row.allTime.ties) { <b class="is-tie" [style.flex]="row.allTime.ties"></b> }
+              @if (row.allTime.losses) { <b class="is-loss" [style.flex]="row.allTime.losses"></b> }
+            </span>
+            <div class="hist-chips">
+              <span class="hist-chip">Regular {{ row.regular }}</span>
+              <span class="hist-chip" [class.is-playoff]="row.hasPlayoffs" [class.is-empty]="!row.hasPlayoffs">Playoffs {{ row.playoffs }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+      <div class="hist-legend" aria-hidden="true"><span><i class="is-win"></i>Wins</span><span><i class="is-tie"></i>Ties</span><span><i class="is-loss"></i>Losses</span></div>
+    </section>
+  </main>
+</div>
+
+<ng-template #identity let-name>
+  <span class="ui-team">
+    <img class="ui-team-photo is-medium" [src]="logo(name)" alt="" loading="lazy">
+    <a class="ui-team-link" [href]="teamLink(name)">{{ name }}</a>
+  </span>
+</ng-template>
+<ng-template #percentage let-pct>
+  @if (pct !== null) {
+    <span class="hist-pct"><i><b [style.width.%]="pct"></b></i>{{ pct.toFixed(1) }}%</span>
+  } @else {
+    <span class="hist-dash">—</span>
+  }
+</ng-template>
+<ng-template #placement let-medal>
+  @if (medal.count) {
+    <span class="hist-medal" [class]="'is-' + medal.field" [title]="medal.label + ': ' + medal.count"
+      [attr.aria-label]="medal.label + ': ' + medal.count">
+      <i aria-hidden="true">{{ medal.icon }}</i>{{ medal.count > 1 ? '×' + medal.count : '' }}
+    </span>
+  } @else {
+    <span class="hist-dash">—</span>
+  }
+</ng-template>

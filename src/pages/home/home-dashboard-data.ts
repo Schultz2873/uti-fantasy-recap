@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
+import { leagueAnalytics } from '../../domain/league/league-analytics';
 
 interface Recap {
   label: string;
@@ -43,7 +44,6 @@ interface DashboardSnapshots {
   UTI_RECAPS?: Recap[];
   TEAM_LOGOS?: Record<string, string>;
   UTI_WEEKLY_TEAM_STATS?: WeeklyRow[];
-  UTIAnalytics?: Analytics;
   UTI_DRAFT_ORDER?: { season: number; draftDay?: string | null; openingDay?: string | null; picks: string[] };
   PRIZE_MONEY_DATA?: PrizeMoney;
 }
@@ -74,7 +74,7 @@ function score(categories: string[], winner: WeeklyRow | undefined, loser: Weekl
 export class HomeDashboardData {
   private readonly snapshots = inject(DOCUMENT).defaultView as (Window & DashboardSnapshots) | null;
   private readonly rows = this.snapshots?.UTI_WEEKLY_TEAM_STATS ?? [];
-  private readonly analytics = this.snapshots?.UTIAnalytics;
+  private readonly analytics: Analytics = leagueAnalytics;
   private readonly ready = this.rows.length > 0 && !!this.analytics;
   readonly recap = this.snapshots?.UTI_RECAPS?.[0];
   readonly recapSeason = this.recap?.href.match(/^(\d{4})\//)?.[1];

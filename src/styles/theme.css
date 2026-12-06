@@ -139,7 +139,7 @@ h3 {
 
 /* ---------- 3. Broadcast pieces ---------- */
 
-/* Shared site header + ticker (rendered by scripts/site-header.js) */
+/* Shared site header and ticker */
 /* The header scrolls away; only the odds ticker below it stays pinned to the top. */
 .uti-header {
   position: relative;

@@ -1,0 +1,37 @@
+<header class="uti-header">
+  <div class="uti-header-bar">
+    <a class="uti-wordmark" [href]="url('index.html')"><b>UTI</b><span>Union of Ten Idiots</span></a>
+    <nav class="uti-header-nav" aria-label="Site">
+      @for (link of nav; track link.href) {
+        <a [href]="url(link.href)" [attr.aria-current]="current(link) ? 'page' : null">{{ link.label }}</a>
+      }
+      <details #menu class="uti-nav-menu">
+        <summary #menuButton [attr.aria-current]="inHub() ? 'page' : null">League Hub</summary>
+        <div class="uti-nav-menu-list">
+          @for (group of groups; track group.label) {
+            <span class="uti-nav-group-label">{{ group.label }}</span>
+            @for (link of group.links; track link.href) {
+              <a [href]="url(link.href)" [attr.aria-current]="current(link) ? 'page' : null">{{ link.label }}</a>
+            }
+          }
+        </div>
+      </details>
+    </nav>
+  </div>
+</header>
+<div #ticker class="uti-ticker" id="utiTicker" aria-label="Championship odds" [hidden]="!odds().length">
+  <span class="uti-ticker-heading" id="utiTickerHeading">
+    <span>{{ season() }} <span class="uti-ticker-heading-long">Championship </span>Odds</span>
+  </span>
+  <div class="uti-ticker-window">
+    <div #track class="uti-ticker-track" id="utiTickerTrack">
+      @for (repeated of [false, true]; track repeated) {
+        <div class="uti-ticker-run" [attr.aria-hidden]="repeated ? 'true' : null">
+          @for (line of odds(); track line.team) {
+            <span class="uti-ticker-item">{{ line.team }} <b>{{ line.odds }}</b></span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

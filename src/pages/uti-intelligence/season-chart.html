@@ -1,0 +1,54 @@
+@switch (kind()) {
+  @case ('luck') {
+    <div class="uti-luck-chart">
+      <div class="uti-luck-scale"><span>Unlucky</span><span>Expected</span><span>Lucky</span></div>
+      @for (row of luck(); track row.team; let index = $index) {
+        <div class="uti-luck-row">
+          <span class="uti-rank-number">{{ index + 1 }}</span>
+          <a class="uti-team-identity uti-team-profile-trigger" [href]="teamLink(row.team)">
+            <img class="uti-team-logo" [src]="logo(row.team)" alt="" loading="lazy"><span class="uti-team-name">{{ row.team }}</span></a>
+          <div class="uti-luck-plot">
+            <span class="uti-luck-zero"></span>
+            <span class="uti-luck-bar" [class.is-positive]="row.positive" [class.is-negative]="!row.positive"
+              [style.left.%]="row.positive ? 50 : null" [style.right.%]="row.positive ? null : 50" [style.width.%]="row.width"></span>
+          </div>
+          <strong class="uti-luck-value" [class.is-positive]="row.positive" [class.is-negative]="!row.positive">{{ row.value }}</strong>
+          <span class="uti-luck-detail">{{ row.detail }}</span>
+        </div>
+      }
+    </div>
+  }
+  @case ('category') {
+    <div class="uti-category-grid">
+      @for (row of data()?.categories; track row.name) {
+        <article class="uti-category-card">
+          <div class="uti-category-top"><span class="uti-category-name">{{ row.name }}</span><strong>{{ percent(row.percentage) }}</strong></div>
+          <div class="uti-category-team">
+            <a class="uti-team-identity uti-team-profile-trigger is-compact" [href]="teamLink(row.team)">
+              <img class="uti-team-logo" [src]="logo(row.team)" alt="" loading="lazy"><span class="uti-team-name">{{ row.team }}</span></a>
+          </div>
+          <div class="uti-category-meter"><span [style.width.%]="row.percentage * 100 < 3 ? 3 : row.percentage * 100"></span></div>
+        </article>
+      }
+    </div>
+  }
+  @default {
+    <div class="uti-rank-chart">
+      @for (row of ranks(); track row.team; let index = $index) {
+        <div class="uti-rank-row" [class]="kind() === 'power' && index < 3 ? 'is-top-' + (index + 1) : ''">
+          <span class="uti-rank-number">{{ index + 1 }}</span>
+          <a class="uti-team-identity uti-team-profile-trigger" [href]="teamLink(row.team)">
+            <img class="uti-team-logo" [src]="logo(row.team)" alt="" loading="lazy"><span class="uti-team-name">{{ row.team }}</span></a>
+          <div class="uti-rank-bar-zone">
+            <div class="uti-rank-bar-track">
+              <span class="uti-rank-bar" [class.uti-bar-power]="kind() === 'power'" [class.uti-bar-allplay]="kind() === 'allPlay'"
+                [style.width.%]="row.width"></span>
+            </div>
+            <span class="uti-rank-sub">{{ row.detail }}</span>
+          </div>
+          <strong class="uti-rank-value">{{ row.value }}</strong>
+        </div>
+      }
+    </div>
+  }
+}

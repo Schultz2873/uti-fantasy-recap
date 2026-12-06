@@ -5,7 +5,8 @@ UTI Fantasy Baseball
 | Area | Entry points and source |
 | --- | --- |
 | Pages and Angular features | One folder per page in `src/pages/`, with the HTML document, Angular components, templates, and feature state together |
-| Browser scripts and styles | `src/browser/` and `src/styles/` |
+| Shared Angular UI and styles | `src/shared/` and `src/styles/` |
+| League calculations | Fantrax analytics and championship odds in `src/domain/league/` |
 | Static files | Weekly recaps in `public/archive/`, images in `public/media/`, and mockups in `public/previews/` |
 | Trade rules and tests | Ranking tiers, package comparisons, and roster matching in `src/domain/trades/` |
 | Data and automation | Snapshots in `data/`, import and update commands in `scripts/`, scheduled jobs in `.github/workflows/`, and reports in `exports/` |
@@ -39,11 +40,11 @@ Open `http://127.0.0.1:4200`. The preview serves a development build. Re-run `np
 - The homepage Home Run Pool champion card and the standings page share the TypeScript standings rules and Angular data service in `src/pages/home-run-pool/`. Update pool picks and season settings in `data/homerun-pool.js`.
 - Draft Night uses standalone components and a page-scoped TypeScript state service in `src/pages/draft-night/`. The on-screen board, commissioner controls, clock, persistence, and display-tab sync use the same session state.
 - The disabled Trending Available template and scripts are grouped in `src/pages/home/trending-available/`. The Angular build leaves those files out of the published site.
-- The Record Book's All-Star archive renders from typed component inputs. Edit the 2026 roster in `data/all-stars.js` and its presentation in `src/pages/record-book/`. The historical records still use the existing Record Book script.
+- Record Book and its All-Star archive render through Angular templates in `src/pages/record-book/`. Edit the 2026 All-Star roster in `data/all-stars.js`.
 - The Trade Analyzer's TypeScript data service loads the roster and rating snapshots. Its existing browser view handles interactions and shares pure tier and package calculations in `src/domain/trades/`.
 - MLB Top 100 lives in `src/pages/mlb-top-100/`. Its TypeScript data service reads the ranking, ownership, and logo snapshots. The Angular page handles search, filters, and temporary ownership edits.
 - The Fantrax API client is a Node TypeScript module in `scripts/fantrax/`. It shares the existing import jobs' credential handling. Run `npm run typecheck:scripts` to check Node TypeScript files.
-- `scripts/build/build-site.mjs` compiles compatibility page templates into Angular components. The builder writes generated templates in `src/generated/` and loads each page's UI scripts after its component renders.
+- `scripts/build/build-site.mjs` generates the page registry in `src/generated/`, builds the standalone Angular components, and publishes the existing HTML URLs. Archived recaps keep their static content and share the Angular header.
 - Tailwind utilities are available in Angular templates. Preflight is omitted so the existing stylesheet cascade and form styling are preserved.
 - `npm run build` produces the publishable site in `dist/uti-fantasy-baseball/browser/`. Configure hosting to publish that output directory. If GitHub Pages currently serves the source branch root, switch it to a deployment that uploads the build output. The built site keeps the existing `.html` paths, query strings, and weekly archive files.
 - `npm test` runs the existing league and feature tests.

@@ -1,0 +1,75 @@
+@let id = side();
+@let team = state.team(id);
+<div class="trade-side-header">
+  <h2 class="trade-side-title" [id]="id + 'Title'">{{ team }} Sends</h2>
+</div>
+<select #teamSelect class="team-fit-select" [id]="id + 'TeamSelect'" [attr.aria-label]="label() + ' sending team'" (change)="state.setTeam(id, teamSelect.value)">
+  @for (option of teams; track option) {
+    <option [value]="option" [selected]="option === team">{{ option }}</option>
+  }
+</select>
+<div class="player-search-wrap">
+  <input #search class="player-search" [id]="id + 'Search'" [attr.aria-label]="'Search ' + label() + ' roster and picks'"
+    type="search" [placeholder]="'Search ' + team + ' roster...'" autocomplete="off"
+    [value]="state.query(id)" (focus)="state.openSearch(id, search.value)" (input)="state.openSearch(id, search.value)"
+    (keydown.escape)="state.closeSearch()">
+  <div class="suggestions" [id]="id + 'Suggestions'" [class.show]="state.searchSide() === id">
+    @if (state.searchSide() === id) {
+      @for (player of state.search(id, state.query(id)); track key(player)) {
+        <button class="suggestion-btn" type="button" [attr.data-add-side]="id" (click)="state.add(id, player)">
+          <span class="suggestion-name">{{ player.name }}</span>
+          <span class="suggestion-meta">{{ state.tier(player) }}</span>
+          <span class="suggestion-meta">{{ player.fantasyTeam }} • {{ assetType(player) }}</span>
+        </button>
+      } @empty {
+        <button class="suggestion-btn" type="button" disabled>
+          <span class="suggestion-name">No players or picks found</span>
+          <span class="suggestion-meta">Only the selected team's roster and draft picks are searchable here</span>
+        </button>
+      }
+    }
+  </div>
+</div>
+<div class="selected-list" [id]="id + 'List'">
+  @for (player of state.package(id); track key(player)) {
+    <article class="selected-player">
+      <div class="selected-player-top">
+        <div>
+          <div class="selected-player-name">{{ player.name }}</div>
+          <div class="selected-player-meta">{{ player.fantasyTeam }} • {{ assetType(player) }}</div>
+        </div>
+        <span class="value-badge">{{ state.tier(player) }}</span>
+      </div>
+      <details class="player-rating-details">
+        <summary>Player details</summary>
+        <div class="mini-category-row">
+          @if (isPick(player)) {
+            <span class="mini-category-chip">{{ player.draftYear }} Round {{ player.draftRound }}</span>
+          } @else {
+            @for (item of topCategories(player, 4); track item.category) {
+              <span class="mini-category-chip">{{ category(item.category) }}</span>
+            }
+          }
+        </div>
+        <div class="muted">
+          @if (player.performanceRank) {
+            Fantrax {{ player.performanceSeason }} overall rank #{{ player.performanceRank }}
+          } @else {
+            No ranked {{ player.performanceSeason }} actual score
+          }
+        </div>
+        @if (player.performanceStats) {
+          <div class="muted">{{ player.performanceSeason }} actual stats:
+            @for (stat of player.performanceStats | keyvalue: null; track stat.key; let last = $last) {
+              {{ stat.key }} {{ stat.value }}{{ last ? '' : ' / ' }}
+            }
+          </div>
+        }
+        <div class="muted">Dynasty rank: {{ player.dynastyRank ? '#' + player.dynastyRank : 'Unrated' }}. {{ player.dynastyConfidence }}</div>
+      </details>
+      <button class="remove-player" type="button" [attr.data-remove-side]="id" (click)="state.remove(id, player)">Remove</button>
+    </article>
+  } @empty {
+    <div class="selected-empty">Your package starts here. Search above to add a player or pick.</div>
+  }
+</div>

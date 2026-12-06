@@ -1,11 +1,10 @@
-/* Small, once-per-element effects for shared league pages. */
-(() => {
+export function startSiteMotion(document: Document) {
   const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (!window.IntersectionObserver || !Element.prototype.animate) return;
   const stats = '.uti-intel-value, .home-score-total, #prizePoolTotal, [data-count-up]';
   const bars = '.uti-rank-bar, .team-page .track .bar, .cat .track .bar';
-  const seen = new WeakSet();
-  const running = new Set();
+  const seen = new WeakSet<Element>();
+  const running = new Set<() => void>();
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
@@ -19,11 +18,11 @@
         ], { duration: 600, easing: 'cubic-bezier(.2,.7,.3,1)' });
         const finish = () => animation.finish();
         running.add(finish);
-        animation.finished.finally(() => running.delete(finish));
+        void animation.finished.then(() => running.delete(finish), () => running.delete(finish));
         continue;
       }
       // Only standalone numbers: leave records, dates, odds, and nested markup intact.
-      const original = el.textContent;
+      const original = el.textContent ?? '';
       const match = original.trim().match(/^(\$?)(-?\d[\d,]*)(\.\d+)?(%)?$/);
       if (!match || el.children.length || el.closest('[aria-live]')) continue;
       const value = Number((match[2] + (match[3] || '')).replaceAll(',', ''));
@@ -31,7 +30,7 @@
       const decimals = (match[3] || '').length ? match[3].length - 1 : 0;
       const format = new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: original.includes(',') });
       const started = performance.now();
-      let frame;
+      let frame = 0;
       const oldLabel = el.getAttribute('aria-label');
       el.setAttribute('aria-label', original.trim());
       const finish = () => {
@@ -42,7 +41,7 @@
         running.delete(finish);
       };
       running.add(finish);
-      const tick = now => {
+      const tick = (now: number) => {
         if (!el.isConnected || preference.matches) return finish();
         const progress = Math.min(1, (now - started) / 650);
         if (progress === 1) return finish();
@@ -52,27 +51,33 @@
       frame = requestAnimationFrame(tick);
     }
   }, { threshold: .3 });
-  function scan(root) {
+  function scan(root: Document | Element) {
     const selector = stats + ', ' + bars;
-    const elements = [...root.querySelectorAll(selector)];
-    if (root.matches?.(selector)) elements.push(root);
+    const elements = Array.from(root.querySelectorAll(selector));
+    if (root instanceof Element && root.matches(selector)) elements.push(root);
     for (const el of elements) {
       if (seen.has(el)) continue;
       seen.add(el);
       observer.observe(el);
     }
   }
-  function start() {
-    scan(document);
-    new MutationObserver(records => {
+  scan(document);
+  const mutations = new MutationObserver(records => {
       for (const record of records) {
-        for (const node of record.addedNodes) if (node.nodeType === 1) scan(node);
+      record.addedNodes.forEach(node => {
+        if (node instanceof Element) scan(node);
+      });
       }
-    }).observe(document.body, { childList: true, subtree: true });
-  }
-  preference.addEventListener('change', () => {
+    });
+  mutations.observe(document.body, { childList: true, subtree: true });
+  const onPreferenceChange = () => {
     if (preference.matches) for (const finish of [...running]) finish();
-  });
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
-  else start();
-})();
+  };
+  preference.addEventListener('change', onPreferenceChange);
+  return () => {
+    preference.removeEventListener('change', onPreferenceChange);
+    mutations.disconnect();
+    observer.disconnect();
+    for (const finish of running) finish();
+  };
+}

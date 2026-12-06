@@ -23,7 +23,6 @@
               { "glob": "**/*", "input": "public/archive" },
               { "glob": "**/*", "input": "public/media" },
               { "glob": "**/*", "input": "public/previews" },
-              { "glob": "**/*", "input": "src/browser", "output": "scripts", "ignore": ["**/*.test.*"] },
               { "glob": "*.mjs", "input": "src/domain/trades", "output": "scripts", "ignore": ["*.test.mjs"] },
               { "glob": "**/*", "input": "src/styles", "output": "styles" },
               { "glob": "players-data.js", "input": "src/pages/mlb-top-100", "output": "tools" },

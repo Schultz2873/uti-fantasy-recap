@@ -1,10 +1,33 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 
-type ScoreMode = 'dynasty' | 'performance';
-interface Player {
+export type ScoreMode = 'dynasty' | 'performance';
+export interface Player {
   name: string;
+  id?: string | number;
+  fantasyTeam?: string;
+  mlbTeam?: string;
+  positions?: string[];
+  age?: number | string;
   dynastyValue?: number | null;
+  tier?: string;
+  categoryType?: string;
+  categoryFit?: number;
+  categoryScores?: Record<string, number>;
+  currentProduction?: number;
+  futureUpside?: number;
+  riskPenalty?: number;
+  riskTier?: string;
+  futureTier?: string;
+  assetType?: string;
+  draftYear?: number;
+  draftRound?: number;
+  pickLabel?: string;
+  performanceRank?: number;
+  performanceSeason?: number;
+  performanceStats?: Record<string, string | number>;
+  dynastyRank?: number;
+  dynastyConfidence?: string;
 }
 interface Ranking {
   player: string;
@@ -24,8 +47,12 @@ interface Tiers {
   isTop100Prospect(player: Player, rankings: Ranking[]): boolean;
 }
 interface PackageModel {
-  comparePackages(...args: unknown[]): unknown;
-  replacementScore(...args: unknown[]): number;
+  comparePackages(a: Player[], b: Player[], replacement: number | null, enabled: boolean): {
+    a: number;
+    b: number;
+    active: boolean;
+  };
+  replacementScore(players: Player[]): number | null;
 }
 interface Outlook {
   buildDynastyOutlook(player: Player): Player;

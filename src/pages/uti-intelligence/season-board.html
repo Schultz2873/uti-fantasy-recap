@@ -1,0 +1,74 @@
+@let year = config().year;
+@let board = data();
+<p class="ui-panel-note" [id]="config().rangeId">{{ board?.range ?? year }}</p>
+<div class="hist-tiles" [id]="config().gridId">
+  @for (tile of board?.tiles; track tile.label) {
+    <div class="hist-tile">
+      <small>{{ tile.label }}</small><strong [class]="tile.tone">{{ tile.value }}</strong>
+      @if (tile.team) {
+        <a class="ui-team-link" [href]="teamLink(tile.team)">{{ tile.team }}</a>
+      } @else {
+        <span>—</span>
+      }
+    </div>
+  }
+</div>
+<div class="hist-seg" role="group" [attr.aria-label]="year + ' leaderboard'">
+  @for (tab of tabs; track tab.key) {
+    <button type="button" [attr.data-board]="tab.key" [attr.aria-pressed]="selected() === tab.key" (click)="selected.set(tab.key)">{{ tab.label }}</button>
+  }
+</div>
+@for (tab of tabs; track tab.key) {
+  @let id = config().prefix + tab.suffix + 'Table';
+  <div class="hist-board" [attr.data-board-panel]="tab.key" [hidden]="selected() !== tab.key">
+    <p class="ui-panel-note">{{ tab.note || ('The strongest team in every ' + year + ' scoring category.') }}</p>
+    @if (tab.key === 'standings') {
+      <div class="uti-analytics-table-wrap" [id]="id">
+        @if (board; as current) {
+          <div class="hist-table-wrap">
+            <table class="hist-table hist-standings">
+              <thead><tr><th>#</th><th class="hist-col-team">Team</th><th class="num">Record</th><th class="hist-col-pct">Win %</th><th class="num hist-col-playoffs">Playoffs</th><th class="hist-place">Finish</th></tr></thead>
+              <tbody>
+                @for (row of current.standings; track row.team; let index = $index) {
+                  <tr>
+                    <td class="hist-rank">{{ index + 1 }}</td>
+                    <td class="hist-col-team">
+                      <span class="ui-team">
+                        <img class="ui-team-photo is-medium" [src]="logo()(row.team)" alt="" loading="lazy">
+                        <a class="ui-team-link" [href]="teamLink(row.team)">{{ row.team }}</a>
+                      </span>
+                    </td>
+                    <td class="num">{{ row.regular }}</td>
+                    <td class="hist-col-pct">
+                      <span class="hist-pct"><i><b [style.width.%]="row.pct"></b></i>{{ row.pct.toFixed(1) }}%</span>
+                    </td>
+                    <td class="num hist-col-playoffs">{{ row.playoffs }}</td>
+                    <td class="hist-place">
+                      @if (row.badges.length) {
+                        <span class="hist-finish">
+                          @for (badge of row.badges; track badge.field) {
+                            <span class="hist-medal" [class]="'is-' + badge.field" [title]="badge.label" [attr.aria-label]="badge.label">
+                              <i aria-hidden="true">{{ badge.icon }}</i>
+                            </span>
+                          }
+                        </span>
+                      } @else {
+                        <span class="hist-dash">—</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="uti-analytics-table-wrap" [id]="id" [utiSeasonChart]="tab.key" [data]="board?.chart"></div>
+    }
+  </div>
+}
+<details class="hist-more">
+  <summary>About the {{ year }} data</summary>
+  <p>{{ config().note }}</p>
+</details>

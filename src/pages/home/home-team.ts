@@ -11,11 +11,18 @@ import { HomeDashboardData } from './home-dashboard-data';
     tabindex: '0',
     '[attr.data-team-profile]': 'team()',
     'data-profile-open-season': '2026',
+    '(click)': 'open()',
+    '(keydown.enter)': 'open()',
+    '(keydown.space)': '$event.preventDefault(); open()',
   },
   template: '{{ team() }}',
 })
 export class HomeTeamLink {
   readonly team = input.required<string>();
+
+  protected open() {
+    location.href = 'team.html?team=' + encodeURIComponent(this.team());
+  }
 }
 
 @Component({

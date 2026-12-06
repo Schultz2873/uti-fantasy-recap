@@ -38,7 +38,7 @@ function normalizeName(name) {
 }
 
 // Fantrax and MLB sometimes disagree on first names ("Jake Latz" vs "Jacob Latz").
-// Same list as scripts/team-page.js.
+// Roster slots used by the Team lineup.
 const NICKNAMES = [
   ["jake", "jacob"], ["mike", "michael"], ["matt", "matthew"], ["nick", "nicholas"], ["alex", "alexander"],
   ["josh", "joshua"], ["zach", "zachary"], ["chris", "christopher"], ["dan", "daniel"], ["danny", "daniel"],

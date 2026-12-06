@@ -1,5 +1,7 @@
-import { bootstrapApplication } from '@angular/platform-browser';
+import { createComponent } from '@angular/core';
+import { bootstrapApplication, createApplication } from '@angular/platform-browser';
 import { pages } from './generated/pages';
+import { SiteHeader } from './shared/site-header/site-header';
 
 interface PageScript {
   src?: string;
@@ -7,7 +9,6 @@ interface PageScript {
   type?: string;
   integrity?: string;
   crossOrigin?: string;
-  placement?: 'before-content';
 }
 
 function loadScript(entry: PageScript): Promise<void> {
@@ -24,9 +25,7 @@ function loadScript(entry: PageScript): Promise<void> {
     if (entry.src) script.src = entry.src;
     else script.textContent = entry.code ?? '';
 
-    const host = document.querySelector('uti-page');
-    if (entry.placement === 'before-content' && host) host.before(script);
-    else document.body.append(script);
+    document.body.append(script);
     if (!entry.src && entry.type !== 'module') resolve();
   });
 }
@@ -43,16 +42,18 @@ async function loadScripts(scripts: readonly PageScript[]) {
 
 async function start() {
   const host = document.querySelector<HTMLElement>('uti-page');
+  const headerHost = document.querySelector<HTMLElement>('uti-site-header');
   const key = host?.dataset['page'];
   const page = key && Object.hasOwn(pages, key) ? pages[key as keyof typeof pages] : undefined;
-  if (!host || !page) throw Error('Page configuration is missing');
-
-  // The recap component reads its data during construction. The other pages
-  // need Angular to render their existing IDs before their scripts initialize.
-  await loadScripts(page.beforeRender);
-  const component = await page.component();
-  await bootstrapApplication(component);
-  await loadScripts(page.scripts);
+  if (host && !page) throw Error('Page configuration is missing');
+  if (page) await loadScripts(page.beforeRender);
+  const app = page ? await bootstrapApplication(await page.component()) : await createApplication();
+  if (headerHost) {
+    const header = createComponent(SiteHeader, { environmentInjector: app.injector, hostElement: headerHost });
+    header.setInput('siteRoot', new URL('./', import.meta.url));
+    app.attachView(header.hostView);
+  }
+  if (page) await loadScripts(page.scripts);
 
   // Angular creates the content after the browser's initial fragment lookup.
   if (location.hash) {

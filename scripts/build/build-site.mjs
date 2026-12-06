@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse, parseFragment, serialize, serializeOuter } from 'parse5';
@@ -24,7 +24,7 @@ const entryPoints = [
 const pageComponents = {
   index: {
     component: "import('../pages/home/home-page').then(module => module.HomePage)",
-    preload: /^(?:data\/(?:fantasy-owners|team-logos|weekly-team-stats|recaps|prize-money|draft-order|homerun-pool)|scripts\/league-analytics)\.js/,
+    preload: /^data\/(?:fantasy-owners|team-logos|weekly-team-stats|recaps|prize-money|draft-order|homerun-pool)\.js/,
   },
   'draft-night': {
     component: "import('../pages/draft-night/draft-night-page').then(module => module.DraftNightPage)",
@@ -43,12 +43,19 @@ const pageComponents = {
   },
   'record-book': {
     component: "import('../pages/record-book/record-book-page').then(module => module.RecordBookPage)",
-    preload: /^data\/(?:team-logos|all-stars)\.js/,
+    preload: /^data\//,
+  },
+  team: {
+    component: "import('../pages/team/team-page').then(module => module.TeamPage)",
+    preload: /^data\//,
+  },
+  'uti-intelligence': {
+    component: "import('../pages/uti-intelligence/uti-intelligence-page').then(module => module.UtiIntelligencePage)",
+    preload: /^data\//,
   },
   'uti-trade-analyzer': {
     component: "import('../pages/uti-trade-analyzer/trade-analyzer-page').then(module => module.TradeAnalyzerPage)",
-    documentTemplate: true,
-    preload: /^(?:\.\.\/data\/(?:fantasy-owners|rosters)|players-data)\.js/,
+    preload: /^(?:\.\.\/data\/rosters|players-data)\.js/,
   },
   'mlb-top-100': {
     component: "import('../pages/mlb-top-100/mlb-top-100-page').then(module => module.MlbTop100Page)",
@@ -78,14 +85,12 @@ function extractScripts(node, scripts) {
       const type = attribute(child, 'type');
       if (type && type !== 'module' && type !== 'text/javascript') return true;
       const src = attribute(child, 'src');
-      const sharedHeader = /(?:^|\/)site-header\.js(?:\?|$)/.test(src ?? '');
       scripts.push({
         src,
         code: src ? undefined : child.childNodes.map(text => text.value).join(''),
         type,
         integrity: attribute(child, 'integrity'),
         crossOrigin: attribute(child, 'crossorigin'),
-        placement: sharedHeader ? 'before-content' : undefined,
         deferred: attribute(child, 'defer') !== undefined || type === 'module',
       });
       return false;
@@ -116,39 +121,21 @@ async function preparePages() {
     extractScripts(head, scripts);
     extractScripts(body, scripts);
     const page = pageComponents[id];
-    const component = page?.component ?? `import('./${id}').then(module => module.Page)`;
-    const beforeRender = scripts.filter(script => page?.preload?.test(script.src ?? ''));
-    if (!page || page.documentTemplate) {
-      await writeFile(join(generated, `${id}.html`),
-        `<div class="uti-page-content"${page ? '' : ' ngNonBindable'}>\n${serialize(body)}\n</div>\n`);
-      if (!page) await writeFile(join(generated, `${id}.ts`), `import { Component } from '@angular/core';
-
-@Component({
-  selector: 'uti-page',
-  standalone: true,
-  templateUrl: './${id}.html',
-  preserveWhitespaces: true,
-})
-export class Page {}
-`);
-    }
+    if (!page) throw Error(`No Angular component registered for ${filename}`);
+    const beforeRender = scripts.filter(script => page.preload?.test(script.src ?? ''));
 
     const afterRender = scripts
       .filter(script => !beforeRender.includes(script))
-      .sort((a, b) => {
-        // The header used to start its ticker on DOMContentLoaded, after the page scripts.
-        const order = script => script.placement === 'before-content' ? 2 : Number(script.deferred);
-        return order(a) - order(b);
-      });
+      .sort((a, b) => Number(a.deferred) - Number(b.deferred));
     const serializeScripts = entries => JSON.stringify(entries.map(({ deferred, ...script }) => script));
     definitions.push(`  ${JSON.stringify(id)}: {
-    component: () => ${component},
+    component: () => ${page.component},
     beforeRender: ${serializeScripts(beforeRender)},
     scripts: ${serializeScripts(afterRender)},
   }`);
 
     body.childNodes = [];
-    append(body, `<uti-page data-page="${id}"></uti-page>`);
+    append(body, `<uti-site-header></uti-site-header><uti-page data-page="${id}"></uti-page>`);
     pages.push({ filename, document, head, body });
   }
   await writeFile(join(generated, 'pages.ts'), `export const pages = {\n${definitions.join(',\n')}\n} as const;\n`);
@@ -169,9 +156,8 @@ async function publish(pages) {
     await writeFile(join(output, 'scripts', posix.basename(name)), `export * from './${name}';\n`);
   }));
 
-  for (const page of pages) {
-    const prefix = posix.relative(posix.dirname(page.filename), '.');
-    for (const resource of [...links, ...scripts]) {
+  function addResources(page, prefix, resources) {
+    for (const resource of resources) {
       const copy = parseFragment(serializeOuter(resource)).childNodes[0];
       for (const attr of copy.attrs) {
         if (prefix && ['href', 'src'].includes(attr.name) && !/^(?:[a-z]+:|\/)/i.test(attr.value)) {
@@ -180,7 +166,28 @@ async function publish(pages) {
       }
       append(copy.tagName === 'script' ? page.body : page.head, serializeOuter(copy));
     }
+  }
+
+  for (const page of pages) {
+    const prefix = posix.relative(posix.dirname(page.filename), '.');
+    addResources(page, prefix, [...links, ...scripts]);
     await writeFile(join(output, page.filename), serialize(page.document));
+  }
+
+  for (const directory of ['archive', 'previews']) {
+    const files = await readdir(join(root, 'public', directory), { recursive: true, withFileTypes: true });
+    for (const file of files.filter(entry => entry.isFile() && entry.name.endsWith('.html'))) {
+      const filename = posix.join(file.parentPath.slice(join(root, 'public', directory).length).replaceAll('\\', '/'), file.name).replace(/^\//, '');
+      const target = join(output, filename);
+      const html = await readFile(target, 'utf8');
+      if (!html.includes('<uti-site-header')) continue;
+      const document = parse(html);
+      const staticPage = parts(document);
+      const base = staticPage.head.childNodes.find(node => node.tagName === 'base');
+      const resourceDirectory = posix.join(posix.dirname(filename), attribute(base ?? {}, 'href') ?? '.');
+      addResources(staticPage, posix.relative(resourceDirectory, '.'), [...links, ...scripts]);
+      await writeFile(target, serialize(document));
+    }
   }
 }
 
