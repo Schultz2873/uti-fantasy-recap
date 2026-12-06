@@ -37,7 +37,7 @@ Open `http://127.0.0.1:4200`. The preview serves a development build. Re-run `np
 - Each `*.document.html` file defines a published page's metadata and resource links. If the page has a native Angular template, edit the adjacent `*-page.html` to change what the page displays.
 - The homepage recap, scoreboard, standings, draft countdowns, and prize pool use Angular components and a shared TypeScript data service in `src/pages/home/`. Top MLB Players has its own Angular panel, data service, and ranking functions in `src/pages/home/category-leaders/`.
 - The homepage Home Run Pool champion card and the standings page share the TypeScript standings rules and Angular data service in `src/pages/home-run-pool/`. Update pool picks and season settings in `data/homerun-pool.js`.
-- Draft Night composes standalone sections from its document markup. Its script in `src/browser/` handles feature behavior.
+- Draft Night uses standalone components and a page-scoped TypeScript state service in `src/pages/draft-night/`. The on-screen board, commissioner controls, clock, persistence, and display-tab sync use the same session state.
 - The disabled Trending Available template and scripts are grouped in `src/pages/home/trending-available/`. The Angular build leaves those files out of the published site.
 - The Record Book's All-Star archive renders from typed component inputs. Edit the 2026 roster in `data/all-stars.js` and its presentation in `src/pages/record-book/`. The historical records still use the existing Record Book script.
 - The Trade Analyzer's TypeScript data service loads the roster and rating snapshots. Its existing browser view handles interactions and shares pure tier and package calculations in `src/domain/trades/`.
