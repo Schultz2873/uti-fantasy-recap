@@ -28,13 +28,7 @@ const pageComponents = {
   },
   'draft-night': {
     component: "import('../pages/draft-night/draft-night-page').then(module => module.DraftNightPage)",
-    sections: {
-      'draft-spotlight': '.stage',
-      'draft-available-players': '.available-panel',
-      'draft-board': '.board-panel',
-      'draft-recent-picks': '.recent-panel',
-      'draft-commissioner': '.commissioner',
-    },
+    preload: /^data\/(?:draft-order|team-logos|rosters)\.js/,
   },
   'robot-locker': {
     component: "import('../pages/robot-locker/robot-locker-page').then(module => module.RobotLockerPage)",
@@ -53,7 +47,7 @@ const pageComponents = {
   },
   'uti-trade-analyzer': {
     component: "import('../pages/uti-trade-analyzer/trade-analyzer-page').then(module => module.TradeAnalyzerPage)",
-    sections: {},
+    documentTemplate: true,
     preload: /^(?:\.\.\/data\/(?:fantasy-owners|rosters)|players-data)\.js/,
   },
   'mlb-top-100': {
@@ -109,28 +103,6 @@ function append(node, html) {
   }
 }
 
-function sectionHosts(node, selector) {
-  const key = selector.slice(1);
-  const matches = selector.startsWith('#')
-    ? attribute(node, 'id') === key
-    : attribute(node, 'class')?.split(/\s+/).includes(key);
-  return [
-    ...(matches ? [node] : []),
-    ...(node.childNodes ?? []).flatMap(child => sectionHosts(child, selector)),
-  ];
-}
-
-async function extractComponentTemplates(body, sections) {
-  for (const [name, selector] of Object.entries(sections)) {
-    const matches = sectionHosts(body, selector);
-    if (matches.length !== 1) throw Error(`Expected one host for ${name} at ${selector}, found ${matches.length}`);
-    const [host] = matches;
-    await writeFile(join(generated, `${name}.html`), `<ng-container ngNonBindable>${serialize(host)}</ng-container>\n`);
-    host.attrs.push({ name: `uti-${name}`, value: '' });
-    host.childNodes = [];
-  }
-}
-
 async function preparePages() {
   await mkdir(generated, { recursive: true });
   const pages = [];
@@ -146,8 +118,7 @@ async function preparePages() {
     const page = pageComponents[id];
     const component = page?.component ?? `import('./${id}').then(module => module.Page)`;
     const beforeRender = scripts.filter(script => page?.preload?.test(script.src ?? ''));
-    if (!page || page.sections) {
-      if (page?.sections) await extractComponentTemplates(body, page.sections);
+    if (!page || page.documentTemplate) {
       await writeFile(join(generated, `${id}.html`),
         `<div class="uti-page-content"${page ? '' : ' ngNonBindable'}>\n${serialize(body)}\n</div>\n`);
       if (!page) await writeFile(join(generated, `${id}.ts`), `import { Component } from '@angular/core';

@@ -1,0 +1,14 @@
+<h2>Recent Picks</h2>
+<p>Latest selections · both drafts</p>
+<ol id="recent">
+  @for (pick of draft.recent(); track pick.number) {
+    <li>
+      <span class="pick-badge">#{{ pick.number }}</span>
+      <div><strong>{{ pick.player }}</strong><small>{{ pick.team }}</small>
+        <small>{{ pick.phase === 'minor' ? 'Prospect' : 'Auction · $' + pick.price }}</small>
+      </div>
+    </li>
+  } @empty {
+    <li class="empty">Selections will appear here as they are recorded.</li>
+  }
+</ol>

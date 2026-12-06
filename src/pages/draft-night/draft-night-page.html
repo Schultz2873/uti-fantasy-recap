@@ -1,0 +1,53 @@
+<main class="draft-night" [attr.data-phase]="draft.phase()">
+  <header class="draft-heading">
+    <div>
+      <p class="eyebrow"><span id="season">{{ draft.season }}</span> · Live draft</p>
+      <h1>Draft Night</h1>
+    </div>
+    <div class="actions">
+      <a href="draft-night.html?display=1" target="_blank" rel="noopener">Open big screen</a>
+      <button id="fullBoard" type="button" [attr.aria-pressed]="expanded()" (click)="expanded.set(!expanded())">
+        {{ expanded() ? 'Show all panels' : 'Full board' }}
+      </button>
+      <button id="fullscreen" type="button" (click)="fullscreen()">Fullscreen</button>
+      <a href="league-contract.html#rosters">Draft rules</a>
+    </div>
+  </header>
+
+  <section uti-draft-spotlight class="stage" aria-label="Draft spotlight"></section>
+  <p id="message" role="status" aria-live="polite">{{ draft.message() }}</p>
+  <div class="draft-layout">
+    <section uti-draft-available-players class="panel available-panel" (selectPlayer)="selectPlayer($event)"></section>
+    <section uti-draft-board class="panel board-panel"></section>
+    <section uti-draft-recent-picks class="panel recent-panel"></section>
+  </div>
+  @if (!draft.display) {
+    <details uti-draft-commissioner class="controls panel commissioner"></details>
+  }
+  <details class="panel feed-panel">
+    <summary>Complete draft feed · selections and passes</summary>
+    <ol id="feed">
+      @for (entry of draft.feed(); track $index) {
+        <li>
+          {{ entry.team }}
+          @if (entry.type === 'pass') { passed }
+          @else {
+            selected {{ entry.player }}
+            @if (entry.phase === 'auction') { for ${{ entry.price }} }
+          }
+          <small>· {{ entry.phase === 'minor' ? 'Prospects' : 'Auction' }}</small>
+        </li>
+      } @empty {
+        <li>The room is ready. Make the first selection.</li>
+      }
+    </ol>
+  </details>
+</main>
+<dialog id="reveal" #reveal>
+  @if (draft.reveal(); as pick) {
+    <p class="eyebrow">The pick is in</p>
+    <h2 id="revealPlayer">{{ pick.player }}</h2>
+    <p id="revealTeam">{{ pick.team }}{{ pick.phase === 'auction' ? ' · SOLD for $' + pick.price : ' · The future starts here' }}</p>
+    <button id="closeReveal" type="button" (click)="reveal.close()">Back to the board</button>
+  }
+</dialog>

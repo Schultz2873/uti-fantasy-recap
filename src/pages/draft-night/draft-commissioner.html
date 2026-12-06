@@ -1,0 +1,57 @@
+<summary>Commissioner desk</summary>
+<p class="notice">Commissioner workstation · Saves in this browser. The big-screen tab syncs on this computer using the same website address. Picks are not sent to Fantrax. Export a backup after your session.</p>
+<div class="clock-controls actions">
+  <button id="startClock" type="button" (click)="draft.toggleClock()">Start / pause clock</button>
+  <button id="resetClock" type="button" (click)="draft.resetClock()">Reset clock</button>
+  <label>Seconds <input #seconds id="seconds" type="number" min="10" max="3600"
+    [value]="draft.session().timer.seconds" (change)="seconds.value = draft.setSeconds(seconds.value).toString()"></label>
+</div>
+<div class="actions">
+  <label>Stage
+    <select #phase id="phase" [value]="draft.phase()" (change)="draft.selectPhase(phase.value)">
+      <option value="minor">Minor league draft</option>
+      <option value="auction">Auction draft</option>
+    </select>
+  </label>
+  <button id="pass" type="button" [disabled]="!draft.ready" (click)="draft.pass()">Pass / next team</button>
+  <button id="undo" type="button" [disabled]="!draft.canUndo()" (click)="draft.undo()">Undo last action</button>
+  <button id="export" type="button" (click)="exportBackup()">Export backup</button>
+</div>
+<p><label>Restore exported backup <input #backup id="restore" type="file" accept="application/json,.json" (change)="restore(backup)"></label></p>
+<form id="pickForm" (submit)="record($event, player, winner.value, price.value, eligible)">
+  <label>Player
+    <input #player id="player" list="playerOptions" required maxlength="120" placeholder="Search rankings or enter a player">
+    <datalist id="playerOptions">
+      @for (entry of draft.available(); track entry.rank) { <option [value]="entry.name"></option> }
+    </datalist>
+  </label>
+  <label>Team
+    <select #winner id="winner" [disabled]="draft.phase() === 'minor'">
+      @for (team of draft.teams; track team) {
+        <option [value]="team" [selected]="team === draft.current()">{{ team }}</option>
+      }
+    </select>
+  </label>
+  <label class="auction">Auction price $ <input #price id="price" type="number" min="1" step="1" value="1"></label>
+  <label class="minor"><input #eligible id="eligible" type="checkbox"> Fantrax minor eligibility verified</label>
+  <button type="submit" id="record" [disabled]="!draft.ready">Announce selection</button>
+</form>
+<p>For an in-person auction, call bids in the room and record the final winner here. Apply the handbook’s nomination / first-bidder tiebreaker before recording a sale.</p>
+<details>
+  <summary>Roster counts &amp; auction funds</summary>
+  <p>Set draft-day counts after cuts. Counts below start from the cached Fantrax rosters; verify them before drafting. Active count includes reserve players and excludes IL/minors. Pre-draft cuts must leave at most 30 total players.</p>
+  <div id="setup">
+    @for (team of draft.teams; track team; let index = $index) {
+      <div class="setup-row">
+        <strong>{{ team }}</strong>
+        @for (setting of setupFields; track setting.field) {
+          <label>{{ setting.label }}
+            <input #count [attr.aria-label]="team + ' ' + setting.aria" [attr.data-team]="index" [attr.data-field]="setting.field"
+              type="number" min="0" [attr.max]="setting.max" [value]="draft.session().setup[team][setting.field]"
+              (change)="count.value = draft.setSetup(team, setting.field, count.value).toString()">
+          </label>
+        }
+      </div>
+    }
+  </div>
+</details>

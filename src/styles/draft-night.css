@@ -423,8 +423,8 @@ body.board-expanded .recent-panel {
   display: none
 }
 
-body[data-phase=minor] .auction,
-body[data-phase=auction] .minor {
+.draft-night[data-phase=minor] .auction,
+.draft-night[data-phase=auction] .minor {
   display: none
 }
 

@@ -1,56 +1,53 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-
-@Component({
-  selector: '[uti-draft-spotlight]',
-  standalone: true,
-  templateUrl: '../../generated/draft-spotlight.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  preserveWhitespaces: true,
-})
-export class DraftSpotlight {}
-
-@Component({
-  selector: '[uti-draft-available-players]',
-  standalone: true,
-  templateUrl: '../../generated/draft-available-players.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  preserveWhitespaces: true,
-})
-export class DraftAvailablePlayers {}
-
-@Component({
-  selector: '[uti-draft-board]',
-  standalone: true,
-  templateUrl: '../../generated/draft-board.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  preserveWhitespaces: true,
-})
-export class DraftBoard {}
-
-@Component({
-  selector: '[uti-draft-recent-picks]',
-  standalone: true,
-  templateUrl: '../../generated/draft-recent-picks.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  preserveWhitespaces: true,
-})
-export class DraftRecentPicks {}
-
-@Component({
-  selector: '[uti-draft-commissioner]',
-  standalone: true,
-  templateUrl: '../../generated/draft-commissioner.html',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  preserveWhitespaces: true,
-})
-export class DraftCommissioner {}
+import { DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { DraftAvailablePlayers } from './draft-available-players';
+import { DraftBoard } from './draft-board';
+import { DraftCommissioner } from './draft-commissioner';
+import { DraftNightState } from './draft-night-state';
+import { DraftRecentPicks } from './draft-recent-picks';
+import { DraftSpotlight } from './draft-spotlight';
 
 @Component({
   selector: 'uti-page',
   standalone: true,
   imports: [DraftSpotlight, DraftAvailablePlayers, DraftBoard, DraftRecentPicks, DraftCommissioner],
-  templateUrl: '../../generated/draft-night.html',
+  providers: [DraftNightState],
+  templateUrl: './draft-night-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  preserveWhitespaces: true,
 })
-export class DraftNightPage {}
+export class DraftNightPage {
+  protected readonly draft = inject(DraftNightState);
+  protected readonly expanded = signal(false);
+  private readonly document = inject(DOCUMENT);
+  private readonly commissioner = viewChild(DraftCommissioner);
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('reveal');
+
+  constructor() {
+    const body = this.document.body;
+    body.classList.toggle('display', this.draft.display);
+    effect(() => body.classList.toggle('board-expanded', this.expanded()));
+    effect(cleanup => {
+      const pick = this.draft.reveal();
+      const dialog = this.dialog()?.nativeElement;
+      if (!pick || !dialog) return;
+      if (!dialog.open) dialog.showModal();
+      const timer = setTimeout(() => dialog.close(), 6500);
+      cleanup(() => clearTimeout(timer));
+    });
+    inject(DestroyRef).onDestroy(() => body.classList.remove('display', 'board-expanded'));
+  }
+
+  protected selectPlayer(name: string) {
+    this.commissioner()?.choose(name);
+  }
+
+  protected async fullscreen() {
+    try {
+      if (this.document.fullscreenElement) await this.document.exitFullscreen();
+      else await this.document.documentElement.requestFullscreen();
+    } catch {
+      this.draft.message.set('Fullscreen is unavailable in this browser.');
+    }
+  }
+}
+

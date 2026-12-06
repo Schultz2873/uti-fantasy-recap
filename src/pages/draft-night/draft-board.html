@@ -1,0 +1,54 @@
+<div class="section-heading">
+  <h2>Draft Board</h2>
+  <label>Selections
+    <select #filter id="boardPhase" [value]="draft.boardFilter()" (change)="draft.setBoardFilter(filter.value)">
+      <option value="all">Both drafts</option>
+      <option value="minor">Prospects</option>
+      <option value="auction">Auction</option>
+    </select>
+  </label>
+</div>
+<div id="board" class="board" tabindex="0" role="region" aria-label="Full draft board, scroll to see all teams and rounds">
+  <table class="draft-table">
+    <caption class="sr-only">All selections by team and round. Auction rounds follow nomination turns; a team may win multiple players in one round.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Rd</th>
+        @for (entry of draft.teamHeaders(); track entry.team) {
+          <th scope="col" [title]="entry.team + ' · $' + entry.budget + ' · ' + entry.active + '/30 active · ' + entry.minor + '/7 minors'">
+            <span class="draft-order-number">{{ $index + 1 }}</span>
+            <abbr [title]="entry.team">{{ entry.code }}</abbr>
+            <span class="draft-team-name">{{ entry.team }}</span>
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of draft.board(); track row.phase + row.round) {
+        <tr>
+          <th scope="row" [title]="(row.phase === 'minor' ? 'Prospect' : 'Auction') + ' round ' + row.round">
+            @if (draft.boardFilter() === 'all') { <small>{{ row.phase === 'minor' ? 'MIN' : 'AUC' }}</small> }
+            R{{ row.round }}
+          </th>
+          @for (cell of row.cells; track cell.team) {
+            <td [class.on-clock]="cell.onClock">
+              @for (entry of cell.entries; track $index) {
+                @if (entry.type === 'pass') {
+                  <span class="passed">Pass / next</span>
+                } @else {
+                  <div class="selection"><strong>{{ entry.player }}</strong>
+                    <small>{{ entry.phase === 'auction' ? '$' + entry.price : draft.position(entry.player) }}</small>
+                  </div>
+                }
+              } @empty {
+                @if (cell.onClock) { <span class="clock-label">On clock</span> }
+                @else { <span class="empty">—</span> }
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<p id="pickCount">{{ draft.picks().length }} players selected</p>

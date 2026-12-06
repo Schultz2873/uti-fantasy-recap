@@ -1,0 +1,7 @@
+<div class="stage-team">
+  <p class="eyebrow" id="clockLabel">{{ draft.phase() === 'minor' ? 'On the clock' : 'Up to nominate' }}</p>
+  <h2 id="spotlight">{{ draft.current() }}</h2>
+  <p id="phaseLabel">Round {{ draft.round() }} · {{ draft.phase() === 'minor' ? 'Pick' : 'Nomination' }} {{ draft.turn() + 1 }}</p>
+</div>
+<p id="stageDetail">On deck: {{ draft.onDeck() }}</p>
+<div class="timer"><output id="clock">{{ draft.clock() }}</output></div>
