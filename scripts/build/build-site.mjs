@@ -24,13 +24,7 @@ const entryPoints = [
 const pageComponents = {
   index: {
     component: "import('../pages/home/home-page').then(module => module.HomePage)",
-    sections: {
-      'home-featured-recap': '#featured-recap',
-      'home-draft-order': '#draft-order',
-      'home-standings': '#standings',
-      'home-prize-pool': '#league-money',
-      'home-category-leaders': '#mlb-weekly-leaders',
-    },
+    preload: /^(?:data\/(?:team-logos|weekly-team-stats|recaps|prize-money|draft-order)|scripts\/league-analytics)\.js/,
   },
   'draft-night': {
     component: "import('../pages/draft-night/draft-night-page').then(module => module.DraftNightPage)",

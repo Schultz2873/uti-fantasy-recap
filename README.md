@@ -35,7 +35,8 @@ Open `http://127.0.0.1:4200`. The preview serves a development build. Re-run `np
 
 - `src/` contains the Angular bootstrap and Tailwind stylesheet. Under `src/pages/`, each feature keeps its standalone components next to their templates and state.
 - Each `*.document.html` file defines a published page's metadata and resource links. If the page has a native Angular template, edit the adjacent `*-page.html` to change what the page displays.
-- The homepage and Draft Night still use their document markup for their standalone sections. Their scripts in `src/browser/` handle feature behavior.
+- The homepage recap, scoreboard, standings, draft countdowns, and prize pool use Angular components and a shared TypeScript data service in `src/pages/home/`. Top MLB Players and the Home Run Pool still use their browser scripts.
+- Draft Night composes standalone sections from its document markup. Its script in `src/browser/` handles feature behavior.
 - The disabled Trending Available template and scripts are grouped in `src/pages/home/trending-available/`. The Angular build leaves those files out of the published site.
 - The Record Book's All-Star archive renders from typed component inputs. Edit the 2026 roster in `data/all-stars.js` and its presentation in `src/pages/record-book/`. The historical records still use the existing Record Book script.
 - The Trade Analyzer's TypeScript data service loads the roster and rating snapshots. Its existing browser view handles interactions and shares pure tier and package calculations in `src/domain/trades/`.

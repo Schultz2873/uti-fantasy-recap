@@ -1,0 +1,36 @@
+<div class="ui-panel-head">
+  <h2 id="draftTitle">{{ data.draft ? data.draft.season + ' draft order' : 'Draft order' }}</h2>
+  <a href="draft-night.html">Enter Draft Night <span aria-hidden="true">→</span></a>
+</div>
+@if (data.draft; as draft) {
+  <div class="home-clock" id="draftOnClock">
+    @if (draft.picks[0]; as firstPick) {
+      <uti-home-team-photo [team]="firstPick" photoClass="home-clock-photo"></uti-home-team-photo>
+      <div class="home-clock-copy">
+        <span class="home-clock-live"><span class="home-clock-dot" aria-hidden="true"></span>Pick 1 · On the clock</span>
+        <h3><span uti-home-team-link [team]="firstPick"></span> are on the clock</h3>
+        @if (draft.picks[1]; as nextPick) { <p>On deck: {{ nextPick }}</p> }
+      </div>
+      <div class="home-clock-dates">
+        @for (row of countdowns(); track row.id) {
+          <p class="home-countdown" [id]="row.id" [hidden]="!row.remaining">
+            <b>{{ row.label }}</b>
+            @if (row.date) { <span>{{ row.date }}</span> }
+            <span class="home-countdown-time" [class.is-tbd]="row.remaining === 'TBD'">{{ row.remaining }}</span>
+          </p>
+        }
+      </div>
+    }
+  </div>
+  <ol class="home-draft" id="draftOrderList">
+    @for (team of draft.picks.slice(1); track $index) {
+      <li>
+        <span class="home-draft-pick">{{ $index + 2 }}</span>
+        <span class="ui-team">
+          <uti-home-team-photo [team]="team" photoClass="ui-team-photo is-small"></uti-home-team-photo>
+          <span uti-home-team-link [team]="team"></span>
+        </span>
+      </li>
+    }
+  </ol>
+}

@@ -14,102 +14,6 @@
 
 <body>
   <script src="scripts/site-header.js?v=ticker-2"></script>
-  <div class="page home" data-uti-profiles>
-
-    <!-- Latest recap + latest result. Filled in from data/recaps.js and data/weekly-team-stats.js. -->
-    <section class="home-hero" id="featured-recap">
-      <div class="home-hero-copy" id="homeHeroCopy"></div>
-      <div class="home-scoreboard" id="homeScoreboard"></div>
-    </section>
-
-    <div class="home-columns">
-      <!-- Shown in the offseason in place of the standings; edit the order in data/draft-order.js. -->
-      <section class="ui-panel home-draft-card" id="draft-order" aria-labelledby="draftTitle" hidden>
-        <div class="ui-panel-head">
-          <h2 id="draftTitle">Draft order</h2>
-          <a href="draft-night.html">Enter Draft Night <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="home-clock" id="draftOnClock"></div>
-        <ol class="home-draft" id="draftOrderList"></ol>
-      </section>
-
-      <section class="ui-panel" id="standings" aria-labelledby="standingsTitle">
-        <div class="ui-panel-head">
-          <h2 id="standingsTitle">Standings</h2>
-          <a href="uti-intelligence.html">Full rankings <span aria-hidden="true">→</span></a>
-        </div>
-        <p class="ui-panel-note">Ordered by Power Rating · regular season</p>
-        <table class="home-standings">
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              <th scope="col">Team</th>
-              <th scope="col">Record</th>
-              <th scope="col">Streak</th>
-            </tr>
-          </thead>
-          <tbody id="standingsBody"></tbody>
-        </table>
-      </section>
-
-      <div class="home-stack">
-        <!-- Shown during the season (March 1 through the championship); see homepageCard in data/prize-money.js. -->
-        <section class="ui-panel home-prize" id="league-money" aria-labelledby="prizeTitle" hidden>
-          <div class="ui-panel-head">
-            <h2 id="prizeTitle">Prize pool</h2>
-          </div>
-          <strong class="home-prize-total" id="prizePoolTotal">—</strong>
-          <div class="home-prize-bar" id="prizePoolBar" role="img" aria-label="Prize pool breakdown"></div>
-          <p class="ui-panel-note" id="prizePoolBreakdown"></p>
-          <p class="home-prize-winner" id="weeklyWinnerLine" hidden></p>
-        </section>
-
-
-        <!-- Shown once the Home Run Pool is final; see data/homerun-pool.js. -->
-        <section class="ui-panel home-hr-champ" id="homeRunChampion" aria-label="Home Run Pool champion" hidden></section>
-
-        <!-- Latest recaps, hidden for now. Uncomment to bring them back (home-dashboard.js still fills them).
-        <section class="ui-panel" id="recaps" aria-labelledby="recapsTitle">
-          <div class="ui-panel-head">
-            <h2 id="recapsTitle">Latest recaps</h2>
-            <a href="recaps.html" id="allRecapsLink">All recaps <span aria-hidden="true">→</span></a>
-          </div>
-          <ul class="ui-link-list" id="latestRecaps"></ul>
-        </section> -->
-
-        <!-- Around the league, hidden for now. Uncomment to bring back the Home Run Pool leader and Record Book links.
-        <section class="ui-panel" aria-labelledby="aroundTitle">
-          <div class="ui-panel-head">
-            <h2 id="aroundTitle">Around the league</h2>
-          </div>
-          <ul class="ui-link-list">
-            <li id="homeRunPoolRow"><a class="ui-link-row" href="tools/home-run-pool.html" id="homeRunPoolGrid" data-variant="leader"><span>Home Run Pool<small>Loading standings…</small></span><b>View <span aria-hidden="true">→</span></b></a></li>
-            <li><a class="ui-link-row" href="record-book.html" id="recordBookLink"><span>Record Book<small>Records, streaks, and rivalries</small></span><b>View <span aria-hidden="true">→</span></b></a></li>
-          </ul>
-        </section> -->
-      </div>
-    </div>
-
-    <!-- data-leader-range picks the starting range: weekly, past, or season. -->
-    <section class="ui-panel" id="mlb-weekly-leaders" aria-labelledby="mlbLeadersTitle" data-leader-range="season">
-      <div class="ui-panel-head">
-        <h2 id="mlbLeadersTitle">Top MLB players</h2>
-        <!-- Range buttons, hidden for now (full season only). Uncomment to bring back weekly and past weeks.
-        <div class="home-leader-modes" role="group" aria-label="Leader range">
-          <button aria-pressed="true" class="active" data-leader-mode="weekly" type="button">This week</button>
-          <button aria-pressed="false" data-leader-mode="past" type="button">Past weeks</button>
-          <button aria-pressed="false" data-leader-mode="season" type="button">Season</button>
-        </div> -->
-      </div>
-      <p class="ui-panel-note"><span id="weeklyLeaderRange">Loading…</span> · category leaders and the UTI team that owns them</p>
-      <!-- <select aria-label="Select past week" class="home-week-select" hidden id="pastWeekSelect"></select> -->
-      <ul class="home-leaders" id="weeklyLeadersGrid"></ul>
-    </section>
-
-    <div class="footer-note">UTI Fantasy Baseball is powered by Busch Light, Malort, and weekly shots from your
-      weekly losers.</div>
-  </div>
-
   <!-- League data -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="data/fantasy-owners.js?v=owners-updated-shohei-latz"></script>
@@ -125,8 +29,6 @@
   <script src="scripts/homerun-pool.js?v=ties-1"></script>
   <script src="scripts/league-analytics.js?v=calm-1"></script>
   <script src="scripts/uti-intelligence.js?v=2022-results"></script>
-  <script src="scripts/home-dashboard.js?v=countdown-5"></script>
-  <script src="scripts/prize-money.js?v=calm-1"></script>
 </body>
 
 </html>

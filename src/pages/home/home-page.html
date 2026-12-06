@@ -1,0 +1,60 @@
+<div class="page home" data-uti-profiles>
+
+  <!-- Latest recap and result from the league snapshots. -->
+  <section class="home-hero" id="featured-recap" uti-home-featured-recap></section>
+
+  <div class="home-columns">
+    <!-- Shown in the offseason in place of the standings; edit the order in data/draft-order.js. -->
+    <section class="ui-panel home-draft-card" id="draft-order" aria-labelledby="draftTitle" uti-home-draft-order></section>
+
+    <section class="ui-panel" id="standings" aria-labelledby="standingsTitle" uti-home-standings></section>
+
+    <div class="home-stack">
+      <!-- Shown during the season (March 1 through the championship); see homepageCard in data/prize-money.js. -->
+      <section class="ui-panel home-prize" id="league-money" aria-labelledby="prizeTitle" uti-home-prize-pool></section>
+
+
+      <!-- Shown once the Home Run Pool is final; see data/homerun-pool.js. -->
+      <section class="ui-panel home-hr-champ" id="homeRunChampion" aria-label="Home Run Pool champion" hidden></section>
+
+      <!-- Archived layout for the disabled latest recaps section.
+      <section class="ui-panel" id="recaps" aria-labelledby="recapsTitle">
+        <div class="ui-panel-head">
+          <h2 id="recapsTitle">Latest recaps</h2>
+          <a href="recaps.html" id="allRecapsLink">All recaps <span aria-hidden="true">→</span></a>
+        </div>
+        <ul class="ui-link-list" id="latestRecaps"></ul>
+      </section> -->
+
+      <!-- Archived layout for the disabled Around the League section.
+      <section class="ui-panel" aria-labelledby="aroundTitle">
+        <div class="ui-panel-head">
+          <h2 id="aroundTitle">Around the league</h2>
+        </div>
+        <ul class="ui-link-list">
+          <li id="homeRunPoolRow"><a class="ui-link-row" href="tools/home-run-pool.html" id="homeRunPoolGrid" data-variant="leader"><span>Home Run Pool<small>Loading standings…</small></span><b>View <span aria-hidden="true">→</span></b></a></li>
+          <li><a class="ui-link-row" href="record-book.html" id="recordBookLink"><span>Record Book<small>Records, streaks, and rivalries</small></span><b>View <span aria-hidden="true">→</span></b></a></li>
+        </ul>
+      </section> -->
+    </div>
+  </div>
+
+  <!-- data-leader-range picks the starting range: weekly, past, or season. -->
+  <section class="ui-panel" id="mlb-weekly-leaders" aria-labelledby="mlbLeadersTitle" data-leader-range="season">
+    <div class="ui-panel-head">
+      <h2 id="mlbLeadersTitle">Top MLB players</h2>
+      <!-- Range buttons, hidden for now (full season only). Uncomment to bring back weekly and past weeks.
+      <div class="home-leader-modes" role="group" aria-label="Leader range">
+        <button aria-pressed="true" class="active" data-leader-mode="weekly" type="button">This week</button>
+        <button aria-pressed="false" data-leader-mode="past" type="button">Past weeks</button>
+        <button aria-pressed="false" data-leader-mode="season" type="button">Season</button>
+      </div> -->
+    </div>
+    <p class="ui-panel-note"><span id="weeklyLeaderRange">Loading…</span> · category leaders and the UTI team that owns them</p>
+    <!-- <select aria-label="Select past week" class="home-week-select" hidden id="pastWeekSelect"></select> -->
+    <ul class="home-leaders" id="weeklyLeadersGrid"></ul>
+  </section>
+
+  <div class="footer-note">UTI Fantasy Baseball is powered by Busch Light, Malort, and weekly shots from your
+    weekly losers.</div>
+</div>

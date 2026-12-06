@@ -1,0 +1,46 @@
+<div class="home-hero-copy" id="homeHeroCopy">
+  @if (data.recap; as recap) {
+    <span class="ui-kicker">{{ recap.label }}</span>
+    <h1>{{ recap.title }}</h1>
+    <p class="home-deck">{{ recap.summary }}</p>
+    <a class="home-button" [href]="recap.href">Read the recap <span aria-hidden="true">→</span></a>
+  }
+</div>
+@if (data.scoreboard?.champion) {
+  <span class="home-confetti" aria-hidden="true">
+    @for (piece of confetti; track $index) { <i></i> }
+  </span>
+}
+<div class="home-scoreboard" id="homeScoreboard">
+  @if (data.scoreboard; as scoreboard) {
+    @if (scoreboard.champion; as champion) {
+      <div class="home-champ">
+        <div class="home-champ-photo">
+          <uti-home-team-photo [team]="champion.winner.team" photoClass="home-champ-img"></uti-home-team-photo>
+          <span class="home-champ-trophy" aria-hidden="true">🏆</span>
+        </div>
+        <span class="home-champ-kicker">{{ data.recapSeason ? data.recapSeason + ' ' : '' }}UTI Champions</span>
+        <h2><span uti-home-team-link [team]="champion.winner.team"></span></h2>
+        <p class="home-champ-score">
+          <strong>{{ champion.winner.score }}–{{ champion.loser.score }}</strong> over
+          <span uti-home-team-link [team]="champion.loser.team"></span>
+        </p>
+        <span class="home-score-note">Hitting {{ champion.hitting }} · Pitching {{ champion.pitching }}</span>
+      </div>
+    } @else {
+      <span class="home-score-label">{{ scoreboard.label }} · Final</span>
+      @for (game of scoreboard.games; track $index) {
+        <div class="home-score-matchup">
+          @for (side of [game.winner, game.loser]; track side.team) {
+            <div class="home-score-row" [class.is-winner]="$first && !game.tie">
+              <uti-home-team-photo [team]="side.team"></uti-home-team-photo>
+              <span class="home-score-name"><span uti-home-team-link [team]="side.team"></span></span>
+              <strong class="home-score-total">{{ side.score }}</strong>
+            </div>
+          }
+          <span class="home-score-note">Hitting {{ game.hitting }} · Pitching {{ game.pitching }}</span>
+        </div>
+      }
+    }
+  }
+</div>
