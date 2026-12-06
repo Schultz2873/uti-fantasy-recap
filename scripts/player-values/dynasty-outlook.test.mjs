@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDynastyOutlook, withScoreMode } from './dynasty-outlook.mjs';
-import { fantraxPlayerScores } from '../data/fantrax-player-scores.js';
-import { applyExportScore } from './fantrax-player-scores.mjs';
+import { fantraxPlayerScores } from '../../data/fantrax-player-scores.js';
+import { applyExportScore } from '../fantrax/fantrax-player-scores.mjs';
 
 test('three seasons contribute by recency and workload without changing current performance', () => {
   const player = buildDynastyOutlook(applyExportScore({ name: 'Miguel Vargas', dynastyRank: 71, positions: ['3B'] }, fantraxPlayerScores));

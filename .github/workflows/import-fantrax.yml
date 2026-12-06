@@ -26,11 +26,11 @@ jobs:
           node-version: 24
 
       - name: Check Fantrax API conversion
-        run: node --test scripts/fantrax-weekly.test.js
+        run: node --test scripts/fantrax/fantrax-weekly.test.js
 
       # Documented read-only API; account Secret ID replaces the expiring browser cookie.
       - name: Import weekly stats from Fantrax
-        run: node scripts/import-fantrax.js
+        run: node scripts/fantrax/import-fantrax.js
         env:
           FANTRAX_SECRET_ID: ${{ secrets.FANTRAX_SECRET_ID }}
 

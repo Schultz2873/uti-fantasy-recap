@@ -64,7 +64,7 @@ export async function main() {
   const snapshot = { updated: now.toISOString().slice(0, 10), modelVersion: MODEL_VERSION, source: 'MLB Stats API regular-season totals', seasons, players };
   const ratings = buildStatRatings(snapshot);
   if (ratings.size < 100) throw new Error('Too few rated players; existing snapshot kept');
-  const output = fileURLToPath(new URL('../data/mlb-stat-snapshot.js', import.meta.url));
+  const output = fileURLToPath(new URL('../../data/mlb-stat-snapshot.js', import.meta.url));
   fs.writeFileSync(output, '// Generated from MLB regular-season statistics. No third-party rankings.\nexport const mlbStatSnapshot = ' + JSON.stringify(snapshot) + ';\n');
   console.log(`Saved ${ratings.size} MLB player-role samples, seasons ${seasons.map(p => p.season).join('/')}.`);
 }

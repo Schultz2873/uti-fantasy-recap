@@ -26,7 +26,7 @@ async function main() {
   const response = await fetch(url, { headers: { 'x-api-key': key, 'User-Agent': 'UTIFantasyRecap/1.0' }, signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new Error(`FantasyPros returned HTTP ${response.status}; previous snapshot kept.`);
   const snapshot = parseRankings(await response.json(), season);
-  const output = path.join(__dirname, '../data/fantasypros-dynasty.js');
+  const output = path.join(__dirname, '../../data/fantasypros-dynasty.js');
   fs.writeFileSync(output, '// Imported FantasyPros MLB dynasty consensus ranks. Do not edit by hand.\nexport const fantasyProsDynasty = ' + JSON.stringify(snapshot, null, 2) + ';\n');
   console.log(`Saved ${snapshot.players.length} FantasyPros rankings dated ${snapshot.updated}.`);
 }

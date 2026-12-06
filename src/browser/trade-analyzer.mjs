@@ -711,10 +711,9 @@ function setupSearch(input, side, suggestionsContainer) {
   input.addEventListener("focus", () => renderSuggestions(input.value, side, suggestionsContainer));
 }
 
-function setupEvents() {
-  document.getElementById('scoreMode').addEventListener('change', async event => {
+function setupEvents(withScoreMode) {
+  document.getElementById('scoreMode').addEventListener('change', event => {
     scoreMode = event.target.value;
-    const { withScoreMode } = await import('./dynasty-outlook.mjs');
     playerData = playerData.map(player => withScoreMode(player, scoreMode));
     assetData = [...playerData, ...draftPickData];
     for (const side of ['sideA', 'sideB']) state[side] = state[side].map(asset => assetData.find(player => getPlayerKey(player) === getPlayerKey(asset)) || asset);
@@ -757,69 +756,20 @@ function setupEvents() {
   elements.playerTableFilter.addEventListener("input", renderPlayerTable);
 }
 
-async function loadPlayersModule() {
-  const cacheBust = `dynasty-outlook-${new Date().toISOString().slice(0, 10)}`;
-  const primaryUrl = new URL("../data/players.js", window.location.href).href;
-  const fallbackUrls = [
-    primaryUrl,
-    new URL("/data/players.js", window.location.origin).href,
-    new URL("data/players.js", window.location.href).href
-  ];
-
-  const urls = [...new Set(fallbackUrls)].map((url) => `${url}?v=${cacheBust}`);
-  const errors = [];
-
-  for (const url of urls) {
-    try {
-      const loadedModule = await import(url);
-      if (loadedModule?.players && Array.isArray(loadedModule.players)) {
-        console.info("Loaded player values from:", url);
-        return loadedModule;
-      }
-      throw new Error(`Loaded ${url}, but it did not export a players array.`);
-    } catch (error) {
-      errors.push({ url, message: error?.message || String(error) });
-    }
-  }
-
-  const details = errors.map((entry) => `${entry.url} — ${entry.message}`).join("\n");
-  console.error("Player module failed to load from all URLs:", errors);
-  throw new Error(`Could not load players.js. Tried:\n${details}`);
-}
-
-async function init() {
+async function init(load) {
   try {
     ownerLookup = buildOwnerLookup();
     renderTeamSelects();
 
-    // Initialize team choices before loading optional rating dependencies.
-    const tiers = await import('./baseball-tiers.mjs?v=explicit-rankings-1');
-    const rankings = window.TOP_100_PLAYERS ?? [];
-    baseballTier = (player, mode) => tiers.baseballTier(player, mode, rankings);
-    packageTiers = (players, mode) => tiers.packageTiers(players, mode, rankings);
-    isTop100Prospect = player => tiers.isTop100Prospect(player, rankings);
-
-    const module = await loadPlayersModule();
-    if (!module.players || !Array.isArray(module.players)) {
-      throw new Error("players.js loaded, but it did not export a players array.");
-    }
-
-    packageModel = await import('./trade-package-values.mjs');
-    const { reconcileRosters } = await import('./trade-rosters.mjs');
-    const [{ fantraxPlayerScores }, { applyExportScore }, { buildDynastyOutlook, withScoreMode }] = await Promise.all([
-      import('../data/fantrax-player-scores.js'), import('./fantrax-player-scores.mjs'), import('./dynasty-outlook.mjs')
-    ]);
-    playerData = reconcileRosters(module.players, window.UTI_ROSTERS)
-      .map(player => withScoreMode(buildDynastyOutlook(applyExportScore(player, fantraxPlayerScores)), scoreMode))
-      .sort((a, b) => b.dynastyValue - a.dynastyValue);
-    const statCount = playerData.filter(player => player.modelBreakdown).length;
-    const summary = document.getElementById('ratingsSummary');
-    summary.textContent = `${fantraxPlayerScores.season} actual Fantrax league scores / Imported ${fantraxPlayerScores.imported.slice(0, 10)} / Rosters ${window.UTI_ROSTERS.updated}`;
+    const snapshot = await load(scoreMode);
+    ({ baseballTier, packageTiers, isTop100Prospect, packageModel } = snapshot);
+    playerData = snapshot.players;
+    document.getElementById('ratingsSummary').textContent = snapshot.ratingsSummary;
 
     draftPickData = buildDraftPicks();
     assetData = [...playerData, ...draftPickData].sort((a, b) => b.dynastyValue - a.dynastyValue);
 
-    setupEvents();
+    setupEvents(snapshot.withScoreMode);
     renderAll();
   } catch (error) {
     console.error(error);
@@ -838,4 +788,4 @@ async function init() {
   }
 }
 
-init();
+export { init };

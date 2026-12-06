@@ -1,5 +1,8 @@
 // Documented Fantrax REST API. Credentials stay in POST bodies, never URLs or logs.
-async function fantraxApi(endpoint, parameters = {}) {
+type FantraxParameters = Record<string, string | number | boolean>;
+type FantraxResponse = Record<string, unknown> | unknown[];
+
+async function fantraxApi(endpoint: string, parameters: FantraxParameters = {}): Promise<FantraxResponse> {
   if (!/^[a-zA-Z]+$/.test(endpoint)) throw new Error("Invalid Fantrax endpoint");
   const secret = process.env.FANTRAX_SECRET_ID?.trim();
   // League endpoints require leagueId in the URL even for POST requests.
@@ -11,9 +14,15 @@ async function fantraxApi(endpoint, parameters = {}) {
     signal: AbortSignal.timeout(30000)
   });
   if (!response.ok) throw new Error(`Fantrax ${endpoint} returned HTTP ${response.status}`);
-  const data = await response.json();
-  if (!data || data.error || data.pageError) throw new Error(`Fantrax ${endpoint} returned an API error`);
-  return data;
+  const data: unknown = await response.json();
+  if (!data || typeof data !== "object") {
+    throw new Error(`Fantrax ${endpoint} returned an invalid response`);
+  }
+  const result = data as FantraxResponse;
+  if (("error" in result && result.error) || ("pageError" in result && result.pageError)) {
+    throw new Error(`Fantrax ${endpoint} returned an API error`);
+  }
+  return result;
 }
 
 module.exports = { fantraxApi };

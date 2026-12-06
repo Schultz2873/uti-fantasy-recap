@@ -15,7 +15,7 @@ export async function main() {
     if (!response.ok) throw new Error(`FantraxHQ returned HTTP ${response.status}; existing rankings kept`);
     snapshot = parseRankings(await response.text());
   }
-  const output = fileURLToPath(new URL('../data/fantraxhq-rankings.js', import.meta.url));
+  const output = fileURLToPath(new URL('../../data/fantraxhq-rankings.js', import.meta.url));
   fs.writeFileSync(output, '// FantraxHQ public Roto ranks. Source: ' + SOURCE_URL + '\nexport const fantraxHQRankings = ' + JSON.stringify(snapshot, null, 2) + ';\n');
   console.log(`Imported ${snapshot.players.length} Roto rankings, source updated ${snapshot.updated}.`);
 }

@@ -22,6 +22,7 @@
 
     </section>
 
+    <div class="load-error" [hidden]="!startupError()" role="alert">{{ startupError() }}</div>
     <div id="loadError" class="load-error" hidden>
       Could not load player values. Put this file at <strong>tools/uti-trade-analyzer.html</strong>, make sure <strong>data/players.js</strong> exists in the repo root, and open through GitHub Pages or a local server — not directly from your file system.
     </div>
@@ -179,7 +180,6 @@
   <script src="../data/fantasy-owners.js?v=trade-analyzer-owners-2"></script>
   <script src="../data/rosters.js?v=trade-roster-2"></script>
   <script src="players-data.js?v=2026-10-24"></script>
-  <script type="module" src="../scripts/trade-analyzer.mjs"></script>
 </body>
 
 </html>

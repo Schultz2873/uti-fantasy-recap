@@ -10,9 +10,9 @@
 
 import { fantasyProsDynasty } from './fantasypros-dynasty.js';
 import { fantraxHQRankings } from './fantraxhq-rankings.js';
-import { applyFantraxHQ, normalizeRankingName, getRankingTier } from '../scripts/fantraxhq-rankings.mjs';
+import { applyFantraxHQ, normalizeRankingName, getRankingTier } from '../scripts/rankings/fantraxhq-rankings.mjs';
 import { mlbStatSnapshot } from './mlb-stat-snapshot.js';
-import { buildStatRatings, applyStatRating, applyLeagueScoring } from '../scripts/player-stat-model.mjs';
+import { buildStatRatings, applyStatRating, applyLeagueScoring } from '../scripts/player-values/player-stat-model.mjs';
 
 export const VALUE_WEIGHTS = Object.freeze({
   currentProduction: 0.28,

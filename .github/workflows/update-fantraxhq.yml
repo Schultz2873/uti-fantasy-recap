@@ -17,11 +17,11 @@ jobs:
         with:
           node-version: 24
       - name: Test ranking parser and matching
-        run: node --test scripts/fantraxhq.test.mjs
+        run: node --test scripts/rankings/fantraxhq.test.mjs
       - name: Refresh published Roto rankings
-        run: node scripts/update-fantraxhq.mjs
+        run: node scripts/rankings/update-fantraxhq.mjs
       - name: Refresh shared player values
-        run: node scripts/update-player-values.js
+        run: node scripts/player-values/update-player-values.js
       - uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: Update FantraxHQ dynasty ranks

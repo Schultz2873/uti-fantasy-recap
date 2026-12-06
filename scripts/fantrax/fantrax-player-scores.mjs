@@ -1,4 +1,4 @@
-import { readCsvRows, normalizeRankingName } from './fantraxhq-rankings.mjs';
+import { readCsvRows, normalizeRankingName } from '../rankings/fantraxhq-rankings.mjs';
 
 export function parsePlayerExport(csv, role) {
   const rows = readCsvRows(csv);

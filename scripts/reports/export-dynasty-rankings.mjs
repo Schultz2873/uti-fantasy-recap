@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { players, dynastyRankingInfo } from '../data/players.js';
-import { fantraxPlayerScores } from '../data/fantrax-player-scores.js';
-import { applyExportScore } from './fantrax-player-scores.mjs';
-import { buildDynastyOutlook } from './dynasty-outlook.mjs';
+import { players, dynastyRankingInfo } from '../../data/players.js';
+import { fantraxPlayerScores } from '../../data/fantrax-player-scores.js';
+import { applyExportScore } from '../fantrax/fantrax-player-scores.mjs';
+import { buildDynastyOutlook } from '../player-values/dynasty-outlook.mjs';
 
 const ranked = players.map(player => buildDynastyOutlook(applyExportScore(player, fantraxPlayerScores)))
   .filter(player => Number.isFinite(player.dynastyOutlook))
@@ -15,7 +15,7 @@ const rows = ranked.map((p, i) => [i + 1, p.name, p.positions.join('/'), p.mlbTe
 p.dynastyBreakdown.baseline, Math.round(p.dynastyBreakdown.productionWeight * 1000) / 10, p.dynastyBreakdown.productionScore == null ? '' : Math.round(p.dynastyBreakdown.productionScore * 100) / 100, ...[2025, 2024].map(year => p.dynastyBreakdown.seasons.find(s => s.season === year)?.score ?? ''), p.dynastyConfidence]);
 const csv = value => /[",\n]/.test(String(value)) ? '"' + String(value).replaceAll('"', '""') + '"' : String(value);
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const out = fileURLToPath(new URL('../exports/', import.meta.url));
+const out = fileURLToPath(new URL('../../exports/', import.meta.url));
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(out + '/dynasty-top-500.csv', '\uFEFF' + [headings, ...rows].map(row => row.map(csv).join(',')).join('\r\n') + '\r\n');
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UTI Dynasty Top 500</title>

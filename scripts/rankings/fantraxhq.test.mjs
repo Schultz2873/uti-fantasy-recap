@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseRankings, parseCsvRankings, applyFantraxHQ, getRankingTier, SOURCE_URL } from './fantraxhq-rankings.mjs';
-import { players } from '../data/players.js';
+import { players } from '../../data/players.js';
 
 function table() {
   return '<script>{"dateModified":"2026-09-08T10:00:00Z"}</script><table><tr><th>Points</th><th>Roto</th><th>Player</th><th>Pos.</th><th>Team</th></tr>'

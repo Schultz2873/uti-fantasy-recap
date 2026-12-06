@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePlayerExport, applyExportScore } from './fantrax-player-scores.mjs';
-import { fantraxPlayerScores } from '../data/fantrax-player-scores.js';
+import { fantraxPlayerScores } from '../../data/fantrax-player-scores.js';
 
 test('actual Vargas score is used exactly without rank-to-points conversion', () => {
   const p = applyExportScore({ name: 'Miguel Vargas', dynastyValue: 52, mlbTeam: 'CWS', dynastyRank: 71 }, fantraxPlayerScores);

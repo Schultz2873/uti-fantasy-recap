@@ -1,7 +1,7 @@
 import { inningsToOuts } from './player-stat-model.mjs';
-import { fantraxPlayerScores as season2025 } from '../data/fantrax-player-scores-2025.js';
-import { fantraxPlayerScores as season2024 } from '../data/fantrax-player-scores-2024.js';
-import { applyExportScore } from './fantrax-player-scores.mjs';
+import { fantraxPlayerScores as season2025 } from '../../data/fantrax-player-scores-2025.js';
+import { fantraxPlayerScores as season2024 } from '../../data/fantrax-player-scores-2024.js';
+import { applyExportScore } from '../fantrax/fantrax-player-scores.mjs';
 
 function sampleReliability(player, score) {
   if (score == null || !player.performanceStats) return 0;

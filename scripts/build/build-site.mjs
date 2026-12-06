@@ -8,11 +8,12 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const sourcePages = join(root, 'src/pages');
 const generated = join(root, 'src/generated');
 const output = join(root, 'dist/uti-fantasy-baseball/browser');
-// The Trade Analyzer also uses these modules in the browser. Node import,
-// export, and test commands consume them from scripts/ directly.
+// Only these tooling modules are also used in the browser.
 const sharedBrowserModules = [
-  'dynasty-outlook.mjs', 'fantrax-player-scores.mjs',
-  'fantraxhq-rankings.mjs', 'player-stat-model.mjs',
+  'player-values/dynasty-outlook.mjs',
+  'player-values/player-stat-model.mjs',
+  'fantrax/fantrax-player-scores.mjs',
+  'rankings/fantraxhq-rankings.mjs',
 ];
 const entryPoints = [
   'index.html', 'recaps.html', 'team.html', 'uti-intelligence.html',
@@ -55,6 +56,11 @@ const pageComponents = {
   'record-book': {
     component: "import('../pages/record-book/record-book-page').then(module => module.RecordBookPage)",
     preload: /^data\/(?:team-logos|all-stars)\.js/,
+  },
+  'uti-trade-analyzer': {
+    component: "import('../pages/uti-trade-analyzer/trade-analyzer-page').then(module => module.TradeAnalyzerPage)",
+    sections: {},
+    preload: /^(?:\.\.\/data\/(?:fantasy-owners|rosters)|players-data)\.js/,
   },
 };
 
@@ -182,8 +188,13 @@ async function publish(pages) {
   const scripts = body.childNodes.filter(node => node.tagName === 'script');
   if (!scripts.length) throw Error('Angular build produced no browser scripts');
 
-  await Promise.all(sharedBrowserModules.map(name =>
-    copyFile(join(root, 'scripts', name), join(output, 'scripts', name))));
+  await Promise.all(sharedBrowserModules.map(async name => {
+    const target = join(output, 'scripts', name);
+    await mkdir(join(output, 'scripts', posix.dirname(name)), { recursive: true });
+    await copyFile(join(root, 'scripts', name), target);
+    // Preserve the published module URLs while old clients still reference them.
+    await writeFile(join(output, 'scripts', posix.basename(name)), `export * from './${name}';\n`);
+  }));
 
   for (const page of pages) {
     const prefix = posix.relative(posix.dirname(page.filename), '.');

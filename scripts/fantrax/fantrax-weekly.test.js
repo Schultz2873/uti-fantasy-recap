@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { fantraxApi } = require("./fantrax-api");
+const { fantraxApi } = require("./fantrax-api.cts");
 const { collectWeeklyRows, rowsFromMatchups, periodFinished, CATEGORIES } = require("./fantrax-weekly");
 
 function matchup(away, home, awayScore = 10, homeScore = 6) {
@@ -26,6 +26,12 @@ test("API identifies the app and sends the secret in the body, not the URL", asy
     return Response.json({ scoringPeriods: [] });
   });
   await fantraxApi("getLeagueInfo", { leagueId: "league" });
+});
+
+test("API preserves list responses for standings", async t => {
+  const standings = [{ teamId: "league-team" }];
+  t.mock.method(global, "fetch", async () => Response.json(standings));
+  assert.deepEqual(await fantraxApi("getStandings", { leagueId: "league" }), standings);
 });
 
 test("period completion uses the API offset and excludes unfinished periods", () => {

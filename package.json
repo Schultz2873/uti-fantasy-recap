@@ -6,9 +6,11 @@
     "node": "^22.22.3 || ^24.15.0 || ^26.0.0"
   },
   "scripts": {
+    "prebuild": "npm run typecheck:scripts",
     "build": "node scripts/build/build-site.mjs",
     "start": "npm run build -- --configuration development && http-server dist/uti-fantasy-baseball/browser -a 127.0.0.1 -p 4200 -c-1",
-    "test": "node --test"
+    "test": "node --test",
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json"
   },
   "dependencies": {
     "@angular/common": "~22.3.0",
@@ -23,6 +25,7 @@
     "@angular/compiler": "~22.3.0",
     "@angular/compiler-cli": "~22.3.0",
     "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^24.19.4",
     "http-server": "^14.1.1",
     "parse5": "^8.0.0",
     "postcss": "^8.5.0",

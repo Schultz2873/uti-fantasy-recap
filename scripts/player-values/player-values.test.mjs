@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { players, deduplicatePlayers, findPlayerByName, PITCHER_CATEGORIES } from '../data/players.js';
+import { players, deduplicatePlayers, findPlayerByName, PITCHER_CATEGORIES } from '../../data/players.js';
 
 test('canonical players do not contain duplicate identities', () => {
   const keys = players.map(p => `${p.name.toLowerCase()}|${p.birthDate}`);

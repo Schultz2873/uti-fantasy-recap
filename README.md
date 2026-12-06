@@ -10,6 +10,11 @@ UTI Fantasy Baseball
 | Trade rules and tests | Ranking tiers, package comparisons, and roster matching in `src/domain/trades/` |
 | Data and automation | Snapshots in `data/`, import and update commands in `scripts/`, scheduled jobs in `.github/workflows/`, and reports in `exports/` |
 
+The Node scripts are grouped by purpose. Use `scripts/fantrax/` for Fantrax imports,
+`scripts/rankings/` for external dynasty rankings, `scripts/player-values/` for
+the scoring models and refresh commands, `scripts/mlb/` for MLB and The Show
+updates, and `scripts/reports/` for audits and exports.
+
 ## Angular development
 
 Use Node 22.22.3+, 24.15+, or 26.x, within those release lines.
@@ -31,8 +36,10 @@ Open `http://127.0.0.1:4200`. The preview serves a development build. Re-run `np
 - `src/` contains the Angular bootstrap and Tailwind stylesheet. Under `src/pages/`, each feature keeps its standalone components next to their templates and state.
 - Each `*.document.html` file defines a published page's metadata and resource links. If the page has a native Angular template, edit the adjacent `*-page.html` to change what the page displays.
 - The homepage and Draft Night still use their document markup for their standalone sections. Their scripts in `src/browser/` handle feature behavior.
+- The disabled Trending Available template and scripts are grouped in `src/pages/home/trending-available/`. The Angular build leaves those files out of the published site.
 - The Record Book's All-Star archive renders from typed component inputs. Edit the 2026 roster in `data/all-stars.js` and its presentation in `src/pages/record-book/`. The historical records still use the existing Record Book script.
-- Trade tiers in `src/domain/trades/baseball-tiers.mjs` are pure functions. The Trade Analyzer passes its Top 100 rankings into them explicitly.
+- The Trade Analyzer's TypeScript data service loads the roster and rating snapshots. Its existing browser view handles interactions and shares pure tier and package calculations in `src/domain/trades/`.
+- The Fantrax API client is a Node TypeScript module in `scripts/fantrax/`. It shares the existing import jobs' credential handling. Run `npm run typecheck:scripts` to check Node TypeScript files.
 - `scripts/build/build-site.mjs` compiles compatibility page templates into Angular components. The builder writes generated templates in `src/generated/` and loads each page's UI scripts after its component renders.
 - Tailwind utilities are available in Angular templates. Preflight is omitted so the existing stylesheet cascade and form styling are preserved.
 - `npm run build` produces the publishable site in `dist/uti-fantasy-baseball/browser/`. Configure hosting to publish that output directory. If GitHub Pages currently serves the source branch root, switch it to a deployment that uploads the build output. The built site keeps the existing `.html` paths, query strings, and weekly archive files.
@@ -48,7 +55,7 @@ Robot Locker preview:
 - `src/browser/robot-rewards.js` derives preview unlocks and progress from the 2026 weekly archive and recorded 2026 season finishes. Paired official 16-category scores must agree; missing or duplicate rows are excluded. Matchup/category ties do not count as wins; weekly HR-lead ties share the reward and require all ten teams. Unavailable sources and commissioner awards stay unverified.
 - This is a browser-local prototype, not authenticated ownership. Each team's selected outfit persists separately in localStorage; unlocked inventory is recomputed from source data, not trusted from local storage. The page explicitly uses the 2026 archive; update its snapshot binding before connecting another season's weekly dataset.
 - Account linking, shared outfits across devices, and server-verified unlocks require the future backend. Saved local data is validated for rendering but is not a security boundary.
-- Checks: `node --test src/browser/robot-locker.test.mjs src/browser/robot-rewards.test.mjs`. See `docs/robot-achievements.md` for the achievement catalog and backend plan.
+- Checks: `node --test src/browser/robot-locker.test.mjs src/browser/robot-rewards.test.mjs`. The old Locker controller lives under `src/browser/testing/` for those regression checks. See `docs/robot-achievements.md` for the achievement catalog and backend plan.
 
 Draft Night:
 - The navy/teal dashboard shows Best Available, the full round-by-round board,
@@ -82,13 +89,13 @@ Trade package comparison:
   slots; actual cuts, position needs, minors, and IL capacity may differ.
 - The analyzer displays raw totals, deductions, and the baseline and offers a
   checkbox to disable the adjustment. Individual ratings remain unchanged.
-- Run `node scripts/audit-dynasty-ratings.mjs` to regenerate
+- Run `node scripts/reports/audit-dynasty-ratings.mjs` to regenerate
   `exports/dynasty-ratings-audit.md`. This checks model consistency and highlights
   assumptions; it does not validate future performance or trade market prices.
 - Tests: `node --test src/domain/trades/trade-package-values.test.mjs`.
 
 Dynasty outlook and performance views:
-- `scripts/dynasty-outlook.mjs` combines the unadjusted FantraxHQ rank-derived
+- `scripts/player-values/dynasty-outlook.mjs` combines the unadjusted FantraxHQ rank-derived
   baseline with user-exported 2024?2026 actual Fantrax scores, weighted 60% for
   2026, 30% for 2025, and 10% for 2024. Each season is also weighted by workload;
   missing seasons retain their share in the expert baseline. Full-sample weights
@@ -102,12 +109,12 @@ Dynasty outlook and performance views:
   is not used to invent future upside. Draft-pick estimates stay manual.
 - The analyzer defaults to Dynasty outlook and offers 2026 league performance
   separately. Changing the view preserves both trade packages and raw scores.
-- Tests: `node --test scripts/dynasty-outlook.test.mjs`.
+- Tests: `node --test scripts/player-values/dynasty-outlook.test.mjs`.
 
 Fantrax actual-season player scores (trade analyzer display):
 - The analyzer's main score now uses the user-confirmed 2026 actual-stat exports,
   cached in `data/fantrax-player-scores.js`, with full precision preserved.
-- Refresh with `node scripts/import-fantrax-player-scores.mjs --season 2026 --hitters "hitters.csv" --pitchers "pitchers.csv"`.
+- Refresh with `node scripts/fantrax/import-fantrax-player-scores.mjs --season 2026 --hitters "hitters.csv" --pitchers "pitchers.csv"`.
   It validates both files before replacing the cache. This is a manual CSV update;
   roster and MLB-stat jobs do not refresh these exported scores.
 - Score is copied directly, without the model's rank curve or scoring adjustment.
@@ -118,7 +125,7 @@ Fantrax actual-season player scores (trade analyzer display):
   do not replace the shared dynasty values used for title odds.
 - A performance comparison cannot determine dynasty trade fairness. Prospects
   without a ranked actual score and draft picks prevent a complete verdict.
-- Tests: `node --test scripts/fantrax-player-scores.test.mjs`.
+- Tests: `node --test scripts/fantrax/fantrax-player-scores.test.mjs`.
 
 FantraxHQ dynasty baseline:
 - League scoring adjustment: source ranks stay unchanged. For established MLB
@@ -131,12 +138,12 @@ FantraxHQ dynasty baseline:
   The player details show baseline points and the league adjustment separately.
   This step does not estimate 10-team replacement levels or positional scarcity.
 - To import a downloaded CSV instead of fetching the website:
-  `node scripts/update-fantraxhq.mjs --csv "path/to/rankings.csv" --source-date YYYY-MM-DD`.
+  `node scripts/rankings/update-fantraxhq.mjs --csv "path/to/rankings.csv" --source-date YYYY-MM-DD`.
   Use the rankings publication/update date, not the download date. The importer
   reads the Roto column even when the file is sorted by Points, preserves UTF-8
   names, and validates the full table before writing. Then regenerate shared
-  values with `node scripts/update-player-values.js`.
-- `node scripts/update-fantraxhq.mjs` reads the public Roto table at
+  values with `node scripts/player-values/update-player-values.js`.
+- `node scripts/rankings/update-fantraxhq.mjs` reads the public Roto table at
   https://fantraxhq.com/fantasy-baseball-dynasty-rankings/ and caches numeric ranks,
   names, positions, teams, and source date in `data/fantraxhq-rankings.js`.
 - The **Update FantraxHQ Dynasty Rankings** workflow checks weekly and can be
@@ -150,10 +157,10 @@ FantraxHQ dynasty baseline:
 - MLB production/category profiles remain independent. The source targets
   15-team roto, while UTI's category analysis uses its own league format.
 - The source's DH-only Ohtani entry applies to the hitter asset, not the pitcher.
-- Tests: `node --test scripts/fantraxhq.test.mjs`.
+- Tests: `node --test scripts/rankings/fantraxhq.test.mjs`.
 
 Stats-based category profiles (separate from dynasty trade points):
-- `node scripts/update-mlb-stat-values.mjs` reads public MLB regular-season
+- `node scripts/player-values/update-mlb-stat-values.mjs` reads public MLB regular-season
   statistics and caches `data/mlb-stat-snapshot.js`. No paid rankings or API key.
 - The weekly **Update MLB Stats-Based Player Values** workflow refreshes the
   snapshot and shared player values. `MLB_STATS_SEASON` can override the latest year.
@@ -185,7 +192,7 @@ Stats-based category profiles (separate from dynasty trade points):
   expert consensus, future projections, or an objective price for a trade.
 - The snapshot stores weighted stat inputs so the calculation is reproducible.
   Incomplete responses abort before replacing the existing snapshot.
-- Tests: `node --test scripts/player-stat-model.test.mjs scripts/player-values.test.mjs`.
+- Tests: `node --test scripts/player-values/player-stat-model.test.mjs scripts/player-values/player-values.test.mjs`.
 
 FantasyPros dynasty ratings:
 - Obtain a production API key from https://www.fantasypros.com/api-data/ and
@@ -204,18 +211,18 @@ FantasyPros dynasty ratings:
 - Unmatched or ambiguous players retain local estimates. Combined Ohtani ranks
   are not assigned to both of Fantrax's separate hitter/pitcher assets.
 - Category impact remains heuristic until a separate projection import is added.
-- Tests: `node --test scripts/fantasypros.test.mjs scripts/player-values.test.mjs`.
+- Tests: `node --test scripts/rankings/fantasypros.test.mjs scripts/player-values/player-values.test.mjs`.
 
 Fantrax updates use the documented REST API with an identifying User-Agent.
 Store the account Secret ID in the GitHub Actions secret `FANTRAX_SECRET_ID`;
 the workflows pass it to league requests in the POST body. Do not commit it or
 put it in browser code. Public league endpoints also work without a credential.
 
-- `scripts/update-rosters.js` refreshes current rosters daily.
-- `scripts/import-fantrax.js` imports completed weekly category totals on Mondays
+- `scripts/fantrax/update-rosters.js` refreshes current rosters daily.
+- `scripts/fantrax/import-fantrax.js` imports completed weekly category totals on Mondays
   and Tuesdays, keeping existing AB/H/IP values and excluding consolation games.
-- League IDs for each season are configured in `scripts/fantrax-config.js`.
-- Test the API conversion with `node --test scripts/fantrax-weekly.test.js`.
+- League IDs for each season are configured in `scripts/fantrax/fantrax-config.js`.
+- Test the API conversion with `node --test scripts/fantrax/fantrax-weekly.test.js`.
 
 The weekly importer no longer uses `FANTRAX_COOKIE`. After the first successful
 GitHub run of the updated workflow, that old repository secret can be removed.

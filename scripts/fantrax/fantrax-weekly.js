@@ -1,4 +1,4 @@
-const { fantraxApi } = require("./fantrax-api");
+const { fantraxApi } = require("./fantrax-api.cts");
 
 const CATEGORIES = {
   "Runs Scored": "R", "Home Runs": "HR", RBI: "RBI", Walks: "BB", Strikeouts: "SO",

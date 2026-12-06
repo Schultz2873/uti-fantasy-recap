@@ -1,15 +1,15 @@
 /*
   Imports completed weekly category totals through the documented Fantrax REST API.
-  Run: node scripts/import-fantrax.js
+  Run: node scripts/fantrax/import-fantrax.js
   Optional authentication: FANTRAX_SECRET_ID (GitHub Actions secret). No browser cookie needed.
   Preserves existing AB, H, and IP; excludes consolation games.
 */
 const fs = require("fs");
 const path = require("path");
 
-// League IDs live in scripts/fantrax-config.js (Fantrax gives the league a new ID each season).
+// League IDs live in scripts/fantrax/fantrax-config.js (Fantrax gives the league a new ID each season).
 const LEAGUE_ID = require("./fantrax-config.js").statsLeague;
-const ROOT = path.join(__dirname, "..");
+const ROOT = path.join(__dirname, "../..");
 const JS_FILE = path.join(ROOT, "data/weekly-team-stats.js");
 const CSV_FILE = path.join(ROOT, "data/weekly-team-stats.csv");
 
@@ -43,7 +43,7 @@ function writeFiles(rows, season, regularWeeks, playoffWeeks) {
   })));
 
   const js = [
-    "// Generated UTI weekly team stats (scripts/import-fantrax.js).",
+    "// Generated UTI weekly team stats (scripts/fantrax/import-fantrax.js).",
     regularWeeks.length ? `// ${season} regular season: Weeks ${regularWeeks[0]}–${regularWeeks[regularWeeks.length - 1]}.` : "",
     playoffWeeks.length ? `// Playoffs: ${playoffNotes}.` : "",
     "// phase/round fields distinguish regular-season and playoff rows.",
