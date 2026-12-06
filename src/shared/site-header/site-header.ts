@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { leagueAnalytics, type WeeklyRow } from '../../domain/league/league-analytics';
 import { titleOdds } from '../../domain/league/title-odds';
@@ -19,6 +19,7 @@ interface NavLink {
 @Component({
   selector: 'uti-site-header',
   standalone: true,
+  imports: [NgTemplateOutlet],
   templateUrl: './site-header.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -33,15 +34,17 @@ export class SiteHeader {
   private readonly destroyRef = inject(DestroyRef);
   private readonly menu = viewChild.required<ElementRef<HTMLDetailsElement>>('menu');
   private readonly menuButton = viewChild.required<ElementRef<HTMLElement>>('menuButton');
+  private readonly mobileMenu = viewChild.required<ElementRef<HTMLDetailsElement>>('mobileMenu');
+  private readonly mobileMenuButton = viewChild.required<ElementRef<HTMLElement>>('mobileMenuButton');
   private readonly ticker = viewChild<ElementRef<HTMLElement>>('ticker');
   private readonly track = viewChild<ElementRef<HTMLElement>>('track');
   protected readonly odds = signal<ReturnType<typeof titleOdds>>([]);
   protected readonly season = signal(new Date().getFullYear());
-  protected readonly nav: NavLink[] = [
-    { label: 'Home', href: 'index.html' },
-    { label: 'Recaps', href: 'recaps.html', matches: /\/(recaps\.html|2026\/week\d+\.html)$/ },
-    { label: 'Standings', href: 'uti-intelligence.html', matches: /\/(uti-intelligence|history)\.html$/ },
-  ];
+  private readonly home: NavLink = { label: 'Home', href: 'index.html' };
+  private readonly recaps: NavLink = { label: 'Recaps', href: 'recaps.html', matches: /\/(recaps\.html|2026\/week\d+\.html)$/ };
+  private readonly standings: NavLink = { label: 'Standings', href: 'uti-intelligence.html', matches: /\/(uti-intelligence|history)\.html$/ };
+  protected readonly nav = [this.home, this.recaps, this.standings];
+  protected readonly mobileNav = [this.home, this.standings, this.recaps];
   protected readonly groups: { label: string; links: NavLink[] }[] = [
     { label: 'League', links: [
       { label: 'Record Book', href: 'record-book.html' },
@@ -84,15 +87,17 @@ export class SiteHeader {
   }
 
   protected closeOutside(event: MouseEvent) {
-    const menu = this.menu().nativeElement;
-    if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    for (const { nativeElement: menu } of [this.menu(), this.mobileMenu()]) {
+      if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    }
   }
 
   protected closeMenu() {
-    const menu = this.menu().nativeElement;
-    if (!menu.open) return;
-    menu.open = false;
-    this.menuButton().nativeElement.focus();
+    for (const [menu, button] of [[this.menu(), this.menuButton()], [this.mobileMenu(), this.mobileMenuButton()]] as const) {
+      if (!menu.nativeElement.open) continue;
+      menu.nativeElement.open = false;
+      button.nativeElement.focus();
+    }
   }
 
   private async loadOdds() {

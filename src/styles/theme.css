@@ -370,9 +370,16 @@ h3 {
   font-weight: 700;
 }
 
+.uti-mobile-nav {
+  display: none;
+}
+
 @media (max-width: 600px) {
+  body:has(.uti-mobile-nav) {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+
   .uti-header-bar {
-    position: relative;
     padding-block: 10px 8px;
   }
 
@@ -380,31 +387,72 @@ h3 {
     display: none;
   }
 
-  /* Keep navigation on one row; narrower phones can swipe to reach every link. */
   .uti-header-nav {
-    flex-wrap: nowrap;
-    gap: 16px;
-    width: 100%;
-    min-width: 0;
-    overflow-x: auto;
-    padding-bottom: 4px;
+    display: none;
   }
 
-  .uti-header-nav > a,
-  .uti-header-nav > .uti-nav-menu {
-    flex: 0 0 auto;
-    white-space: nowrap;
+  .uti-mobile-nav {
+    position: fixed;
+    z-index: 60;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface-solid);
   }
 
-  /* Anchor the dropdown outside the scrolling row so it isn't clipped. */
-  .uti-nav-menu {
-    position: static;
+  .uti-mobile-nav > a,
+  .uti-mobile-menu summary {
+    display: grid;
+    min-height: 56px;
+    align-content: center;
+    gap: 3px;
+    place-items: center;
+    color: var(--color-text-soft);
+    font-size: 0.75rem;
+    font-weight: 650;
+    line-height: 1.15;
+    cursor: pointer;
+    list-style: none;
+    text-decoration: none;
   }
 
-  .uti-nav-menu-list {
-    top: 100%;
-    right: max(18px, env(safe-area-inset-right, 0px));
+  .uti-mobile-menu summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .uti-mobile-nav svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .uti-mobile-nav > a[aria-current="page"],
+  .uti-mobile-menu summary.is-current,
+  .uti-mobile-menu[open] summary {
+    color: var(--color-accent);
+  }
+
+  .uti-mobile-nav :is(a, summary):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+
+  .uti-mobile-menu .uti-nav-menu-list {
+    top: auto;
+    bottom: calc(100% + 8px);
+    right: max(8px, env(safe-area-inset-right, 0px));
     left: auto;
+    max-height: calc(100dvh - 80px - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+  }
+
+  .uti-mobile-menu .uti-nav-menu-list a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-text);
+    text-decoration: none;
   }
 }
 
