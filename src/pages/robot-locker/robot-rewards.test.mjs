@@ -1,10 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-const rewardSource = readFileSync(new URL('./robot-rewards.js', import.meta.url), 'utf8');
-const scope = {};
-new Function('window', rewardSource)(scope);
-const { evaluate } = scope.UTIRobotRewards;
+import { evaluate } from './robot-rewards.ts';
 const pair = (week, win = true) => [
   { week, team: 'A', opponent: 'B', phase: 'regular', official_score_for: win ? 10 : 6, official_score_against: win ? 6 : 10, NSB: 3, AVG: .3, AB: 100, ERA: 2, WHIP: 1, IP: '50', K: 80, HR: 12 },
   { week, team: 'B', opponent: 'A', phase: 'regular', official_score_for: win ? 6 : 10, official_score_against: win ? 10 : 6, NSB: 1, AVG: .2, AB: 100, ERA: 4, WHIP: 1.3, IP: '50', K: 60, HR: 8 },

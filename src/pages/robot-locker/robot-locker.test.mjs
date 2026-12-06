@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const browserScripts = new URL('./', import.meta.url);
-const artSource = readFileSync(new URL('robot-locker-art.js', browserScripts), 'utf8');
-const source = readFileSync(new URL('testing/robot-locker-controller.js', browserScripts), 'utf8');
-const rewardSource = readFileSync(new URL('robot-rewards.js', browserScripts), 'utf8');
+import * as art from './robot-locker-art.ts';
+import { catalog, evaluate } from './robot-rewards.ts';
+
+const source = readFileSync(new URL('./testing/robot-locker-controller.js', import.meta.url), 'utf8');
 function mount(storage, extras = {}) {
   const nodes = new Map();
   const make = () => ({ innerHTML: '', textContent: '', dataset: {}, listeners: {},
@@ -16,7 +16,7 @@ function mount(storage, extras = {}) {
     return nodes.get(id);
   }, querySelectorAll() { return tabs; } };
   const window = { UTI_ROSTERS: { teams: { Alpha: [], Beta: [] } }, ...extras };
-  new Function('window', artSource)(window);
+  window.UTIRobotLockerArt = art;
   new Function('document', 'window', 'localStorage', source)(document, window, storage);
   return { nodes, tabs, click(id, dataset) { nodes.get(id).listeners.click({ target: { closest: () => ({ dataset }) } }); } };
 }
@@ -56,11 +56,9 @@ test('inventory controls update the grid without rebuilding robot artwork', () =
 });
 
 test('earned gear equips and team switching rechecks source eligibility', () => {
-  const rewards = {};
-  new Function('window', rewardSource)(rewards);
   let value;
   const app = mount({ getItem: () => value || null, setItem: (_, next) => { value = next; } }, {
-    UTIRobotRewards: rewards.UTIRobotRewards,
+    UTIRobotRewards: { evaluate },
     UTI_SEASON_RESULTS: [{ season: 2026, champion: 'Alpha', runnerUp: 'Beta' }],
   });
   app.click('gearGrid', { item: 'crown' });
@@ -90,10 +88,7 @@ test('saved locked items and unknown options reset to valid starter gear', () =>
 });
 
 test('Slugger fits every catalog item, including optional slots and locked-item art', () => {
-  const rewards = {};
-  new Function('window', rewardSource)(rewards);
   // Fitting fixture only: eligibility is independently tested in robot-rewards.test.mjs.
-  const catalog = rewards.UTIRobotRewards.catalog;
   const app = mount({ getItem: () => null, setItem() {} }, {
     UTIRobotRewards: { evaluate: () => catalog.map(item => ({ ...item, unlocked: true, known: true, progress: item.target, evidence: 'Fitting test' })) },
   });
@@ -135,10 +130,8 @@ test('cap and jerseys use complete fitted renders without standalone clothing ov
 });
 
 test('bat and mitt poses replace floating accessory sprites for every hand item', () => {
-  const rewards = {};
-  new Function('window', rewardSource)(rewards);
   const app = mount({ getItem: () => null, setItem() {} }, {
-    UTIRobotRewards: { evaluate: () => rewards.UTIRobotRewards.catalog.map(item => ({ ...item, unlocked: true, known: true, evidence: 'Fitting fixture' })) },
+    UTIRobotRewards: { evaluate: () => catalog.map(item => ({ ...item, unlocked: true, known: true, evidence: 'Fitting fixture' })) },
   });
   app.tabs[2].listeners.click();
   for (const id of ['bat', 'bonds', 'ichiro', 'flame', 'glove', 'ryan']) {
@@ -152,10 +145,8 @@ test('bat and mitt poses replace floating accessory sprites for every hand item'
 });
 
 test('fitted helmet selects the correct complete pose for both jerseys and all hand items', () => {
-  const rewards = {};
-  new Function('window', rewardSource)(rewards);
   const app = mount({ getItem: () => null, setItem() {} }, {
-    UTIRobotRewards: { evaluate: () => rewards.UTIRobotRewards.catalog.map(item => ({ ...item, unlocked: true, known: true, evidence: 'Fitting fixture' })) },
+    UTIRobotRewards: { evaluate: () => catalog.map(item => ({ ...item, unlocked: true, known: true, evidence: 'Fitting fixture' })) },
   });
   app.click('gearGrid', { item: 'helmet' });
   for (const jersey of ['home', 'away', 'gold']) {
@@ -175,10 +166,8 @@ test('fitted helmet selects the correct complete pose for both jerseys and all h
 });
 
 test('optic visor heads use fitted headwear variants and disappear when unequipped', () => {
-  const rewards = {};
-  new Function('window', rewardSource)(rewards);
   const app = mount({ getItem: () => null, setItem() {} }, {
-    UTIRobotRewards: { evaluate: () => rewards.UTIRobotRewards.catalog.map(item => ({ ...item, unlocked: true, known: true, evidence: 'Fitting fixture' })) },
+    UTIRobotRewards: { evaluate: () => catalog.map(item => ({ ...item, unlocked: true, known: true, evidence: 'Fitting fixture' })) },
   });
   for (const eyes of ['clean','precision']) {
     app.tabs[3].listeners.click();

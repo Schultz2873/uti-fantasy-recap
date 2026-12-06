@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
-import { rankCategoryLeaders, type MlbSplit } from './leader-rankings';
+import { fetchSeasonStats } from '../../../domain/mlb/season-stats';
+import { rankCategoryLeaders } from './leader-rankings';
 
 type RosterName = string | Partial<Record<'name' | 'playerName' | 'fullName' | 'player' | 'Player' | 'Name', string>>;
 interface RosterGroup {
@@ -51,8 +52,8 @@ export class CategoryLeadersData {
 
   async load(signal: AbortSignal) {
     const [hitting, pitching] = await Promise.all([
-      this.fetchStats('hitting', signal),
-      this.fetchStats('pitching', signal),
+      fetchSeasonStats('hitting', this.season, signal),
+      fetchSeasonStats('pitching', this.season, signal),
     ]);
     const owners = ownership(this.snapshots?.FANTASY_OWNERS);
     return rankCategoryLeaders({ hitting, pitching }).map(leader => ({
@@ -78,17 +79,6 @@ export class CategoryLeadersData {
     return today.getFullYear() - (today.getMonth() < 3 ? 1 : 0);
   }
 
-  private async fetchStats(group: 'hitting' | 'pitching', signal: AbortSignal): Promise<MlbSplit[]> {
-    const url = new URL('https://statsapi.mlb.com/api/v1/stats');
-    url.search = new URLSearchParams({
-      stats: 'season', group, playerPool: 'all', sportIds: '1', gameType: 'R',
-      season: String(this.season), limit: '5000',
-    }).toString();
-    const response = await fetch(url, { signal });
-    if (!response.ok) throw Error(`Could not load ${group} season stats (${response.status}).`);
-    const payload: { stats?: { splits?: MlbSplit[] }[] } = await response.json();
-    return payload.stats?.[0]?.splits ?? [];
-  }
 }
 
 export type CategoryLeaders = Awaited<ReturnType<CategoryLeadersData['load']>>;

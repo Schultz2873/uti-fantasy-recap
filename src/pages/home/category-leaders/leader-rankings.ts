@@ -1,15 +1,10 @@
-type Group = 'hitting' | 'pitching';
-type Stats = Readonly<Record<string, string | number | undefined>>;
+import type { MlbSplit, StatGroup } from '../../../domain/mlb/season-stats';
 
-export interface MlbSplit {
-  stat?: Stats;
-  player?: { fullName?: string; id?: number };
-  team?: { id?: number; name?: string };
-}
+type Stats = Readonly<Record<string, string | number | undefined>>;
 
 interface Category {
   label: string;
-  group: Group;
+  group: StatGroup;
   stat?: string;
   value?: (stats: Stats) => number;
   lowest?: boolean;
@@ -60,7 +55,7 @@ function qualifies(stats: Stats, minimum: Category['minimum']) {
   return Number(whole) * 3 + Number(outs || 0) >= minimum.value * 3;
 }
 
-export function rankCategoryLeaders(stats: Readonly<Record<Group, readonly MlbSplit[]>>): CategoryLeader[] {
+export function rankCategoryLeaders(stats: Readonly<Record<StatGroup, readonly MlbSplit[]>>): CategoryLeader[] {
   return categories.map(category => {
     const ranked = stats[category.group].flatMap(split => {
       const stat = split.stat ?? {};

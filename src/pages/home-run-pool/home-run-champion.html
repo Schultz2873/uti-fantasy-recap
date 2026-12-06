@@ -1,0 +1,20 @@
+@if (champion(); as winner) {
+  <span class="home-hr-champ-kicker">{{ data.season }} Home Run Pool champion</span>
+  <div class="home-hr-champ-main">
+    @if (winner.logo) {
+      <img class="home-hr-champ-photo" [src]="winner.logo" alt="">
+    }
+    <h2><span class="ui-team-link" [attr.data-team-profile]="winner.fantasyTeam" role="button" tabindex="0">{{ winner.fantasyTeam }}</span></h2>
+    <div class="home-hr-champ-total"><strong>{{ winner.totalHomeRuns }}</strong><span>HR</span></div>
+  </div>
+  @if (winner.runnerUp) {
+    <p class="home-hr-champ-note">Won by {{ winner.margin }} HR over {{ winner.runnerUp }}</p>
+  }
+  <ul class="home-hr-champ-hitters">
+    @for (player of winner.hitters; track $index) {
+      <li><span>{{ player.name }}</span><b>{{ player.homeRuns }}</b></li>
+    }
+  </ul>
+  <a class="home-hr-champ-link" href="tools/home-run-pool.html">Final standings <span aria-hidden="true">→</span></a>
+  <span class="home-hr-champ-next">Back in {{ data.season + 1 }}</span>
+}

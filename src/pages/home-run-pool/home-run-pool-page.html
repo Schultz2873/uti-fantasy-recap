@@ -1,0 +1,56 @@
+<main class="page">
+  <section class="hero">
+    <div class="kicker">Season-Long Side Bet</div>
+    <h1>Home Run Pool</h1>
+    <p class="deck">Each team has four drafted hitters. Totals update from MLB season stats and the standings sort by most home runs.</p>
+    <p class="last-updated" id="homeRunPoolUpdatedAt">{{ statusText() }}</p>
+  </section>
+
+  <section class="section-card" id="home-run-pool">
+    <div class="section-heading">
+      <div>
+        <h2 class="section-title" id="homeRunPoolTitle">{{ title() }}</h2>
+        <p class="section-subtitle" id="homeRunPoolSubtitle">{{ subtitle() }}</p>
+      </div>
+    </div>
+    <div class="home-run-pool-grid" id="homeRunPoolGrid">
+      @for (entry of standings(); track entry.fantasyTeam) {
+        <article class="home-run-card" [class.home-run-card-leader]="$first">
+          <div class="home-run-card-top">
+            <div>
+              <div class="home-run-rank">#{{ $index + 1 }}{{ data.final && $first ? ' · Champion' : '' }}</div>
+              <h3 class="home-run-team">
+                @if (data.logo(entry.fantasyTeam); as logo) {
+                  <img [src]="logo" [alt]="entry.fantasyTeam" class="home-run-team-logo">
+                }
+                <span>{{ entry.fantasyTeam }}</span>
+              </h3>
+            </div>
+            <div class="home-run-total"><strong>{{ entry.totalHomeRuns }}</strong><span>HR</span></div>
+          </div>
+          <div class="home-run-player-list">
+            @for (player of entry.players; track $index) {
+              <div class="home-run-player-row" [class.home-run-player-missing]="!player.found">
+                <div>
+                  <div class="home-run-player-name">{{ player.name }}</div>
+                  <div class="home-run-player-team">{{ player.mlbTeam }}</div>
+                </div>
+                <div class="home-run-player-hr">{{ player.homeRuns }}</div>
+              </div>
+            }
+          </div>
+        </article>
+      } @empty {
+        <article class="article-card">
+          <p class="article-summary" role="status">
+            @switch (data.result().status) {
+              @case ('loading') { Loading Home Run Pool… }
+              @case ('error') { Home Run Pool could not load right now. }
+              @default { No Home Run Pool teams are available. }
+            }
+          </p>
+        </article>
+      }
+    </div>
+  </section>
+</main>

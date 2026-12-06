@@ -24,7 +24,7 @@ const entryPoints = [
 const pageComponents = {
   index: {
     component: "import('../pages/home/home-page').then(module => module.HomePage)",
-    preload: /^(?:data\/(?:fantasy-owners|team-logos|weekly-team-stats|recaps|prize-money|draft-order)|scripts\/league-analytics)\.js/,
+    preload: /^(?:data\/(?:fantasy-owners|team-logos|weekly-team-stats|recaps|prize-money|draft-order|homerun-pool)|scripts\/league-analytics)\.js/,
   },
   'draft-night': {
     component: "import('../pages/draft-night/draft-night-page').then(module => module.DraftNightPage)",
@@ -38,7 +38,7 @@ const pageComponents = {
   },
   'robot-locker': {
     component: "import('../pages/robot-locker/robot-locker-page').then(module => module.RobotLockerPage)",
-    preload: /^(?:data\/|scripts\/robot-(?:rewards|locker-art)\.js)/,
+    preload: /^data\//,
   },
   recaps: {
     component: "import('../pages/recaps/recaps-page').then(module => module.RecapsPage)",
@@ -59,6 +59,10 @@ const pageComponents = {
   'mlb-top-100': {
     component: "import('../pages/mlb-top-100/mlb-top-100-page').then(module => module.MlbTop100Page)",
     preload: /^(?:\.\.\/data\/(?:fantasy-owners|team-logos)|players-data)\.js/,
+  },
+  'home-run-pool': {
+    component: "import('../pages/home-run-pool/home-run-pool-page').then(module => module.HomeRunPoolPage)",
+    preload: /^\.\.\/data\/(?:team-logos|homerun-pool)\.js/,
   },
 };
 

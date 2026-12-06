@@ -1,14 +1,16 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
+import { colors, itemArt, robotArt, type RobotLook } from './robot-locker-art';
+import { evaluate, type RewardWeek, type RobotSlot, type SeasonFinish } from './robot-rewards';
 
 const labels = {
   hat: 'Headwear', jersey: 'Jerseys', accessory: 'Hands', eyes: 'Visors',
   shoulders: 'Shoulders', chest: 'Power cores', back: 'Back', feet: 'Cleats',
   companion: 'Companions',
 } as const;
-type Slot = keyof typeof labels;
+type Slot = RobotSlot;
 type InventoryFilter = 'all' | 'equipped' | 'unlocked' | 'locked';
-type Look = Record<Slot, string> & { robot: string; color: string };
+type Look = RobotLook;
 interface Gear {
   id: string;
   name: string;
@@ -21,43 +23,32 @@ interface Gear {
   target: number;
   evidence?: string;
 }
-type Reward = Gear & { slot: Slot };
 interface LockerGlobals {
   UTI_ROSTERS?: { teams: Record<string, unknown> };
-  UTI_WEEKLY_TEAM_STATS?: unknown[];
-  UTI_SEASON_RESULTS?: unknown[];
-  UTIRobotRewards?: { evaluate(team: string, weeks: unknown[], seasons: unknown[], year: number): Reward[] };
-  UTIRobotLockerArt?: {
-    colors: Record<string, string>;
-    robotArt(look: Look, label: string): string;
-    itemArt(id: string, color: string): string;
-  };
+  UTI_WEEKLY_TEAM_STATS?: RewardWeek[];
+  UTI_SEASON_RESULTS?: SeasonFinish[];
 }
 
 const defaultLook: Look = {
   robot: 'Slugger', color: 'Teal', hat: 'cap', jersey: 'home', accessory: 'bat',
   eyes: 'none', shoulders: 'none', chest: 'none', back: 'none', feet: 'none', companion: 'none',
 };
-const starterNames: Partial<Record<Slot, Record<string, string>>> = {
-  hat: { cap: 'Team cap', helmet: 'Batting helmet' },
-  jersey: { home: 'Home jersey', away: 'Away jersey' },
-  accessory: { bat: 'Clubhouse bat', glove: 'Fielding glove' },
-};
+const requiredSlots = new Set<Slot>(['hat', 'jersey', 'accessory']);
 const slots = Object.keys(labels) as Slot[];
 const storageKey = 'uti-robot-locker-v1';
 
-function starter(id: string, name: string, requirement = 'Starter gear', evidence = 'Starter gear'): Gear {
-  return { id, name, requirement, evidence, rarity: 'Common', metric: 'starter', unlocked: true, progress: 1, target: 1 };
-}
+const unequipped: Gear = {
+  id: 'none', name: 'Unequipped', requirement: 'Leave this slot empty.', evidence: 'Optional slot',
+  rarity: 'Common', metric: 'starter', unlocked: true, progress: 1, target: 1,
+};
 
 @Injectable()
 export class RobotLockerState {
   private readonly globals = window as Window & LockerGlobals;
-  private readonly art = this.requireArt();
   private readonly sanitizer = inject(DomSanitizer);
   private readonly saved = new Map<string, Partial<Look>>();
   readonly teams = Object.keys(this.globals.UTI_ROSTERS?.teams ?? {});
-  readonly colors = Object.entries(this.art.colors);
+  readonly colors = Object.entries(colors);
   readonly slots = slots;
   readonly labels = labels;
   private readonly selectedTeam = signal(this.teams[0] ?? 'My team');
@@ -70,14 +61,10 @@ export class RobotLockerState {
   readonly look = this.outfit.asReadonly();
   readonly status = this.saveStatus.asReadonly();
   private readonly inventory = computed(() => {
-    const rewards = this.globals.UTIRobotRewards?.evaluate(this.team(),
-      this.globals.UTI_WEEKLY_TEAM_STATS ?? [], this.globals.UTI_SEASON_RESULTS ?? [], 2026) ?? [];
+    const rewards = evaluate(this.team(), this.globals.UTI_WEEKLY_TEAM_STATS, this.globals.UTI_SEASON_RESULTS);
     return Object.fromEntries(slots.map(slot => {
       const items: Gear[] = rewards.filter(item => item.slot === slot);
-      if (!starterNames[slot]) items.unshift(starter('none', 'Unequipped', 'Leave this slot empty.', 'Optional slot'));
-      else if (!rewards.length) {
-        items.push(...Object.entries(starterNames[slot]).map(([id, name]) => starter(id, name)));
-      }
+      if (!requiredSlots.has(slot)) items.unshift(unequipped);
       return [slot, items];
     })) as Record<Slot, Gear[]>;
   });
@@ -95,7 +82,7 @@ export class RobotLockerState {
     }
   }).map(item => ({
     ...item,
-    image: this.sanitizer.bypassSecurityTrustHtml(this.art.itemArt(item.id, this.look().color)),
+    image: this.sanitizer.bypassSecurityTrustHtml(itemArt(item.id, this.look().color)),
   })));
   readonly achievements = computed(() => slots.flatMap(slot => this.inventory()[slot]
     .filter(item => item.metric !== 'starter').map(item => ({ ...item, slot }))));
@@ -127,7 +114,7 @@ export class RobotLockerState {
   }
 
   selectColor(color: string) {
-    if (!Object.hasOwn(this.art.colors, color)) return;
+    if (!Object.hasOwn(colors, color)) return;
     this.outfit.update(look => ({ ...look, color }));
     this.persist('Color updated.');
   }
@@ -170,7 +157,7 @@ export class RobotLockerState {
   private restoreLook() {
     const saved = this.saved.get(this.team());
     const next = { ...defaultLook };
-    if (saved?.color && Object.hasOwn(this.art.colors, saved.color)) next.color = saved.color;
+    if (saved?.color && Object.hasOwn(colors, saved.color)) next.color = saved.color;
     for (const slot of slots) {
       const id = saved?.[slot];
       if (id && this.inventory()[slot].some(item => item.id === id && item.unlocked)) next[slot] = id;
@@ -190,12 +177,6 @@ export class RobotLockerState {
 
   private robotImage(look: Look, label: string) {
     // The bundled renderer emits SVG from catalog IDs and validated outfit values.
-    return this.sanitizer.bypassSecurityTrustHtml(this.art.robotArt(look, label));
-  }
-
-  private requireArt() {
-    const art = this.globals.UTIRobotLockerArt;
-    if (!art) throw Error('Robot artwork could not load');
-    return art;
+    return this.sanitizer.bypassSecurityTrustHtml(robotArt(look, label));
   }
 }
