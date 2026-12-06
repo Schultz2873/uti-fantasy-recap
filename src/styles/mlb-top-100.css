@@ -326,7 +326,6 @@ tr.owned-row .avatar.owner-avatar {
 }
 
 .empty {
-  display: none;
   text-align: center;
   padding: 36px;
   color: var(--muted);

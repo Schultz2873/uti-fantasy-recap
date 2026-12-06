@@ -62,6 +62,10 @@ const pageComponents = {
     sections: {},
     preload: /^(?:\.\.\/data\/(?:fantasy-owners|rosters)|players-data)\.js/,
   },
+  'mlb-top-100': {
+    component: "import('../pages/mlb-top-100/mlb-top-100-page').then(module => module.MlbTop100Page)",
+    preload: /^(?:\.\.\/data\/(?:fantasy-owners|team-logos)|players-data)\.js/,
+  },
 };
 
 function parts(document) {
