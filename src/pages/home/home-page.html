@@ -1,0 +1,69 @@
+<div class="page home" [class.home-with-awards]="mobileAwards()" data-uti-profiles>
+
+  <!-- Latest recap and result from the league snapshots. -->
+  @if (mobileAwards()) {
+    <section class="home-awards" aria-label="League awards">
+      <ng-container [ngTemplateOutlet]="featuredRecap" [ngTemplateOutletContext]="{ spotlight: true }" />
+      <div class="home-awards-pool">
+        <ng-container [ngTemplateOutlet]="poolChampion" />
+        <div class="home-awards-pool-link">
+          <h3>Home Run Pool</h3>
+          <a href="tools/home-run-pool.html">Final standings <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <ng-container [ngTemplateOutlet]="featuredRecap" />
+  }
+
+  <div class="home-columns">
+    <!-- Shown in the offseason in place of the standings; edit the order in data/draft-order.js. -->
+    <section class="ui-panel home-draft-card" id="draft-order" aria-labelledby="draftTitle" uti-home-draft-order></section>
+
+    <section class="ui-panel" id="standings" aria-labelledby="standingsTitle" uti-home-standings></section>
+
+    <div class="home-stack">
+      <!-- Shown during the season (March 1 through the championship); see homepageCard in data/prize-money.js. -->
+      <section class="ui-panel home-prize" id="league-money" aria-labelledby="prizeTitle" uti-home-prize-pool></section>
+
+
+      <!-- Shown once the Home Run Pool is final; see data/homerun-pool.js. -->
+      @if (!mobileAwards()) {
+        <ng-container [ngTemplateOutlet]="poolChampion" />
+      }
+
+      <!-- Archived layout for the disabled latest recaps section.
+      <section class="ui-panel" id="recaps" aria-labelledby="recapsTitle">
+        <div class="ui-panel-head">
+          <h2 id="recapsTitle">Latest recaps</h2>
+          <a href="recaps.html" id="allRecapsLink">All recaps <span aria-hidden="true">→</span></a>
+        </div>
+        <ul class="ui-link-list" id="latestRecaps"></ul>
+      </section> -->
+
+      <!-- Archived layout for the disabled Around the League section.
+      <section class="ui-panel" aria-labelledby="aroundTitle">
+        <div class="ui-panel-head">
+          <h2 id="aroundTitle">Around the league</h2>
+        </div>
+        <ul class="ui-link-list">
+          <li id="homeRunPoolRow"><a class="ui-link-row" href="tools/home-run-pool.html" id="homeRunPoolGrid" data-variant="leader"><span>Home Run Pool<small>Loading standings…</small></span><b>View <span aria-hidden="true">→</span></b></a></li>
+          <li><a class="ui-link-row" href="record-book.html" id="recordBookLink"><span>Record Book<small>Records, streaks, and rivalries</small></span><b>View <span aria-hidden="true">→</span></b></a></li>
+        </ul>
+      </section> -->
+    </div>
+  </div>
+
+  <section uti-category-leaders class="ui-panel" id="mlb-weekly-leaders" aria-labelledby="mlbLeadersTitle"></section>
+
+  <div class="footer-note">UTI Fantasy Baseball is powered by Busch Light, Malort, and weekly shots from your
+    weekly losers.</div>
+</div>
+
+<ng-template #featuredRecap let-spotlight="spotlight">
+  <section class="home-hero" id="featured-recap" uti-home-featured-recap [spotlight]="!!spotlight"></section>
+</ng-template>
+
+<ng-template #poolChampion>
+  <section uti-home-run-champion class="ui-panel home-hr-champ" id="homeRunChampion" aria-label="Home Run Pool"></section>
+</ng-template>

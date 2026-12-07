@@ -1,0 +1,77 @@
+<main class="page">
+  <section class="hero">
+    <div>
+      <div class="kicker">Prospect Rankings</div>
+      <h1>MLB Top 100 Players</h1>
+      <p class="deck">
+        A searchable, filterable rankings board with ownership tracking. Powered by Busch Light, Malort, and weekly
+        shots from your
+        weekly losers.
+      </p>
+    </div>
+
+    <div class="summary-card" aria-label="Summary stats">
+      <div class="stat">
+        <strong id="availablePlayers">{{ availableCount() }}</strong>
+        <span>Available</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls" aria-label="Filters">
+    <input id="searchInput" #query type="search" aria-label="Search prospects"
+      placeholder="Search player, team, position, fantasy team..." (input)="search.set(query.value)">
+    <select id="teamFilter" #team aria-label="MLB team" (change)="setFilter('team', team.value)">
+      <option value="">All Teams</option>
+      @for (option of teams; track option) { <option [value]="option">{{ option }}</option> }
+    </select>
+    <select id="positionFilter" #position aria-label="Position" (change)="setFilter('position', position.value)">
+      <option value="">All Positions</option>
+      @for (option of positions; track option) { <option [value]="option">{{ option }}</option> }
+    </select>
+    <select id="levelFilter" #level aria-label="Level" (change)="setFilter('level', level.value)">
+      <option value="">All Levels</option>
+      @for (option of levels; track option) { <option [value]="option">{{ option }}</option> }
+    </select>
+    <select id="availabilityFilter" #owned aria-label="Fantasy ownership" (change)="availability.set(owned.value)">
+      <option value="">All Players</option>
+      <option value="available">Top Available</option>
+      <option value="owned">Owned Players</option>
+    </select>
+  </section>
+
+  <section class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Owned</th>
+          <th>Rank</th>
+          <th>Player</th>
+          <th>Position</th>
+          <th>Team</th>
+          <th>Level</th>
+          <th>ETA</th>
+          <th>Age</th>
+          <th>Height / Weight</th>
+          <th>Bats</th>
+          <th>Throws</th>
+          <th>Fantasy Team</th>
+        </tr>
+      </thead>
+      <tbody id="playersBody">
+        @for (row of rows(); track row.prospect.rank) {
+          <tr uti-prospect-row [row]="row" (ownershipChange)="setOwned(row.prospect.rank, $event)"></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+
+  @if (!hasRankings) {
+    <p id="emptyState" class="empty" role="status">Prospect rankings could not load.</p>
+  } @else if (!rows().length) {
+    <p id="emptyState" class="empty" role="status">No players match those filters.</p>
+  }
+  @if (hasRankings && !ownershipAvailable) {
+    <p role="status">Fantasy ownership could not load. Prospects are listed as available.</p>
+  }
+</main>

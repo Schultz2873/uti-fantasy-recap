@@ -1,0 +1,55 @@
+<div class="allstar-compact-head">
+  <div>
+    <div class="section-eyebrow">Season Archive</div>
+    <h2 class="section-title">2026 MLB All-Stars in UTI</h2>
+    <p class="section-subtitle">The full 2026 All-Star roster is still here, just tucked away so it does not dominate the homepage.</p>
+  </div>
+  <div class="allstar-total-pill"><b id="allStarTotal">{{ total() }}</b><span>All-Stars</span></div>
+</div>
+<details class="allstar-archive-shell">
+  <summary>
+    <span>
+      <strong>Browse the full All-Star archive</strong>
+      <small>Fantasy teams, starters, leagues, positions and MLB teams</small>
+    </span>
+    <span class="allstar-archive-action">Open archive</span>
+  </summary>
+  <div class="allstar-team-dropdowns" id="allStarTeamDropdowns">
+    @for (group of groups(); track group.owner) {
+      <details class="allstar-team-dropdown">
+        <summary>
+          <span class="allstar-team-summary-main">
+            <span class="allstar-team-thumb-slot">
+              <ng-container [ngTemplateOutlet]="avatar"></ng-container>
+            </span>
+            <span class="allstar-team-summary-name">{{ group.owner }}</span>
+          </span>
+          <span class="allstar-team-summary-count">{{ group.players.length }} All-Stars</span>
+        </summary>
+        <div class="allstar-team-player-grid">
+          @for (player of group.players; track $index) {
+            <div class="allstar-player-card">
+              @if (group.owner && group.owner !== 'Free Agent') {
+                <ng-container [ngTemplateOutlet]="avatar"></ng-container>
+              }
+              <div class="allstar-name-row">
+                <span class="allstar-compact-name">{{ player.name }}</span>
+                @if (player.starter) { <span class="allstar-starter-tag">Starter</span> }
+              </div>
+              <span class="allstar-compact-meta">{{ player.league }} · {{ player.team }} · {{ player.position }}</span>
+              <span class="allstar-compact-owner">{{ group.owner }}</span>
+            </div>
+          }
+        </div>
+        <ng-template #avatar>
+          @if (group.avatar; as logo) {
+            <img class="allstar-owner-thumb" [src]="logo" [alt]="group.owner + ' fantasy team'"
+              loading="lazy" (error)="hideFailedLogo(logo)">
+          } @else {
+            <span class="allstar-owner-fallback">{{ group.initials }}</span>
+          }
+        </ng-template>
+      </details>
+    }
+  </div>
+</details>

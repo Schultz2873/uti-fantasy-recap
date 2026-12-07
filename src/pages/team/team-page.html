@@ -1,0 +1,169 @@
+<div class="uti-page-content">
+<main class="page team-page" data-uti-team-page data-uti-profiles>
+    <header class="team-head" id="teamHead" [attr.data-team]="team() || null">
+      @if (team()) {
+        <img class="team-photo" [src]="logo(team())" alt="">
+        <div class="team-head-copy team-title-row">
+          <h1 class="team-title-picker">
+            <select #selector id="teamSelect" aria-label="Select team" (change)="chooseTeam(selector.value, honorsDialog)">
+              @for (name of teams; track name) { <option [value]="name" [selected]="team() === name">{{ name }}</option> }
+            </select><span aria-hidden="true">⌄</span>
+          </h1>
+          <button #trophy type="button" class="team-trophy-button" id="teamTrophyButton" [attr.aria-label]="'View ' + team() + ' accolades and history'"
+            aria-haspopup="dialog" aria-controls="teamHonorsDialog" (click)="openHonors(trophy, honorsDialog)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3h8v5a4 4 0 0 1-8 0V3Z"/><path d="M8 5H5v2a4 4 0 0 0 4 4m7-6h3v2a4 4 0 0 1-4 4M12 12v5m-4 4v-2a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2H8Z"/></svg>
+          </button>
+        </div>
+      } @else if (error()) {
+        <p class="team-loading" role="alert">{{ error() }}</p>
+      } @else {
+        <p class="team-loading">Loading team…</p>
+      }
+    </header>
+    <section class="team-hero" aria-label="Team overview">
+      <section class="cornerstones" [utiTeamCornerstones]="team()" id="teamCornerstones" aria-label="Team cornerstones">
+        <p class="team-loading">Loading team cornerstones…</p>
+      </section>
+    </section>
+    <section class="ui-panel" aria-labelledby="lineupTitle" [utiTeamLineup]="team()"></section>
+
+    <!-- Same season profile as the old pop-up: season tabs, key numbers, weekly finish, more stats. -->
+    <section class="ui-panel" aria-labelledby="profileTitle">
+      <div class="team-panel-head">
+        <h2 id="profileTitle">Season stats</h2>
+        <span class="team-verdict" id="teamVerdict">{{ verdict() }}</span>
+      </div>
+      <div class="team-profile" id="teamProfile" [attr.data-team]="team()">
+        @if (profile(); as profile) {
+          <div class="pf-seasons" role="group" aria-label="Season">
+            @for (year of profile.seasons; track year) {
+              <button type="button" [attr.aria-pressed]="year === '' + profile.year"
+                [attr.data-profile-season]="year" (click)="season.set(year)">{{ year }}</button>
+            }
+          </div>
+          <div class="pf-keys">
+            @for (key of profile.keys; track key.label) {
+              <div class="pf-key"><span>{{ key.label }}</span><strong [class]="key.tone">{{ key.value }}</strong><small>{{ key.note }}</small></div>
+            }
+          </div>
+          <div class="pf-trend">
+            <div class="pf-trend-head"><span><b>Weekly finish</b> · where they ranked among all teams each week</span><span>avg #{{ profile.averageRank }}</span></div>
+            @if (profile.ranks.length) {
+              <div class="pf-rank-chart">
+                <div class="pf-rank-axis" aria-hidden="true"><span>#1</span><span>#{{ profile.teamCount }}</span></div>
+                <div class="pf-rank-plot">
+                  @for (row of profile.ranks; track row.week) {
+                    <span class="pf-rank-col" tabindex="0" role="img" [attr.aria-label]="row.tip" [attr.data-tip]="row.tip">
+                      <span class="pf-rank-bar" [class.is-up]="row.up" [class.is-down]="!row.up" [style.height.%]="row.size"></span>
+                    </span>
+                  }
+                </div>
+              </div>
+              <div class="pf-rank-weeks" aria-hidden="true"><span>Wk {{ profile.ranks[0].week }}</span><span>Wk {{ profile.ranks.at(-1)?.week }}</span></div>
+              <div class="pf-rank-legend"><span><i class="is-up"></i>Top half that week</span><span><i class="is-down"></i>Bottom half</span></div>
+            }
+          </div>
+          <details class="pf-more">
+            <summary>More stats</summary>
+            <dl>
+              <div><dt>Regular season</dt><dd>{{ profile.regularRecord }}</dd></div>
+              <div><dt>Recent form</dt><dd>
+                @for (row of profile.recentForm; track row.week) {
+                  <span [class.is-up]="row.result === 'W'" [class.is-down]="row.result === 'L'" [title]="'Week ' + row.week + ': ' + row.score">{{ row.result }}</span>{{ ' ' }}
+                } @empty { — }
+              </dd></div>
+              @for (detail of profile.details; track detail[0]) { <div><dt>{{ detail[0] }}</dt><dd>{{ detail[1] }}</dd></div> }
+            </dl>
+            @if (profile.note) { <p class="pf-note">{{ profile.note }}</p> }
+          </details>
+        }
+      </div>
+    </section>
+
+    <div class="team-two">
+      <section class="ui-panel" aria-labelledby="catsTitle">
+        <div class="team-panel-head">
+          <h2 id="catsTitle">Category fingerprint</h2>
+        </div>
+        <p class="ui-panel-note" id="catsNote">{{ currentYear() }} share of each category won. The line is 50%; teal is a strength, coral a weakness.</p>
+        <div class="cats" id="teamCats">
+          @for (group of categories(); track group.label) {
+            <h3>{{ group.label }}</h3>
+            @for (row of group.categories; track row.category) {
+              @let pct = row.pct ?? 0;
+              <div class="cat" [title]="row.category + ': won ' + pct + '% of matchups'">
+                <b>{{ row.category }}</b><span class="track"><span class="bar" [class.up]="pct >= 50" [class.down]="pct < 50"
+                  [style.width.%]="pct >= 50 ? pct - 50 : 50 - pct"></span></span><em>{{ pct }}%</em>
+              </div>
+            }
+          }
+        </div>
+      </section>
+
+      <section class="ui-panel" aria-labelledby="rivalsTitle">
+        <div class="team-panel-head">
+          <h2 id="rivalsTitle">Rivalries</h2>
+        </div>
+        <p class="ui-panel-note">All-time head-to-head.</p>
+        <div class="rivals" id="teamRivals">
+          @for (rival of rivals(); track rival.kind) {
+            <div class="rival" [class]="rival.kind">
+              <small>{{ rival.label }}</small>
+              <div><img [src]="logo(rival.team)" alt=""><strong><a class="ui-team-link" [href]="'team.html?team=' + encodedName(rival.team)">{{ rival.team }}</a></strong></div>
+              <span><b>{{ rival.record }}</b> {{ rival.note }}</span>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog #honorsDialog (click)="closeHonors($event, honorsDialog)" class="team-honors-dialog" id="teamHonorsDialog" aria-labelledby="teamHonorsTitle">
+    <div class="team-honors-heading">
+      <h2 id="teamHonorsTitle">{{ team() }} accolades &amp; history</h2>
+      <form method="dialog"><button type="submit" aria-label="Close accolades">✕</button></form>
+    </div>
+    <div class="team-honors-body" id="teamHonorsBody">
+      @if (honors(); as honors) {
+        <div class="honors-spotlight">
+          <div class="honors-trophy" aria-hidden="true">🏆</div>
+          <div>
+            <span class="honors-kicker">The trophy room</span>
+            <strong>{{ honors.championships.length ? honors.championships.length + (honors.championships.length === 1 ? ' championship' : ' championships') : 'The next chapter awaits' }}</strong>
+            <span>{{ honors.championships.length ? honors.championships.join(' · ') : 'Building toward the first league title' }}</span>
+          </div>
+        </div>
+        <div class="honors-numbers">
+          <div><span>All-time record</span><strong>{{ honors.record }}</strong><small>{{ honors.firstSeason ? 'Member since ' + honors.firstSeason : 'League history' }}</small></div>
+          <div><span>Playoff appearances</span><strong>{{ honors.playoffs.length }}</strong><small>{{ honors.playoffs.length ? honors.playoffs.join(' · ') : 'First appearance still ahead' }}</small></div>
+        </div>
+        <section class="honors-section">
+          <h3>Honors by season</h3>
+          @if (honors.awards.length) {
+            <ol class="honors-timeline">
+              @for (row of honors.awards; track row.year) {
+                <li><span class="honors-year">{{ row.year }}</span><div>
+                  @for (award of row.honors; track award[0]) {
+                    <div class="honors-award" [class]="'is-' + award[0]"><span aria-hidden="true">{{ award[1] }}</span><strong>{{ award[2] }}</strong></div>
+                  }
+                </div></li>
+              }
+            </ol>
+          } @else {
+            <p class="honors-empty">No podium finishes yet. There is room on the shelf.</p>
+          }
+        </section>
+        <section class="honors-section">
+          <h3>Next season</h3>
+          <div class="honors-outlook">
+            @for (item of honors.outlook; track item.label) {
+              <div class="honors-outlook-card"><span>{{ item.label }}</span><strong>{{ item.value }}</strong></div>
+            } @empty {
+              <p class="honors-empty">Season outlook is not available yet.</p>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </dialog>
+</div>

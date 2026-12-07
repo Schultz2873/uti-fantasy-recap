@@ -1,0 +1,58 @@
+<div class="gear-heading">
+  <div>
+    <p class="eyebrow">MAKE IT YOURS</p>
+    <h2 id="gearTitle">Your locker</h2>
+  </div>
+  <button id="resetLook" class="quiet-button" type="button" (click)="state.reset()">Reset look</button>
+</div>
+<div class="gear-tabs" role="group" aria-label="Gear slot">
+  @for (slot of state.slots; track slot) {
+    <button type="button" [attr.data-slot]="slot" [attr.aria-pressed]="state.slot() === slot"
+      (click)="state.selectSlot(slot)">{{ state.labels[slot] }}</button>
+  }
+</div>
+<div class="inventory-toolbar">
+  <p class="gear-hint">Equip the achievements you want to show off.</p>
+  <label>
+    Show
+    <select id="inventoryFilter" #filter (change)="state.setFilter(filter.value)">
+      <option value="all">All gear</option>
+      <option value="unlocked">Unlocked</option>
+      <option value="equipped">Equipped</option>
+      <option value="locked">Locked</option>
+    </select>
+  </label>
+</div>
+<div id="gearGrid" class="gear-grid">
+  @for (item of state.visible(); track item.id) {
+    <button type="button" [class]="'gear-item rarity-' + item.rarity.toLowerCase()"
+      [attr.data-item]="item.id" [disabled]="!item.unlocked"
+      [attr.aria-pressed]="item.unlocked ? state.equipped(item) : null" (click)="state.equip(item)">
+      <span class="gear-item-art" [innerHTML]="item.image"></span>
+      <span class="rarity-label">{{ item.rarity }}</span>
+      <strong>{{ item.name }}</strong>
+      <small>{{ item.requirement }}</small>
+      <span class="item-state">{{ state.itemState(item) }}</span>
+      <small>{{ item.evidence }}</small>
+      @if (!item.unlocked && item.known) {
+        <progress [value]="state.progress(item)" [max]="item.target" [attr.aria-label]="item.name + ' progress'"></progress>
+      }
+    </button>
+  } @empty {
+    <p class="gear-empty">No items in this view. Try another filter or slot.</p>
+  }
+</div>
+<p id="lockerStatus" class="save-status" role="status" aria-live="polite">{{ state.status() }}</p>
+<details class="reward-details">
+  <summary>What is equipped?</summary>
+  <div id="equipmentSlots" class="equipment-slots">
+    @for (entry of state.equipment(); track entry.slot) {
+      <div><span>{{ state.labels[entry.slot] }}</span><strong>{{ entry.name }}</strong></div>
+    }
+  </div>
+</details>
+<details class="reward-details">
+  <summary>How rewards work</summary>
+  <p>Starter gear is free to wear. Other items unlock from matching official scores, category results, or recorded season finishes. A tied category does not count as a win. League-leading HR ties share the reward. Gear never changes fantasy scoring.</p>
+  <p>These are proposed achievement rules applied to the 2026 archive, not official league awards. Accounts and server-verified ownership are not connected. Player-inspired gear is a tribute design, not an affiliation or replica of memorabilia.</p>
+</details>

@@ -1,0 +1,35 @@
+<div class="ui-panel-head">
+  <h2 id="standingsTitle">Standings</h2>
+  <a href="uti-intelligence.html">Full rankings <span aria-hidden="true">→</span></a>
+</div>
+<p class="ui-panel-note">Ordered by Power Rating · regular season</p>
+<table class="home-standings">
+  <thead>
+    <tr>
+      <th scope="col">#</th>
+      <th scope="col">Team</th>
+      <th scope="col">Record</th>
+      <th scope="col">Streak</th>
+    </tr>
+  </thead>
+  <tbody id="standingsBody">
+    @for (row of data.standings; track row.team) {
+      <tr>
+        <td class="home-rank">{{ $index + 1 }}</td>
+        <td class="home-team-cell">
+          <span class="ui-team">
+            <uti-home-team-photo [team]="row.team" photoClass="ui-team-photo is-medium"></uti-home-team-photo>
+            <span uti-home-team-link [team]="row.team"></span>
+          </span>
+        </td>
+        <td>{{ row.record }}</td>
+        <td>
+          @if (row.streak; as streak) {
+            <span class="ui-streak" [class.is-win]="streak.type === 'W'" [class.is-loss]="streak.type === 'L'"
+              [title]="streak.title">{{ streak.text }}</span>
+          }
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

@@ -22,13 +22,13 @@ jobs:
         with:
           node-version: 24
       - name: Verify scoring model
-        run: node --test scripts/player-stat-model.test.mjs scripts/player-values.test.mjs scripts/trade-rosters.test.mjs
+        run: node --test scripts/player-values/player-stat-model.test.mjs scripts/player-values/player-values.test.mjs src/domain/trades/trade-rosters.test.mjs
       - name: Refresh cached MLB stats
-        run: node scripts/update-mlb-stat-values.mjs
+        run: node scripts/player-values/update-mlb-stat-values.mjs
         env:
           MLB_STATS_SEASON: ${{ inputs.season }}
       - name: Refresh shared values
-        run: node scripts/update-player-values.js
+        run: node scripts/player-values/update-player-values.js
       - uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: Update MLB stats-based dynasty estimates

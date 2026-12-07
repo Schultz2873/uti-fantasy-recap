@@ -1,0 +1,48 @@
+@let entry = row();
+@let player = entry.prospect;
+<td class="owned-toggle-cell" data-label="Owned">
+  <input #owned class="owned-checkbox" type="checkbox" [attr.aria-label]="'Mark ' + player.player + ' as owned'"
+    [attr.data-rank]="player.rank" [checked]="entry.owned" (change)="ownershipChange.emit(owned.checked)">
+</td>
+<td class="rank" data-label="Rank">#{{ player.rank }}</td>
+<td data-label="Player">
+  <div class="player-cell">
+    @if (entry.owned && entry.logo) {
+      <div class="avatar owner-avatar" aria-hidden="true" [title]="entry.owner">
+        @if (entry.owner === 'Dixon Cider') { <span class="owner-avatar-crown">👑</span> }
+        <img [src]="entry.logo" [alt]="entry.owner" class="owner-avatar-img owner-thumb">
+      </div>
+    } @else {
+      <div class="avatar" aria-hidden="true">{{ entry.initials }}</div>
+    }
+    <div>
+      <div class="name">{{ player.player }}</div>
+      <div class="sub">{{ player.team }}</div>
+      <div class="mobile-player-meta">
+        <span>{{ player.position }}</span><span>{{ player.team }}</span><span>{{ player.level }}</span><span>Age {{ player.age }}</span>
+      </div>
+      <div class="mobile-owner">
+        <span class="owner-label">Fantasy:</span><ng-container [ngTemplateOutlet]="ownerLabel"></ng-container>
+      </div>
+    </div>
+  </div>
+</td>
+<td data-label="Position"><span class="pill">{{ player.position }}</span></td>
+<td data-label="Team">{{ player.team }}</td>
+<td data-label="Level"><span class="pill">{{ player.level }}</span></td>
+<td class="eta mobile-hide" data-label="ETA">{{ player.eta }}</td>
+<td data-label="Age">{{ player.age }}</td>
+<td class="mobile-hide" data-label="Height / Weight">{{ player.heightWeight }}</td>
+<td class="mobile-hide" data-label="Bats">{{ player.bats }}</td>
+<td class="mobile-hide" data-label="Throws">{{ player.throws }}</td>
+<td class="owner-cell" data-label="Fantasy Team"><ng-container [ngTemplateOutlet]="ownerLabel"></ng-container></td>
+
+<ng-template #ownerLabel>
+  @if (entry.hasOwner) {
+    {{ entry.owner }}
+  } @else if (entry.owned) {
+    Owned
+  } @else {
+    <span class="available-badge">Available</span>
+  }
+</ng-template>

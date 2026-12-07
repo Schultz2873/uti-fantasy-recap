@@ -24,10 +24,10 @@ jobs:
           node-version: 24
 
       - name: Update trending players
-        run: node scripts/update-trending-players.js
+        run: node scripts/mlb/update-trending-players.js
 
       - name: Update player values for title odds
-        run: node scripts/update-player-values.js
+        run: node scripts/player-values/update-player-values.js
 
       - name: Commit updated trend data
         uses: stefanzweifel/git-auto-commit-action@v5

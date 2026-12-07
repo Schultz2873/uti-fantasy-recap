@@ -1,0 +1,196 @@
+<main class="page record-book">
+  <header class="hero rb-hero">
+    <span class="ui-kicker">Every season since 2023</span>
+    <h1>Record Book</h1>
+    <p class="deck">
+      The best weeks, the worst beatdowns, the longest streaks, the luckiest wins, and who owns whom.
+      Everything updates from the weekly stats.
+    </p>
+    <div class="hist-seg rb-seasons" role="group" aria-label="Season" id="rbSeasons">
+      @for (season of seasonOptions; track season) {
+        <button type="button" [attr.data-rb-season]="season" [attr.aria-pressed]="selection() === season"
+          (click)="selection.set(season)">{{ season === 'all' ? 'All-time' : season }}</button>
+      }
+    </div>
+  </header>
+
+  <section class="rb-highlights" id="rbHighlights" aria-label="Records">
+    @if (blowouts()[0]; as game) {
+      <div class="ui-stat">
+        <span class="ui-label">Biggest blowout</span>
+        <strong class="ui-stat-value is-money">{{ score(game) }}</strong>
+        <span class="ui-stat-who"><ng-container *ngTemplateOutlet="team; context: { $implicit: game.winner.team, small: true }" /></span>
+        <span class="ui-stat-note">over {{ game.loser.team }} · <ng-container *ngTemplateOutlet="week; context: game" /></span>
+      </div>
+    }
+    @if (streaks()[0]; as leader) {
+      <div class="ui-stat">
+        <span class="ui-label">Longest win streak</span>
+        <strong class="ui-stat-value is-up">W{{ leader[1].longestWin.length }}</strong>
+        <span class="ui-stat-who"><ng-container *ngTemplateOutlet="team; context: { $implicit: leader[0], small: true }" /></span>
+        <span class="ui-stat-note">{{ weeks(leader[1].longestWin) }}</span>
+      </div>
+    }
+    @if (longestLoss(); as leader) {
+      <div class="ui-stat">
+        <span class="ui-label">Longest losing streak</span>
+        <strong class="ui-stat-value is-down">L{{ leader[1].longestLoss.length }}</strong>
+        <span class="ui-stat-who"><ng-container *ngTemplateOutlet="team; context: { $implicit: leader[0], small: true }" /></span>
+        <span class="ui-stat-note">{{ weeks(leader[1].longestLoss) }}</span>
+      </div>
+    }
+    <div class="ui-stat">
+      <span class="ui-label">Tied matchups</span>
+      <strong class="ui-stat-value">{{ ties() }}</strong>
+      <span class="ui-stat-note">of {{ matchupCount() }} matchups ended all square</span>
+    </div>
+  </section>
+
+  <section class="ui-panel" aria-labelledby="categoryRecordsTitle">
+    <div class="ui-panel-head">
+      <h2 id="categoryRecordsTitle">Best single weeks</h2>
+      <p>Top team-week in each category, <span data-rb-span>{{ span() }}</span>. Week 1 and the All-Star break week (both about two weeks long) are left out. Saves + holds was a 2023–2025 category; net saves and opponent average started in 2026.</p>
+    </div>
+    <div class="rb-record-grid" id="rbCategoryRecords">
+      @for (record of categories(); track record.key) {
+        <article class="rb-record">
+          <span class="ui-label">{{ record.label }}</span>
+          <strong class="rb-record-value">{{ record.format ? record.format(record.value) : record.value }}</strong>
+          <ng-container *ngTemplateOutlet="team; context: { $implicit: record.row.team, small: true }" />
+          <span class="rb-record-note"><ng-container *ngTemplateOutlet="week; context: record.row" /> vs {{ record.row.opponent }}{{ record.tiedWith ? ' · tied ' + record.tiedWith + '×' : '' }}</span>
+        </article>
+      }
+    </div>
+  </section>
+
+  <div class="rb-two-up">
+    <section class="ui-panel" aria-labelledby="blowoutsTitle">
+      <div class="ui-panel-head">
+        <h2 id="blowoutsTitle">Biggest blowouts</h2>
+        <p>Widest category margins, <span data-rb-span>{{ span() }}</span></p>
+      </div>
+      <ol class="rb-list" id="rbBlowouts">
+        @for (game of blowouts(); track game; let index = $index) {
+          <li class="rb-row">
+            <span class="rb-row-rank">{{ index + 1 }}</span>
+            <span class="rb-row-main">
+              <ng-container *ngTemplateOutlet="team; context: { $implicit: game.winner.team }" />
+              <span class="rb-row-detail">over {{ game.loser.team }} · <ng-container *ngTemplateOutlet="week; context: game" /></span>
+            </span>
+            <strong class="rb-row-value">{{ score(game) }}</strong>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="ui-panel" aria-labelledby="streaksTitle">
+      <div class="ui-panel-head">
+        <h2 id="streaksTitle">Streaks</h2>
+        <p>Current, best, and worst runs within a season, playoffs included</p>
+      </div>
+      <ol class="rb-list" id="rbStreaks">
+        @for (entry of streaks(); track entry[0]) {
+          @let streak = entry[1];
+          <li class="rb-streak-row">
+            <span class="rb-row-main"><ng-container *ngTemplateOutlet="team; context: { $implicit: entry[0] }" /></span>
+            <span class="rb-streak-stat">
+              <span class="ui-label">Now</span>
+              @if (streak.current; as current) {
+                <span class="ui-streak" [class.is-win]="current.type === 'W'" [class.is-loss]="current.type === 'L'">{{ current.type }}{{ current.length }}</span>
+              } @else {
+                <span class="rb-dash">–</span>
+              }
+            </span>
+            <span class="rb-streak-stat">
+              <span class="ui-label">Best</span><b class="is-up">W{{ streak.longestWin.length }}</b>
+              @if (selection() === 'all' && streak.longestWin.length) { <small>{{ streak.longestWin.season }}</small> }
+            </span>
+            <span class="rb-streak-stat">
+              <span class="ui-label">Worst</span><b class="is-down">L{{ streak.longestLoss.length }}</b>
+              @if (selection() === 'all' && streak.longestLoss.length) { <small>{{ streak.longestLoss.season }}</small> }
+            </span>
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
+
+  <div class="rb-two-up">
+    @for (panel of luck(); track panel.id) {
+      <section class="ui-panel" [attr.aria-labelledby]="panel.id + 'Title'">
+        <div class="ui-panel-head">
+          <h2 [id]="panel.id + 'Title'">{{ panel.heading }}</h2>
+          <p>{{ panel.description }}</p>
+        </div>
+        <ol class="rb-list" [id]="panel.id">
+          @for (entry of panel.entries; track entry.row) {
+            <li class="rb-row">
+              <span class="rb-row-rank">#{{ entry.rank }}</span>
+              <span class="rb-row-main">
+                <ng-container *ngTemplateOutlet="team; context: { $implicit: entry.row.team }" />
+                <span class="rb-row-detail">{{ panel.verb }} {{ entry.row['official_score_for'] }}–{{ entry.row['official_score_against'] }} vs {{ entry.row.opponent }} · <ng-container *ngTemplateOutlet="week; context: { season: entry.row.season, week: entry.row.week }" /></span>
+              </span>
+              <span class="rb-row-value rb-row-of">of {{ entry.of }}</span>
+            </li>
+          } @empty {
+            <li class="rb-empty">{{ panel.empty }}</li>
+          }
+        </ol>
+      </section>
+    }
+  </div>
+
+  <section class="ui-panel" aria-labelledby="rivalriesTitle">
+    <div class="ui-panel-head">
+      <h2 id="rivalriesTitle">Rivalry ledger</h2>
+      <p>Every tracked matchup, 2023–2026, playoffs included</p>
+    </div>
+    <div class="rb-two-up rb-rivalries">
+      @for (ledger of ledgers; track ledger.id) {
+        <div>
+          <h3 class="ui-label">{{ ledger.heading }}</h3>
+          <ol class="rb-list" [id]="ledger.id">
+            @for (pair of ledger.pairs; track pair) {
+              <li class="rb-rivalry">
+                <span class="rb-rivalry-teams">
+                  <ng-container *ngTemplateOutlet="team; context: { $implicit: pair.leader }" />
+                  <span class="rb-rivalry-vs">{{ pair.leaderWins === pair.trailerWins ? 'even with' : 'leads' }}</span>
+                  <ng-container *ngTemplateOutlet="team; context: { $implicit: pair.trailer }" />
+                </span>
+                <span class="rb-rivalry-record">
+                  <strong>{{ pair.leaderWins }}-{{ pair.trailerWins }}{{ pair.ties ? '-' + pair.ties : '' }}</strong>
+                  <small>{{ pair.seasons[0] }}{{ pair.seasons.length > 1 ? '–' + pair.seasons.at(-1) : '' }}</small>
+                </span>
+              </li>
+            }
+          </ol>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="section-card allstar-compact-section allstar-archive-section" id="all-star-week" uti-all-star-archive [teams]="allStarTeams" [logos]="teamLogos"></section>
+
+  <div class="footer-note">UTI Fantasy Baseball is powered by Busch Light, Malort, and weekly shots from your
+    weekly losers.</div>
+</main>
+
+<ng-template #team let-name let-small="small">
+  <span class="ui-team">
+    @if (logo(name); as src) {
+      <img class="ui-team-photo" [class.is-small]="small" [src]="src" alt="" loading="lazy">
+    } @else {
+      <span class="ui-team-photo ui-team-initials" [class.is-small]="small" aria-hidden="true">{{ initials(name) }}</span>
+    }
+    <span>{{ name }}</span>
+  </span>
+</ng-template>
+
+<ng-template #week let-year="season" let-number="week" let-round="round">
+  @if (selection() === 'all') { {{ year }} · }
+  @if (recap(+year, +number); as href) {
+    <a [href]="href">{{ round || ('Week ' + number) }}</a>
+  } @else {
+    {{ round || ('Week ' + number) }}
+  }
+</ng-template>

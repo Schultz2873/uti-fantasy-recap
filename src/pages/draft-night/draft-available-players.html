@@ -1,0 +1,27 @@
+<h2>Best Available</h2>
+<p>Available players · Dynasty ranks</p>
+<label class="search-label">
+  <span class="sr-only">Search players</span>
+  <input #search id="search" placeholder="Player, position or MLB team" type="search" (input)="draft.search.set(search.value)">
+</label>
+<div id="players" class="player-list">
+  @for (player of draft.matching(); track player.rank) {
+    <div class="player-row">
+      <span class="player-rank">{{ player.rank }}</span>
+      <span class="player-name"><strong>{{ player.name }}</strong></span>
+      <span class="player-position">{{ player.position }}</span>
+      <span class="player-mlb">{{ player.team }}</span>
+      @if (!draft.display) {
+        <button type="button" [attr.data-player]="player.name" [attr.aria-label]="'Select ' + player.name"
+          (click)="selectPlayer.emit(player.name)">+</button>
+      }
+    </div>
+  } @empty {
+    <p>No matching available ranked players.</p>
+  }
+</div>
+<details class="ranking-details">
+  <summary>Ranking source &amp; eligibility</summary>
+  <p id="source">{{ draft.rankingSource() }}</p>
+  <p class="eligibility-note">Dynasty ranks, not a verified prospect pool. Cached rostered players and tonight’s picks are hidden. Confirm minor eligibility in Fantrax.</p>
+</details>

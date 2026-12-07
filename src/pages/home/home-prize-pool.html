@@ -1,0 +1,15 @@
+<div class="ui-panel-head"><h2 id="prizeTitle">Prize pool</h2></div>
+<strong class="home-prize-total" id="prizePoolTotal">{{ total }}</strong>
+<div class="home-prize-bar" id="prizePoolBar" role="img" [attr.aria-label]="breakdown.join(', ')">
+  @for (part of parts; track part.tone) {
+    <span [class]="'home-prize-' + part.tone" [style.flex]="part.amount"></span>
+  }
+</div>
+<p class="ui-panel-note" id="prizePoolBreakdown">{{ breakdown.join(' · ') }}</p>
+@if (winner?.team && winner?.team !== 'NA') {
+  <p class="home-prize-winner" id="weeklyWinnerLine">
+    {{ winner?.week || 'This week' }}: {{ winner?.team }}
+    @if (winner?.category || winner?.result) { · {{ winner?.category }} {{ winner?.result }} }
+    · {{ money(winner?.prize) }}
+  </p>
+}
