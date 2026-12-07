@@ -1,0 +1,61 @@
+name: Deploy Angular site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_run:
+    # Commits made by scheduled workflows with GITHUB_TOKEN do not trigger push workflows.
+    workflows:
+      - Import Fantrax Weekly Stats
+      - Update FantasyPros Dynasty Rankings
+      - Update FantraxHQ Dynasty Rankings
+      - Update Trending Available Players
+      - Update MLB Stats-Based Player Values
+      - Update Rosters and The Show Ratings
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name != 'workflow_run' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Check out current main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build the Angular site
+        run: npm run build
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload the built site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/uti-fantasy-baseball/browser
+      - name: Deploy
+        id: publish
+        uses: actions/deploy-pages@v4
