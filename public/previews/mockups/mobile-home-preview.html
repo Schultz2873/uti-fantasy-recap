@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base href="../">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>UTI Baseball | Mobile homepage preview</title>
+  <link rel="stylesheet" href="styles/home.css">
+  <link rel="stylesheet" href="styles/theme.css">
+  <style>
+    body { margin: 0; }
+    .preview { box-sizing: border-box; width: 100%; max-width: 480px; margin: auto; padding: 0 16px 18px; }
+    .preview a { color: var(--color-accent); text-decoration: none; }
+    .preview a:focus-visible, .preview summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+    .preview h1 { margin: 0 0 3px; color: var(--color-text); font-size: 1.3rem; line-height: 1.15; }
+    .preview h2 { margin: 0; color: var(--color-text); font-size: 1.15rem; }
+    .preview p { margin: 0; }
+    .preview .dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
+    .preview .date { padding: 13px; background: var(--color-surface-solid); border: 1px solid var(--color-border); border-radius: 12px; }
+    .preview .date dt { margin-bottom: 5px; color: var(--color-coral); font-size: .8rem; font-weight: 700; }
+    .preview .date dd { margin: 0; color: var(--color-text); font-weight: 850; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+    .preview .date small { color: var(--color-text-muted); }
+    .preview .section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .preview .section-title a { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; font-size: .85rem; font-weight: 750; }
+    .preview img { display: block; border-radius: 50%; object-fit: cover; }
+    .preview .on-clock { margin-top: 22px; padding-block: 4px; border-bottom: 1px solid var(--color-border); }
+    .preview .on-clock small { display: block; margin-bottom: 3px; color: var(--color-coral); font-weight: 750; }
+    .preview .winner-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 2px;
+      padding: 16px 8px 6px;
+      border: 1px solid rgb(var(--rgb-gold) / .3);
+      border-radius: 16px;
+      background:
+        radial-gradient(ellipse at 0 0, rgb(var(--rgb-gold) / .19), transparent 65%),
+        radial-gradient(ellipse at 100% 100%, rgb(var(--rgb-gold-deep) / .22), transparent 62%),
+        var(--color-surface-solid);
+    }
+    .preview h1.winner-pair-title { grid-column: 1 / -1; text-align: center; }
+    .preview .champion {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto minmax(44px, 1fr) auto;
+      justify-items: center;
+      gap: 8px;
+      padding: 12px 10px 6px;
+      text-align: center;
+    }
+    .preview .champion .home-confetti { z-index: -1; }
+    .preview .champion img { width: 44px; height: 44px; border: 2px solid var(--color-gold); }
+    .preview .champion small { display: block; color: var(--color-gold); font-size: .74rem; font-weight: 750; }
+    .preview .champion h2 { margin: 4px 0; font-size: 1rem; }
+    .preview .score { color: var(--color-text-muted); font-size: .8rem; }
+    .preview .champion a { display: grid; place-items: center; min-width: 44px; min-height: 44px; font-weight: 750; }
+    .preview .pool { display: grid; min-width: 0; }
+    .preview .pool .home-hr-champ {
+      grid-template-rows: auto 1fr auto;
+      align-content: stretch;
+      gap: 8px;
+      padding: 12px 10px 6px;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      text-align: center;
+      background: transparent;
+    }
+    .preview .pool .home-hr-champ[hidden] { display: none; }
+    .preview .pool:has(.home-hr-champ:not([hidden])) .pool-link { display: none; }
+    .preview .pool-link { flex-direction: column; justify-content: center; padding: 12px; text-align: center; }
+    .preview .pool .home-hr-champ-kicker { grid-row: 1; align-self: end; padding-top: 56px; font-size: .74rem; letter-spacing: normal; text-transform: none; }
+    .preview .pool .home-hr-champ-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: start; }
+    .preview .pool .home-hr-champ-photo { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 44px; height: 44px; border-width: 2px; box-shadow: none; }
+    .preview .pool .home-hr-champ h2 { font-size: 1rem; line-height: 1.15; }
+    .preview .pool .home-hr-champ-total { display: flex; justify-content: center; align-items: baseline; gap: 4px; }
+    .preview .pool .home-hr-champ-total strong { font-size: .9rem; }
+    .preview .pool :is(.home-hr-champ-note, .home-hr-champ-hitters, .home-hr-champ-next) { display: none; }
+    .preview .pool .home-hr-champ-link { display: flex; justify-self: center; align-items: center; gap: 4px; min-height: 44px; }
+    .preview .pool .home-hr-champ::after { display: none; }
+    @media (max-width: 350px) {
+      .preview .winner-pair { grid-template-columns: minmax(0, 1fr); }
+      .preview .pool { border-top: 1px solid var(--color-border); }
+    }
+    @media (max-width: 600px) {
+      .uti-mobile-nav > a:first-child { color: var(--color-accent); }
+    }
+  </style>
+</head>
+<body>
+  <uti-site-header></uti-site-header>
+  <main class="preview">
+    <section class="winner-pair" aria-labelledby="awards-title">
+      <h1 class="winner-pair-title" id="awards-title">League Awards</h1>
+      <section class="champion" aria-labelledby="champion-team">
+        <span class="home-confetti" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </span>
+        <img id="champion-photo" alt="">
+        <div>
+          <small id="champion-season"></small>
+          <h2 id="champion-team"></h2>
+          <p class="score" id="champion-score"></p>
+        </div>
+        <a id="champion-recap" aria-label="Read championship recap">Recap</a>
+      </section>
+
+      <section class="pool" aria-label="Home Run Pool">
+        <div class="home-hr-champ" data-home-run-champion-preview hidden></div>
+        <div class="section-title pool-link">
+          <h2>Home Run Pool</h2>
+          <a href="tools/home-run-pool.html">Final standings →</a>
+        </div>
+      </section>
+    </section>
+
+    <section class="section-title on-clock" aria-labelledby="on-clock-title">
+      <div>
+        <small>Pick 1</small>
+        <h2 id="on-clock-title"></h2>
+      </div>
+      <a href="draft-night.html">Draft Night →</a>
+    </section>
+
+    <dl class="dates" aria-label="Upcoming dates">
+      <div class="date"><dt>Opening Day</dt><dd id="opening-date"></dd><small id="opening-countdown"></small></div>
+      <div class="date"><dt>Draft Day</dt><dd id="draft-date"></dd></div>
+    </dl>
+
+  </main>
+  <script src="data/team-logos.js"></script>
+  <script src="data/homerun-pool.js"></script>
+  <script src="data/draft-order.js"></script>
+  <script src="data/history/season-results.js"></script>
+  <script src="data/recaps.js"></script>
+  <script src="data/weekly-team-stats.js"></script>
+  <script>
+    const draft = window.UTI_DRAFT_ORDER;
+    const logos = window.TEAM_LOGOS;
+    const formatDate = value => value
+      ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(value))
+      : 'TBD';
+    document.querySelector('#opening-date').textContent = formatDate(draft.openingDay);
+    document.querySelector('#draft-date').textContent = formatDate(draft.draftDay);
+    const daysLeft = Math.ceil((new Date(draft.openingDay).getTime() - Date.now()) / 86_400_000);
+    if (daysLeft > 0) document.querySelector('#opening-countdown').textContent = daysLeft + ' days away';
+
+    document.querySelector('#on-clock-title').textContent = draft.picks[0] + ' are on the clock';
+
+    const result = window.UTI_SEASON_RESULTS.find(entry => entry.season === draft.season - 1);
+    document.querySelector('#awards-title').textContent = result.season + ' League Awards';
+    const champion = window.UTI_WEEKLY_TEAM_STATS.find(row =>
+      row.team === result.champion && /championship/i.test(row.round ?? ''));
+    const recap = window.UTI_RECAPS.find(entry => entry.href.startsWith(result.season + '/')
+      && entry.week === champion?.week);
+    document.querySelector('#champion-season').textContent = result.season + ' UTI Champion';
+    document.querySelector('#champion-team').textContent = result.champion;
+    document.querySelector('#champion-photo').src = logos[result.champion];
+    if (champion) {
+      document.querySelector('#champion-score').textContent =
+        champion.official_score_for + '–' + champion.official_score_against + ' over ' + result.runnerUp;
+    }
+    document.querySelector('#champion-recap').href = recap?.href ?? 'recaps.html';
+  </script>
+</body>
+</html>

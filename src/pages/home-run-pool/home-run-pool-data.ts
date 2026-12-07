@@ -43,7 +43,7 @@ export class HomeRunPoolData {
   logo(team: string) {
     const logo = this.snapshots?.TEAM_LOGOS?.[team];
     if (!logo) return '';
-    const page = new URL(this.document.URL);
+    const page = new URL(this.document.baseURI);
     if (page.pathname.includes('/tools/') && !logo.startsWith('../')) {
       return new URL(logo, new URL('../', page)).href;
     }

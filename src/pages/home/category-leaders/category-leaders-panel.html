@@ -1,11 +1,18 @@
-<div class="ui-panel-head"><h2 id="mlbLeadersTitle">Top MLB players</h2></div>
+<div class="ui-panel-head"><h2 id="mlbLeadersTitle">MLB Leaders</h2></div>
 <p class="ui-panel-note"><span id="weeklyLeaderRange">{{ season }} Season</span> · category leaders and the UTI team that owns them</p>
-<ul class="home-leaders" id="weeklyLeadersGrid">
-  @if (message()) {
-    <li class="home-leader-message" role="status">{{ message() }}</li>
-  } @else {
-    @for (leader of leaders(); track leader.label) {
-      <li uti-category-leader-card [leader]="leader" [attr.data-leader-index]="$index"></li>
+@if (message(); as status) {
+  <p class="ui-panel-note" role="status">{{ status }}</p>
+} @else {
+  <div class="home-leader-groups" id="weeklyLeadersGrid">
+    @for (group of groups(); track group.title) {
+      <section [attr.aria-label]="group.title" class="home-leader-group">
+        <h3>{{ group.title }}</h3>
+        <ul class="home-leaders">
+          @for (entry of group.entries; track entry.leader.label) {
+            <li uti-category-leader-card [leader]="entry.leader" [attr.data-leader-index]="entry.index"></li>
+          }
+        </ul>
+      </section>
     }
-  }
-</ul>
+  </div>
+}

@@ -1,3 +1,6 @@
+@if (spotlight()) {
+  <h2 class="home-awards-title"><span>{{ data.recapSeason }}</span> League Champion</h2>
+}
 <div class="home-hero-copy" id="homeHeroCopy">
   @if (data.recap; as recap) {
     <span class="ui-kicker">{{ recap.label }}</span>
@@ -19,11 +22,13 @@
           <uti-home-team-photo [team]="champion.winner.team" photoClass="home-champ-img"></uti-home-team-photo>
           <span class="home-champ-trophy" aria-hidden="true">🏆</span>
         </div>
-        <span class="home-champ-kicker">{{ data.recapSeason ? data.recapSeason + ' ' : '' }}UTI Champions</span>
+        @if (!spotlight()) {
+          <span class="home-champ-kicker">{{ data.recapSeason ? data.recapSeason + ' ' : '' }}UTI Champions</span>
+        }
         <h2><span uti-home-team-link [team]="champion.winner.team"></span></h2>
         <p class="home-champ-score">
-          <strong>{{ champion.winner.score }}–{{ champion.loser.score }}</strong> over
-          <span uti-home-team-link [team]="champion.loser.team"></span>
+          <strong>{{ champion.winner.score }}–{{ champion.loser.score }}</strong>
+          <span class="home-champ-opponent">&ngsp;over <span uti-home-team-link [team]="champion.loser.team"></span></span>
         </p>
         <span class="home-score-note">Hitting {{ champion.hitting }} · Pitching {{ champion.pitching }}</span>
       </div>

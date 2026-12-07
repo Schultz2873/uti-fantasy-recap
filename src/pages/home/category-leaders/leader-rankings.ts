@@ -42,6 +42,7 @@ export interface LeaderPlayer {
 
 export interface CategoryLeader {
   label: string;
+  group: StatGroup;
   value: string | number;
   players: LeaderPlayer[];
 }
@@ -65,12 +66,13 @@ export function rankCategoryLeaders(stats: Readonly<Record<StatGroup, readonly M
     }).sort((a, b) => category.lowest ? a.value - b.value : b.value - a.value);
 
     const top = ranked[0];
-    if (!top) return { label: category.label, value: 'N/A', players: [{ name: 'N/A', team: '' }] };
+    if (!top) return { label: category.label, group: category.group, value: 'N/A', players: [{ name: 'N/A', team: '' }] };
     const formatted = category.decimals === undefined ? top.value : top.value.toFixed(category.decimals);
     const value = category.label === 'AVG' || category.label === 'BAA'
       ? String(formatted).replace(/^0/, '') : formatted;
     return {
       label: category.label,
+      group: category.group,
       value,
       players: ranked.filter(entry => Math.abs(entry.value - top.value) < 0.000001)
         .map(({ split }) => ({

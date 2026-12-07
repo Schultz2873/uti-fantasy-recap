@@ -53,6 +53,12 @@ async function start() {
     header.setInput('siteRoot', new URL('./', import.meta.url));
     app.attachView(header.hostView);
   }
+  const poolPreview = document.querySelector('[data-home-run-champion-preview]');
+  if (poolPreview) {
+    const { HomeRunChampion } = await import('./pages/home-run-pool/home-run-champion');
+    const champion = createComponent(HomeRunChampion, { environmentInjector: app.injector, hostElement: poolPreview });
+    app.attachView(champion.hostView);
+  }
   if (page) await loadScripts(page.scripts);
 
   // Angular creates the content after the browser's initial fragment lookup.

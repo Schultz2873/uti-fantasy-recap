@@ -1,4 +1,4 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { CategoryLeaderCard } from './category-leader-card';
 import { CategoryLeadersData, type CategoryLeaders } from './category-leaders-data';
 
@@ -14,7 +14,14 @@ import { CategoryLeadersData, type CategoryLeaders } from './category-leaders-da
 export class CategoryLeadersPanel {
   private readonly data = inject(CategoryLeadersData);
   protected readonly season = this.data.season;
-  protected readonly leaders = signal<CategoryLeaders>([]);
+  private readonly leaders = signal<CategoryLeaders>([]);
+  protected readonly groups = computed(() => {
+    const entries = this.leaders().map((leader, index) => ({ leader, index }));
+    return [
+      { title: 'Hitting', entries: entries.filter(({ leader }) => leader.group === 'hitting') },
+      { title: 'Pitching', entries: entries.filter(({ leader }) => leader.group === 'pitching') },
+    ];
+  });
   protected readonly message = signal('Loading category leaders…');
   protected readonly noStats = signal(false);
 

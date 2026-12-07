@@ -837,6 +837,18 @@
 }
 
 /* Top MLB players: one small card per category */
+.home-leader-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.home-leader-group h3 {
+  margin: 0 0 8px;
+  color: var(--color-accent);
+  font-size: .9rem;
+}
+
 .home-leaders {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
@@ -844,6 +856,59 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (min-width: 351px) and (max-width: 600px) {
+  .home-leader-groups {
+    gap: 10px;
+  }
+
+  .home-leader-group + .home-leader-group {
+    padding-left: 9px;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .home-leader-group .home-leaders li[uti-category-leader-card] {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(36px, auto) auto;
+    gap: 5px;
+    padding-block: 8px;
+  }
+
+  .home-leaders .home-leader-cat {
+    grid-area: 1 / 1;
+    border: 0;
+  }
+
+  .home-leaders .home-leader-value {
+    grid-area: 1 / 3;
+  }
+
+  .home-leaders .home-leader-headshot {
+    grid-area: 2 / 1;
+    width: 34px;
+    height: 34px;
+  }
+
+  .home-leaders .home-leader-who > span:not(.home-leader-headshot) {
+    grid-area: 2 / 2 / 3 / 4;
+    align-self: center;
+  }
+
+  .home-leaders .home-leader-owner {
+    grid-area: 3 / 1 / 4 / 4;
+  }
+
+  .home-leaders .home-leader-flip {
+    grid-area: 1 / 2;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 350px) {
+  .home-leader-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .home-leaders li {
@@ -1235,6 +1300,10 @@
   color: var(--color-gold);
 }
 
+.home-hr-champ-emblem {
+  display: none;
+}
+
 .home-hr-champ-main {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1354,5 +1423,580 @@
 
   .home-hr-champ-total strong {
     font-size: 2.1rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .page.home .home-hero,
+  .home .ui-panel {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .page.home .home-hero,
+  .page.home .home-hero.is-championship {
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .home-columns,
+  .home-stack,
+  .home-hr-champ {
+    gap: 16px;
+  }
+
+  .home-columns + .ui-panel {
+    margin-top: 18px;
+  }
+
+  .home .ui-panel-head {
+    gap: 6px 10px;
+    margin-bottom: 12px;
+  }
+
+  .home .ui-panel-head h2 {
+    font-size: 1.05rem;
+  }
+
+  .page.home .home-hero h1 {
+    margin-block: 4px 6px;
+    font-size: 1.35rem;
+  }
+
+  .page.home .home-deck {
+    margin-bottom: 8px;
+  }
+
+  .home-champ {
+    grid-template-columns: 52px minmax(0, 1fr);
+    justify-items: start;
+    gap: 3px 12px;
+    text-align: left;
+  }
+
+  .home-champ-photo {
+    grid-row: 1 / span 4;
+    align-self: center;
+    margin: 0;
+  }
+
+  .home-champ-img {
+    width: 52px;
+    height: 52px;
+    border-width: 2px;
+  }
+
+  .home-champ-trophy {
+    width: 22px;
+    height: 22px;
+    font-size: .7rem;
+  }
+
+  .home-champ h2,
+  .home-hr-champ h2 {
+    font-size: 1.15rem;
+    text-wrap: wrap;
+  }
+
+  .home-champ-score {
+    margin: 0;
+  }
+
+  .home-button {
+    padding: 8px 12px;
+    line-height: 1.5;
+  }
+
+  .home-clock {
+    gap: 8px 12px;
+    margin: 4px 0 8px;
+    padding: 10px;
+  }
+
+  .home-clock-photo,
+  .home-hr-champ-photo {
+    width: 40px;
+    height: 40px;
+  }
+
+  .home-clock h3 {
+    margin-block: 3px;
+    font-size: 1rem;
+  }
+
+  .home-clock-dates {
+    gap: 4px;
+    padding-top: 6px;
+  }
+
+  .home-draft,
+  .home-hr-champ-hitters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+  }
+
+  .home-draft li {
+    grid-template-columns: 1.1rem minmax(0, 1fr);
+    gap: 4px;
+    padding-block: 5px;
+  }
+
+  .home-draft .ui-team {
+    min-width: 0;
+    gap: 4px;
+    line-height: 1.2;
+  }
+
+  .home-hr-champ-hitters li {
+    padding-block: 4px;
+  }
+
+  .home-hr-champ-next {
+    inset: auto 12px 12px auto;
+  }
+
+  .home-leaders {
+    gap: 6px;
+  }
+
+  .home-leaders li {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  /* Give the featured result the only full-bleed spotlight on the mobile homepage. */
+  .page.home .home-hero.is-championship {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 18px 14px;
+    border: 0;
+    border-radius: 18px;
+    background:
+      radial-gradient(ellipse at 0 0, rgb(var(--rgb-gold) / .23), transparent 75%),
+      linear-gradient(120deg, var(--color-surface-solid), var(--color-bg));
+    box-shadow: inset 0 1px 0 rgb(var(--rgb-gold) / .35);
+  }
+
+  .home-hero.is-championship .home-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: 0;
+    background: transparent;
+    color: var(--color-gold);
+  }
+
+  .home-champ {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .home-champ-img {
+    width: 64px;
+    height: 64px;
+  }
+
+  .home-champ h2 {
+    font-size: clamp(1.3rem, 6vw, 1.65rem);
+    letter-spacing: -.025em;
+  }
+
+  /* The pool result reads as a stat strip, separate from the championship spotlight. */
+  .home .home-hr-champ {
+    border: 0;
+    border-left: 2px solid var(--color-gold);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .home .home-hr-champ::after {
+    display: none;
+  }
+
+  .home .home-hr-champ-kicker {
+    letter-spacing: .08em;
+  }
+
+  /* Draft and MLB leaders are open sections with internal dividers. */
+  .home :is(.home-draft-card, #mlb-weekly-leaders) {
+    padding: 18px 0 0;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .home :is(.home-draft-card, #mlb-weekly-leaders) .ui-panel-head h2 {
+    font-size: 1.15rem;
+  }
+
+  .home .home-clock {
+    padding: 14px;
+    background: rgb(var(--rgb-coral) / .06);
+    border: 0;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  .home .home-clock::after {
+    display: none;
+  }
+
+  .home-clock-dates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .home-clock .home-countdown:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    align-content: start;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--color-surface);
+  }
+
+  .home-clock .home-countdown-time {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .home-leaders {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .home-leaders li:not(.home-leader-message) {
+    display: grid;
+    grid-template-columns: 38px 38px minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 3px 8px;
+    padding: 9px 0;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: 0;
+  }
+
+  .home-leader-top,
+  .home-leader-who {
+    display: contents;
+  }
+
+  .home-leader-cat {
+    display: grid;
+    grid-area: 1 / 1 / 3 / 2;
+    align-self: stretch;
+    place-items: center start;
+    border-right: 1px solid var(--color-border);
+    letter-spacing: 0;
+  }
+
+  .home-leader-headshot {
+    grid-area: 1 / 2 / 3 / 3;
+    width: 38px;
+    height: 38px;
+  }
+
+  .home-leader-who > span:not(.home-leader-headshot) {
+    grid-area: 1 / 3;
+    align-self: end;
+  }
+
+  .home-leader-who small {
+    display: none;
+  }
+
+  .home-leader-value {
+    grid-area: 1 / 4;
+    justify-self: end;
+    margin: 0;
+    font-size: 1.22rem;
+  }
+
+  .home-leader-owner {
+    grid-area: 2 / 3;
+    align-self: start;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .home-leader-owner > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .home-leader-owner .ui-team-photo {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  .home-leader-flip {
+    grid-area: 2 / 4;
+    justify-self: end;
+    min-height: 24px;
+  }
+
+  .home-draft li,
+  .home-hr-champ-hitters li {
+    padding-block: 8px;
+  }
+
+  body:has(.home-with-awards) .uti-ticker {
+    margin-bottom: 0;
+  }
+
+  .page.home.home-with-awards {
+    padding-top: 0;
+    padding-inline: 0;
+  }
+
+  .home-with-awards > :not(.home-awards) {
+    margin-inline: 12px;
+  }
+
+  .home-awards {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    background:
+      linear-gradient(180deg, transparent 59%, rgb(var(--rgb-bg) / .16) 70%, var(--color-bg) 88%),
+      radial-gradient(ellipse 53% 36% at 50% 44%, rgb(var(--rgb-bg) / .76), transparent),
+      url("../assets/championship-night-stadium.jpg") center top / 100% 86% no-repeat,
+      var(--color-bg);
+  }
+
+  .home-awards #featured-recap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 14px 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    text-align: center;
+  }
+
+  .home-awards-title {
+    margin: 0;
+    color: var(--color-gold);
+    font-size: clamp(1.4rem, 6vw, 1.85rem);
+    font-weight: 900;
+    line-height: 1.05;
+    text-transform: uppercase;
+    text-shadow: 0 2px 0 #865012, 0 0 20px rgb(var(--rgb-gold) / .48);
+  }
+
+  .home-awards-title span {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--color-text);
+    font-size: .85rem;
+    letter-spacing: .13em;
+    text-shadow: 0 2px 6px var(--color-bg);
+  }
+
+  .home-awards .home-champ {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 4px;
+    text-align: center;
+  }
+
+  .home-awards .home-champ-photo {
+    grid-row: auto;
+    width: 76px;
+    height: 80px;
+    margin-bottom: 2px;
+  }
+
+  .home-awards .home-champ-photo::before,
+  .home-awards .home-champ-img {
+    position: absolute;
+    clip-path: polygon(50% 0, 99% 20%, 88% 72%, 50% 100%, 12% 72%, 1% 20%);
+  }
+
+  .home-awards .home-champ-photo::before {
+    content: "";
+    inset: 0;
+    background: linear-gradient(135deg, #fff3c2, var(--color-gold) 44%, #956220 85%);
+  }
+
+  .home-awards .home-champ-img {
+    inset: 4px;
+    width: 68px;
+    height: 72px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .home-awards .home-champ h2 {
+    font-size: clamp(1.2rem, 5.6vw, 1.55rem);
+    text-shadow: 0 2px 6px var(--color-bg);
+  }
+
+  .home-awards .home-champ-score {
+    font-size: .85rem;
+    text-shadow: 0 2px 6px var(--color-bg);
+  }
+
+  .home-awards .home-champ-score strong {
+    display: inline-block;
+    margin-right: 3px;
+    padding: 3px 12px;
+    background: linear-gradient(155deg, #fff0b2, var(--color-gold) 48%, #d99224);
+    color: var(--color-bg);
+    clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+    font-size: 1.15rem;
+    font-weight: 900;
+    text-shadow: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .home-awards #featured-recap .home-button,
+  .home-awards .home-hr-champ-link,
+  .home-awards-pool-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+    color: var(--color-accent);
+    font-size: .85rem;
+    text-decoration: none;
+  }
+
+  .home-awards #featured-recap .home-button {
+    padding-inline: 10px;
+    border-radius: 8px;
+    background: rgb(var(--rgb-bg) / .82);
+  }
+
+  .home-awards #homeRunChampion,
+  .home-awards-pool-link {
+    gap: 4px;
+    min-width: 0;
+    margin: 0;
+    padding: 10px 12px 2px;
+    border: 1px solid rgb(var(--rgb-gold) / .3);
+    border-radius: 12px;
+    background: rgb(var(--rgb-surface-solid) / .84);
+    box-shadow: none;
+  }
+
+  .home-awards #homeRunChampion {
+    border-color: rgb(var(--rgb-gold) / .46);
+    background:
+      radial-gradient(ellipse at top right, rgb(var(--rgb-gold) / .2), transparent 58%),
+      rgb(var(--rgb-surface-solid) / .88);
+    box-shadow: inset 0 1px rgb(var(--rgb-gold) / .12);
+  }
+
+  .home-awards .home-hr-champ-emblem {
+    position: absolute;
+    top: 5px;
+    right: 12px;
+    display: block;
+    width: 46px;
+    height: 34px;
+    pointer-events: none;
+    filter: drop-shadow(0 0 5px rgb(var(--rgb-gold) / .5));
+  }
+
+  .home-hr-champ-emblem i {
+    position: absolute;
+    top: 14px;
+    left: 6px;
+    width: 34px;
+    height: 9px;
+    clip-path: polygon(0 25%, 8% 25%, 12% 36%, 40% 36%, 65% 0, 94% 0, 100% 24%, 100% 75%, 94% 100%, 65% 100%, 40% 64%, 12% 64%, 8% 78%, 0 78%);
+    background: linear-gradient(#fff0b2, var(--color-gold) 52%, #97611b);
+    transform: rotate(-39deg);
+  }
+
+  .home-hr-champ-emblem i:nth-child(2) {
+    transform: rotate(219deg);
+  }
+
+  .home-hr-champ-emblem b {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff9e6, var(--color-gold));
+    transform: translateX(-50%);
+  }
+
+  .home-awards .home-hr-champ-kicker {
+    padding-right: 48px;
+  }
+
+  .home-awards-pool:has(#homeRunChampion:not([hidden])) .home-awards-pool-link,
+  .home-awards #homeRunChampion[hidden],
+  .home-awards :is(.home-champ-trophy, .home-champ .home-score-note, .home-hr-champ-note, .home-hr-champ-hitters, .home-hr-champ-next),
+  .home-awards .home-hr-champ::after,
+  .home-with-awards :is(.home-draft, .home-clock-copy > p) {
+    display: none;
+  }
+
+  .home-awards .home-hr-champ-main {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+
+  .home-awards .home-hr-champ-photo {
+    width: 38px;
+    height: 38px;
+    border-width: 2px;
+    box-shadow: none;
+  }
+
+  .home-awards .home-hr-champ h2,
+  .home-awards-pool-link h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .home-awards .home-hr-champ-total {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .home-awards .home-hr-champ-total strong {
+    font-size: 1.15rem;
+    filter: drop-shadow(0 0 5px rgb(var(--rgb-gold) / .4));
+  }
+
+  .home-awards .home-hr-champ-link {
+    justify-self: end;
+    min-height: 36px;
+  }
+
+  .home-with-awards .home-draft-card {
+    padding-top: 10px;
+  }
+
+  .home-with-awards .home-clock {
+    gap: 6px 10px;
+    margin-bottom: 0;
+    padding-block: 10px;
+  }
+
+  .home-with-awards .home-clock .home-countdown:not([hidden]) {
+    padding-block: 6px;
   }
 }
