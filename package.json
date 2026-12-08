@@ -8,7 +8,8 @@
   "scripts": {
     "prebuild": "npm run typecheck:scripts",
     "build": "node scripts/build/build-site.mjs",
-    "start": "npm run build -- --configuration development && http-server dist/uti-fantasy-baseball/browser -a 127.0.0.1 -p 4200 -c-1",
+    "start": "npm run build -- --configuration development,local-api && node scripts/build/serve-local-api.mjs",
+    "start:static": "npm run build -- --configuration development && http-server dist/uti-fantasy-baseball/browser -a 127.0.0.1 -p 4200 -c-1",
     "test": "node --test",
     "typecheck:scripts": "tsc -p tsconfig.scripts.json"
   },

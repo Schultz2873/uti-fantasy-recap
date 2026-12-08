@@ -1,5 +1,5 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
-import { afterEveryRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { afterEveryRender, ChangeDetectionStrategy, Component, computed, ElementRef, input, signal, viewChild } from '@angular/core';
 import { buildLineup, type LineupPlayer, type LineupSnapshots, TIERS } from './team-lineup-data';
 
 @Component({
@@ -12,11 +12,12 @@ import { buildLineup, type LineupPlayer, type LineupSnapshots, TIERS } from './t
 })
 export class TeamLineup {
   readonly team = input.required<string>({ alias: 'utiTeamLineup' });
-  private readonly snapshots = inject(DOCUMENT).defaultView as (Window & LineupSnapshots) | null;
+  readonly snapshots = input.required<LineupSnapshots>();
+  readonly sourceNotice = input.required<string>();
   private readonly field = viewChild.required<ElementRef<HTMLElement>>('field');
   private readonly selection = signal<LineupPlayer | null>(null);
   protected readonly tiers = TIERS;
-  protected readonly lineup = computed(() => buildLineup(this.team(), this.snapshots ?? {}));
+  protected readonly lineup = computed(() => buildLineup(this.team(), this.snapshots()));
   protected readonly selected = computed(() => {
     const player = this.selection();
     const lineup = this.lineup();

@@ -6,7 +6,7 @@
         <div class="team-head-copy team-title-row">
           <h1 class="team-title-picker">
             <select #selector id="teamSelect" aria-label="Select team" (change)="chooseTeam(selector.value, honorsDialog)">
-              @for (name of teams; track name) { <option [value]="name" [selected]="team() === name">{{ name }}</option> }
+              @for (name of teams(); track name) { <option [value]="name" [selected]="team() === name">{{ name }}</option> }
             </select><span aria-hidden="true">⌄</span>
           </h1>
           <button #trophy type="button" class="team-trophy-button" id="teamTrophyButton" [attr.aria-label]="'View ' + team() + ' accolades and history'"
@@ -25,7 +25,24 @@
         <p class="team-loading">Loading team cornerstones…</p>
       </section>
     </section>
-    <section class="ui-panel" aria-labelledby="lineupTitle" [utiTeamLineup]="team()"></section>
+    @let roster = rosterState();
+    @if (rosterSnapshots(); as lineupSnapshots) {
+      <section class="ui-panel" aria-labelledby="lineupTitle" [utiTeamLineup]="team()" [snapshots]="lineupSnapshots"
+        [sourceNotice]="roster?.notice ?? ''">
+      </section>
+    } @else {
+      <section class="ui-panel" aria-labelledby="lineupTitle">
+        <div class="team-panel-head"><h2 id="lineupTitle">Starting lineup</h2></div>
+        @if (!roster) {
+          <p class="team-loading" role="status">Loading lineup…</p>
+        } @else {
+          <p class="team-loading" [attr.role]="roster.source === 'error' ? 'alert' : 'status'">{{ roster.notice }}</p>
+          @if (roster.source === 'error') {
+            <button type="button" (click)="retryRosters()">Retry lineup</button>
+          }
+        }
+      </section>
+    }
 
     <!-- Same season profile as the old pop-up: season tabs, key numbers, weekly finish, more stats. -->
     <section class="ui-panel" aria-labelledby="profileTitle">

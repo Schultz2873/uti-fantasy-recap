@@ -8,13 +8,14 @@
     }
   </div>
 </div>
+<p class="team-loading" role="status">{{ sourceNotice() }}</p>
 <div class="lineup">
   <div>
     <div class="field-wrap">
       <div #field class="field" id="field">
         <img class="field-surface" src="assets/baseball-field-sky-view.png" alt="" aria-hidden="true" decoding="async">
         <div class="field-bullpens" aria-hidden="true"><span>Relief pitching</span><span>Relief pitching</span></div>
-        @for (spot of current.fieldSlots; track spot.player) {
+        @for (spot of current.fieldSlots; track spot.player.assetId ?? spot.player) {
           @let player = spot.player;
           <button class="spot" type="button" [class.is-pen]="spot.bullpen" [style.left.%]="spot.x" [style.top.%]="spot.y"
             [attr.aria-label]="player.aria" [attr.aria-pressed]="selected() === player" (click)="select(player)">
@@ -27,7 +28,7 @@
         @for (group of current.sides; track group.label) {
           <div class="side-box" [class.is-left]="group.left" [class.is-right]="!group.left">
             <i>{{ group.label }}</i>
-            @for (player of group.players; track player) {
+            @for (player of group.players; track player.assetId ?? player) {
               <button type="button" [attr.aria-label]="player.aria" [attr.aria-pressed]="selected() === player" (click)="select(player)">
                 @if (group.left) { <small>{{ player.slot }}</small> }
                 <ng-container *ngTemplateOutlet="photo; context: { $implicit: player }" />
@@ -64,7 +65,7 @@
       @for (group of current.bench; track group.label) {
         <h4>{{ group.label }} ({{ group.players.length }})</h4>
         <ul class="roster-list">
-          @for (player of group.players; track player) {
+          @for (player of group.players; track player.assetId ?? player) {
             <li tabindex="0" role="button" [attr.aria-pressed]="selected() === player" (click)="select(player)"
               (keydown.enter)="select(player)" (keydown.space)="$event.preventDefault(); select(player)">
               <span class="pos">{{ player.slot }}</span>

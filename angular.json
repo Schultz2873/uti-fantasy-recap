@@ -42,6 +42,14 @@
             "development": {
               "optimization": false,
               "sourceMap": true
+            },
+            "local-api": {
+              "fileReplacements": [
+                {
+                  "replace": "src/shared/league-api/league-api-config.ts",
+                  "with": "src/shared/league-api/league-api-config.local.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

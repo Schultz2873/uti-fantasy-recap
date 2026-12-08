@@ -18,6 +18,8 @@ updates, and `scripts/reports/` for audits and exports.
 
 ## Angular development
 
+The Spring Boot API lives in the separate [uti-fantasy-baseball-backend repository](https://github.com/Schultz2873/uti-fantasy-baseball-backend).
+
 Use Node 22.22.3+, 24.15+, or 26.x, within those release lines.
 
 ```sh
@@ -32,7 +34,7 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Open `http://127.0.0.1:4200`. The preview serves a development build. Re-run `npm start` after editing source files.
+Open `http://127.0.0.1:4200`. The local preview uses Spring Boot for the Team lineup and shows the static snapshot if the API is unavailable. Use `npm run start:static` for static-only development. Re-run the start command after editing source files. See [ROADMAP.md](ROADMAP.md) for backend startup and data-source settings.
 
 - `src/` contains the Angular bootstrap and Tailwind stylesheet. Under `src/pages/`, each feature keeps its standalone components next to their templates and state.
 - Each `*.document.html` file defines a published page's metadata and resource links. If the page has a native Angular template, edit the adjacent `*-page.html` to change what the page displays.
