@@ -4,6 +4,7 @@ import { LeagueHistoryService } from '../../shared/league-history/league-history
 import { TeamCornerstones } from './team-cornerstones';
 import { TeamLineup } from './team-lineup';
 import type { LineupSnapshots } from './team-lineup-data';
+import { TeamRosterSource, type TeamRosterState } from './team-roster-source';
 import { type LeagueHistory, seasonFinish, teamCategories, teamHonors, teamRivals, type TeamSnapshots } from './team-history';
 
 @Component({
@@ -16,10 +17,19 @@ import { type LeagueHistory, seasonFinish, teamCategories, teamHonors, teamRival
 export class TeamPage {
   private readonly document = inject(DOCUMENT);
   private readonly historyService = inject(LeagueHistoryService);
+  private readonly rosterSource = inject(TeamRosterSource);
   private readonly snapshots = this.document.defaultView as (Window & TeamSnapshots & LineupSnapshots) | null;
   private readonly history = signal<LeagueHistory | null>(null);
   protected readonly team = signal('');
-  protected readonly teams = Object.keys(this.snapshots?.UTI_ROSTERS?.teams ?? {}).sort((a, b) => a.localeCompare(b));
+  protected readonly rosterState = signal<TeamRosterState | null>(null);
+  protected readonly rosterSnapshots = computed(() => {
+    const state = this.rosterState();
+    return state && 'snapshots' in state ? state.snapshots : null;
+  });
+  protected readonly teams = computed(() =>
+    Object.keys((this.rosterSnapshots() ?? this.snapshots)?.UTI_ROSTERS?.teams ?? {})
+      .sort((a, b) => a.localeCompare(b)),
+  );
   protected readonly error = signal('');
   protected readonly season = signal('2026');
   protected readonly encodedName = encodeURIComponent;
@@ -83,13 +93,31 @@ export class TeamPage {
   }
 
   private async load() {
+    await Promise.all([this.loadHistory(), this.loadRosters()]);
+    this.selectInitialTeam();
+  }
+
+  protected async retryRosters() {
+    await this.loadRosters();
+    if (!this.teams().includes(this.team())) this.selectInitialTeam();
+  }
+
+  private async loadRosters() {
+    this.rosterState.set(null);
+    this.rosterState.set(await this.rosterSource.load());
+  }
+
+  private selectInitialTeam() {
+    const requested = new URL(this.document.URL).searchParams.get('team')?.toLowerCase();
+    const leader = this.history()?.current.powerRankings[0]?.team;
+    const teams = this.teams();
+    this.setTeam(teams.find(name => name.toLowerCase() === requested) ||
+      (leader && teams.includes(leader) ? leader : teams[0]) || '');
+  }
+
+  private async loadHistory() {
     try {
-      const history = await this.historyService.load();
-      this.history.set(history);
-      const requested = new URL(this.document.URL).searchParams.get('team')?.toLowerCase();
-      const leader = history.current.powerRankings[0]?.team;
-      this.setTeam(this.teams.find(name => name.toLowerCase() === requested) ||
-        (leader && this.teams.includes(leader) ? leader : this.teams[0]) || '');
+      this.history.set(await this.historyService.load());
     } catch (error) {
       console.error('Team history could not load.', error);
       this.error.set('Team history is unavailable. Refresh to try again.');

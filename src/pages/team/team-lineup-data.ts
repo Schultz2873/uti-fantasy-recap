@@ -1,11 +1,14 @@
-export type RosterPlayer = [slot: string, status: string, name: string, mlbTeam: string, position: string, mlbId?: number | string];
+import type { RosterEntryDto } from '../../shared/league-api/league-api-dtos';
+
+type RosterAsset = Pick<RosterEntryDto, 'playerId' | 'assetId' | 'role' | 'fantraxPlayerIds'>;
+export type RosterPlayer = [slot: string, status: string, name: string, mlbTeam: string, position: string, mlbId?: number | string, asset?: RosterAsset];
 interface ShowRatings {
   game?: string;
   names?: Record<string, string>;
   ratings?: Record<string, number | [string, number][]>;
 }
 export interface LineupSnapshots {
-  UTI_ROSTERS?: { teams: Record<string, RosterPlayer[]> };
+  UTI_ROSTERS?: { updated?: string; teams: Record<string, RosterPlayer[]> };
   UTI_SHOW_RATINGS?: ShowRatings;
 }
 
@@ -75,7 +78,7 @@ function withProperNames(players: RosterPlayer[], show?: ShowRatings): RosterPla
   const names = show?.names || {};
   return players.map(player => {
     const proper = names[normalizeName(player[2])];
-    return proper ? [player[0], player[1], proper, player[3], player[4], player[5]] : player;
+    return proper ? [player[0], player[1], proper, player[3], player[4], player[5], player[6]] : player;
   });
 }
 
@@ -95,14 +98,14 @@ function teamRating(players: RosterPlayer[], show?: ShowRatings) {
 }
 
 function describePlayer(player: RosterPlayer, show?: ShowRatings) {
-  const [slot, status, name, mlbTeam, position, id] = player;
+  const [slot, status, name, mlbTeam, position, id, asset] = player;
   const rating = ratingFor(player, show);
   const game = show?.game ?? 'MLB The Show';
   const photo = id ? `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_96,q_auto:best/v1/people/${id}/headshot/67/current` : '';
   const initials = name.split(' ').slice(0, 2).map(word => word[0]).join('');
   const where = status === 'ACTIVE' ? `starting at ${slot}` : `${(STATUS[status]?.[1] ?? 'Bench').toLowerCase()} (${slot} slot)`;
   return {
-    slot, name, mlbTeam, position, initials, photo, where, shortName: shortName(name),
+    slot, name, mlbTeam, position, initials, photo, where, assetId: asset?.assetId, shortName: shortName(name),
     aria: `${slot}: ${name}, ${mlbTeam}`,
     rating, tier: rating === null ? 'none' : tierFor(rating),
     ratingTitle: rating === null ? 'Not in ' + game : game + ' rating',
@@ -137,7 +140,9 @@ export function buildLineup(team: string, snapshots: LineupSnapshots) {
     { label: 'Rotation', left: false, players: active.filter(isStarter).map(player => cards.get(player)!) },
   ].filter(side => side.players.length);
   const benched = roster.filter(player => player[1] !== 'ACTIVE');
-  const isPitcher = (player: RosterPlayer) => ['SP', 'RP', 'P'].includes(player[4]) || isPitcherSlot(player);
+  const isPitcher = (player: RosterPlayer) => player[6]
+    ? player[6].role === 'PITCHER'
+    : ['SP', 'RP', 'P'].includes(player[4]) || isPitcherSlot(player);
   const bench = [
     { label: 'Position players', players: benched.filter(p => p[1] === 'RESERVE' && !isPitcher(p)) },
     { label: 'Pitchers', players: benched.filter(p => p[1] === 'RESERVE' && isPitcher(p)) },

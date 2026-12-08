@@ -1,4 +1,5 @@
 import { createComponent } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
 import { bootstrapApplication, createApplication } from '@angular/platform-browser';
 import { pages } from './generated/pages';
 import { SiteHeader } from './shared/site-header/site-header';
@@ -47,7 +48,8 @@ async function start() {
   const page = key && Object.hasOwn(pages, key) ? pages[key as keyof typeof pages] : undefined;
   if (host && !page) throw Error('Page configuration is missing');
   if (page) await loadScripts(page.beforeRender);
-  const app = page ? await bootstrapApplication(await page.component()) : await createApplication();
+  const config = { providers: [provideHttpClient()] };
+  const app = page ? await bootstrapApplication(await page.component(), config) : await createApplication();
   if (headerHost) {
     const header = createComponent(SiteHeader, { environmentInjector: app.injector, hostElement: headerHost });
     header.setInput('siteRoot', new URL('./', import.meta.url));
