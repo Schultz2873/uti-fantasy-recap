@@ -13,5 +13,6 @@ module.exports = {
     2027: "oiz2eqh6mvnrbhzy"
   },
   rosterLeague: "oiz2eqh6mvnrbhzy",
+  rosterSeason: 2027,
   statsLeague: "6cjtuqcvmicf87yd"
 };

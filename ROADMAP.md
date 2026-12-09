@@ -24,3 +24,7 @@ For a temporary outage, the production lineup automatically shows the dated stat
 - The API currently exposes a per-team roster endpoint. The lineup makes one request per season team to preserve league-wide rating ranks, caches successful reads for the page session, and checks that every roster came from the same observation. A season-wide roster endpoint could reduce that request count.
 - Move other consumers one at a time after checking snapshot parity.
 - Keep Spring AI on the long-term backend roadmap. Give future AI tools access to the shared league, roster, player and statistics read services so they can reuse the same data and rules.
+
+## Phase 4 · Fantrax roster synchronization
+
+The local foundation adds a versioned roster export for a private Railway cron worker. The existing frontend roster and standings jobs keep publishing their static data. Team lineups continue to show the API observation date or the dated static fallback. Worker activation is pending separately. See `FANTRAX-SYNC.md` in the standalone backend checkout for the migration, dry run, monitoring, and rollout.
