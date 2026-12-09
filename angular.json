@@ -32,6 +32,12 @@
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "src/shared/league-api/league-api-config.ts",
+                  "with": "src/shared/league-api/league-api-config.production.ts"
+                }
+              ],
               "outputHashing": "all",
               "optimization": {
                 "styles": {

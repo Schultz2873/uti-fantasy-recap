@@ -1,8 +1,8 @@
 # UTI Fantasy Baseball frontend roadmap
 
-## Phase 2B · Team lineup
+## Phase 3B · Production Team lineup
 
-Phase 2A initialized the local PostgreSQL database and imported the 2027 roster snapshot. The Team lineup now supports the versioned Spring Boot API in local development. The production build uses the checked-in snapshot for GitHub Pages.
+The Spring Boot API runs on Railway with private PostgreSQL networking. The GitHub Pages production build loads the 2027 Team lineup from `https://api.utifantasybaseball.com/api/v1`. Railway allows the browser origin `https://utifantasybaseball.com`. API reads display the observation date. Failed requests display the date and source of the checked-in fallback.
 
 ### Run locally
 
@@ -10,13 +10,17 @@ Phase 2A initialized the local PostgreSQL database and imported the 2027 roster 
 2. In the frontend checkout, run `npm.cmd ci` and `npm.cmd start`. Open [the Team page](http://localhost:4200/team.html). The lineup reports the roster source and snapshot date.
 3. To work with the static data, run `npm.cmd run start:static` in place of `npm.cmd start`. Use `npm.cmd test` and `npm.cmd run build` to test and verify the production build.
 
-The local API server forwards same-origin GET requests under `/api/v1/` to Spring Boot on port 8080. Set `UTI_API_ORIGIN` in the frontend terminal to use a different upstream and `UTI_FRONTEND_PORT` if port 4200 is occupied. This loopback proxy requires no CORS changes. For future direct browser access to a hosted API, configure an explicit origin allowlist or use a same-origin reverse proxy.
+The local API server forwards same-origin GET requests under `/api/v1/` to Spring Boot on port 8080. Set `UTI_API_ORIGIN` in the frontend terminal to use a different upstream and `UTI_FRONTEND_PORT` if port 4200 is occupied. The loopback proxy requires no CORS changes.
 
 Angular's `local-api` build configuration selects `src/shared/league-api/league-api-config.local.ts`. That file holds the versioned base URL, league slug, roster season and `staticFallback` setting. Set `staticFallback` to `false` to test API errors directly, then restart the frontend. An unavailable requested season shows an empty state. Failed HTTP requests use a labeled static fallback when enabled. Refresh the page to retry after a fallback.
+
+### Roll production back to static rosters
+
+For a temporary outage, the production lineup automatically shows the dated static snapshot after a failed API request. To skip API requests entirely, set `source: 'static'` in `src/shared/league-api/league-api-config.production.ts`, run `npm.cmd test` and `npm.cmd run build`, then publish through the normal GitHub Pages workflow. Confirm the Team lineup shows **Static roster snapshot**. Restore `source: 'api'` and publish a new build after the backend recovers.
 
 ### Current scope and follow-up
 
 - The Team lineup reads the configured roster season. The separate Season stats tabs and Team cornerstones still use their existing static sources. MLB The Show ratings remain a static overlay.
 - The API currently exposes a per-team roster endpoint. The lineup makes one request per season team to preserve league-wide rating ranks, caches successful reads for the page session, and checks that every roster came from the same observation. A season-wide roster endpoint could reduce that request count.
-- Enable production API reads after a hosted backend and its browser access configuration have been verified. Move other consumers one at a time after checking snapshot parity.
+- Move other consumers one at a time after checking snapshot parity.
 - Keep Spring AI on the long-term backend roadmap. Give future AI tools access to the shared league, roster, player and statistics read services so they can reuse the same data and rules.

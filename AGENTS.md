@@ -4,4 +4,4 @@ The Angular frontend and the Spring Boot API live in separate repositories. The 
 
 Use `npm.cmd start` in PowerShell for the local API pilot and `npm.cmd run start:static` to develop with the static snapshot. See [ROADMAP.md](ROADMAP.md) for PostgreSQL and Spring Boot startup and the API configuration. Run `npm.cmd test` and `npm.cmd run build` before handing off frontend changes.
 
-Use the shared Angular HTTP client under `src/shared/league-api/` for versioned league endpoints. Keep lineup-specific mapping in the Team feature. Use backend team and asset IDs for API identity, keep hitter and pitcher assets separate, and preserve absent Fantrax IDs as absent. GitHub Pages builds use the static source.
+Use the shared Angular HTTP client under `src/shared/league-api/` for versioned league endpoints. Keep lineup-specific mapping in the Team feature. Use backend team and asset IDs for API identity, keep hitter and pitcher assets separate, and preserve absent Fantrax IDs as absent. GitHub Pages builds use the Railway API at `https://api.utifantasybaseball.com/api/v1` for Team lineups, with a dated static fallback. See the roadmap for a static-only production rollback.
