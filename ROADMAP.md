@@ -27,4 +27,12 @@ For a temporary outage, the production lineup automatically shows the dated stat
 
 ## Phase 4 · Fantrax roster synchronization
 
-The local foundation adds a versioned roster export for a private Railway cron worker. The existing frontend roster and standings jobs keep publishing their static data. Team lineups continue to show the API observation date or the dated static fallback. Worker activation is pending separately. See `FANTRAX-SYNC.md` in the standalone backend checkout for the migration, dry run, monitoring, and rollout.
+The versioned roster export powers the private Railway cron worker. The existing frontend roster and standings jobs keep publishing their static data. Team lineups continue to show the API observation date or the dated static fallback. See `FANTRAX-SYNC.md` in the standalone backend checkout for the monitoring and recovery procedures.
+
+## Phase 5A · MLB data foundation
+
+The shared MLB collector can export raw regular-season totals for a bounded local database import. The frontend continues to consume its existing lineup, fallback, standings and trade datasets. See `PHASE-5-DATA-ARCHITECTURE.md` in the standalone backend checkout for the dataset inventory and future consumer migration order.
+
+## Phase 5B · First statistics consumer
+
+The proposed first consumer is a read-only MLB season totals panel in the Team lineup's existing Player details card. The Home category leaders retain the MLB feed because the first database schema lacks holds and MLB club metadata. Keep the weighted trade inputs in place. See `PHASE-5-DEPLOYMENT.md` in the backend checkout for the parity results and the production rollout checklist.

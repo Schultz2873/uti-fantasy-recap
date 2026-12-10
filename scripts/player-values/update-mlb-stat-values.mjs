@@ -17,7 +17,7 @@ async function request(endpoint) {
   }
 }
 
-export function seasonRows(data, group) {
+export function seasonRows(data, group, { inferZeroQualityStarts = true } = {}) {
   const base = data.stats?.find(row => row.type?.displayName === 'season');
   const advanced = data.stats?.find(row => row.type?.displayName === 'seasonAdvanced');
   if (!base?.splits?.length || base.totalSplits !== base.splits.length) throw new Error(`Incomplete MLB ${group} season`);
@@ -29,7 +29,7 @@ export function seasonRows(data, group) {
     const stat = { ...row.stat };
     if (group === 'pitching') {
       stat.qualityStarts = extra.get(row.player.id)?.qualityStarts;
-      if (stat.qualityStarts == null && stat.gamesStarted === 0) stat.qualityStarts = 0;
+      if (inferZeroQualityStarts && stat.qualityStarts == null && stat.gamesStarted === 0) stat.qualityStarts = 0;
     }
     rows.set(row.player.id, { name: row.player.fullName, stat });
   }
@@ -38,6 +38,13 @@ export function seasonRows(data, group) {
 
 export async function main() {
   const now = new Date();
+  if (process.argv[2] === '--export-season') {
+    const year = Number(process.argv[3]);
+    if (process.argv.length !== 5 || !Number.isInteger(year) || year < 2000 || year > now.getUTCFullYear()) {
+      throw new Error('Usage: update-mlb-stat-values.mjs --export-season <year> <output.json>');
+    }
+    return exportSeason(year, process.argv[4]);
+  }
   const season = Number(process.env.MLB_STATS_SEASON || (now.getUTCFullYear() - (now.getUTCMonth() < 3 ? 1 : 0)));
   if (!Number.isInteger(season) || season < 2000 || season > now.getUTCFullYear()) throw new Error('Invalid MLB_STATS_SEASON');
   const seasons = [{ season, weight: .6 }, { season: season - 1, weight: .3 }, { season: season - 2, weight: .1 }];
@@ -67,6 +74,34 @@ export async function main() {
   const output = fileURLToPath(new URL('../../data/mlb-stat-snapshot.js', import.meta.url));
   fs.writeFileSync(output, '// Generated from MLB regular-season statistics. No third-party rankings.\nexport const mlbStatSnapshot = ' + JSON.stringify(snapshot) + ';\n');
   console.log(`Saved ${ratings.size} MLB player-role samples, seasons ${seasons.map(p => p.season).join('/')}.`);
+}
+
+async function exportSeason(season, output) {
+  const fields = {
+    hitting: ['gamesPlayed', 'plateAppearances', 'atBats', 'hits', 'runs', 'homeRuns', 'rbi',
+      'stolenBases', 'caughtStealing', 'totalBases', 'strikeOuts', 'baseOnBalls'],
+    pitching: ['gamesPitched', 'gamesStarted', 'atBats', 'hits', 'earnedRuns', 'wins', 'losses',
+      'qualityStarts', 'saves', 'blownSaves', 'strikeOuts', 'baseOnBalls'],
+  };
+  const groups = await Promise.all(Object.entries(fields).map(async ([group, keys]) => {
+    const data = await request(`stats?stats=season,seasonAdvanced&group=${group}&season=${season}&playerPool=ALL&limit=10000&gameType=R&sportIds=1`);
+    return [...seasonRows(data, group, { inferZeroQualityStarts: false })].sort(([a], [b]) => a - b).map(([mlbId, { name, stat }]) => {
+      const stats = Object.fromEntries(keys.map(key => [key, stat[key] ?? null]));
+      if (group === 'pitching') {
+        const innings = stat.inningsPitched;
+        if (typeof innings !== 'string' || !/^\d+\.[012]$/.test(innings)) throw new Error('Invalid MLB innings notation');
+        const [whole, remainder] = innings.split('.').map(Number);
+        stats.outs = 3 * whole + remainder;
+      }
+      return { mlbId, name, ...stats };
+    });
+  }));
+  const [batting, pitching] = groups;
+  fs.writeFileSync(output, JSON.stringify({
+    version: 1, source: 'MLB_STATS_API', season, gameType: 'R', observedAt: new Date().toISOString(),
+    battingCount: batting.length, pitchingCount: pitching.length, batting, pitching,
+  }) + '\n');
+  console.log(`Exported ${season}: ${batting.length} batting and ${pitching.length} pitching lines.`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
