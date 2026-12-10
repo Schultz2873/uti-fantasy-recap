@@ -4,7 +4,7 @@ export const fantraxHQRankings = {
   "url": "https://fantraxhq.com/fantasy-baseball-dynasty-rankings/",
   "format": "Roto",
   "updated": "2026-09-08",
-  "fetched": "2026-12-03T16:21:10.635Z",
+  "fetched": "2026-12-10T04:56:00.731Z",
   "players": [
     {
       "rank": 1,
