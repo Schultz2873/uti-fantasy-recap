@@ -1,16 +1,18 @@
 import { catchError, combineLatest, map, of, shareReplay, startWith, switchMap, type Observable } from 'rxjs';
 import type { LeagueApi } from '../../shared/league-api/league-api';
-import type { MlbBattingTotals, MlbPitchingTotals, MlbStatsPage } from '../../shared/league-api/league-api-dtos';
+import type { MlbBattingTotals, MlbPitchingTotals, MlbStatsObservation, MlbStatsPage } from '../../shared/league-api/league-api-dtos';
 
 export const MLB_SEASONS = [2026, 2025, 2024, 2023] as const;
 
 type StatGroup<T> =
   | { status: 'loading' | 'empty' | 'error' }
-  | { status: 'ready'; totals: T };
+  | { status: 'ready'; totals: T; observation: MlbStatsObservation | null };
 
 function statGroup<T>(request: Observable<MlbStatsPage<T>>): Observable<StatGroup<T>> {
   return request.pipe(
-    map(({ players }): StatGroup<T> => players.length ? { status: 'ready', totals: players[0] } : { status: 'empty' }),
+    map(({ observation, players }): StatGroup<T> => players.length
+      ? { status: 'ready', totals: players[0], observation: observation ?? null }
+      : { status: 'empty' }),
     catchError(() => of<StatGroup<T>>({ status: 'error' })),
     startWith<StatGroup<T>>({ status: 'loading' }),
   );
@@ -98,7 +100,7 @@ export function pitchingRates(stats: MlbPitchingTotals) {
 export function battingMetrics(stats: MlbBattingTotals) {
   const { average, slugging, netStolenBases } = battingRates(stats);
   return [
-    { label: 'AVG', value: average }, { label: 'Home runs', value: stats.homeRuns },
+    { label: 'AVG', value: average }, { label: 'HR', value: stats.homeRuns },
     { label: 'RBI', value: stats.rbi }, { label: 'SLG', value: slugging },
     { label: 'Hits', value: stats.hits }, { label: 'Runs', value: stats.runs },
     { label: 'Net stolen bases', value: netStolenBases }, { label: 'Stolen bases', value: stats.stolenBases },
@@ -113,7 +115,7 @@ export function pitchingMetrics(stats: MlbPitchingTotals) {
   const { era, whip } = pitchingRates(stats);
   return [
     { label: 'ERA', value: era }, { label: 'WHIP', value: whip },
-    { label: 'Innings', value: pitchingInnings(stats.outs) }, { label: 'Strikeouts', value: stats.strikeOuts },
+    { label: 'IP', value: pitchingInnings(stats.outs) }, { label: 'Strikeouts', value: stats.strikeOuts },
     { label: 'Earned runs', value: stats.earnedRuns }, { label: 'Wins', value: stats.wins },
     { label: 'Losses', value: stats.losses }, { label: 'Quality starts', value: stats.qualityStarts },
     { label: 'Saves', value: stats.saves }, { label: 'Blown saves', value: stats.blownSaves },
@@ -121,6 +123,19 @@ export function pitchingMetrics(stats: MlbPitchingTotals) {
     { label: 'Hits allowed', value: stats.hits }, { label: 'Walks', value: stats.baseOnBalls },
     { label: 'Opponent at-bats', value: stats.atBats },
   ];
+}
+
+export function statsObservations(groups: {
+  batting: StatGroup<MlbBattingTotals>;
+  pitching: StatGroup<MlbPitchingTotals>;
+}) {
+  const batting = groups.batting.status === 'ready' ? groups.batting.observation : null;
+  const pitching = groups.pitching.status === 'ready' ? groups.pitching.observation : null;
+  if (batting && pitching && (batting.source !== pitching.source || batting.observedAt !== pitching.observedAt)) {
+    return [{ observation: batting, group: 'Batting' }, { observation: pitching, group: 'Pitching' }];
+  }
+  const observation = batting ?? pitching;
+  return observation ? [{ observation, group: '' }] : [];
 }
 
 export function historyMaxima(rows: readonly {

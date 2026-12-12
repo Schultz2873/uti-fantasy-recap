@@ -23,7 +23,14 @@ export interface SeasonTeamDto {
   fantraxTeamId: string | null;
 }
 
+export interface MlbStatsObservation {
+  id: string;
+  source: string;
+  observedAt: string;
+}
+
 export interface MlbStatsPage<T> {
+  observation: MlbStatsObservation | null;
   players: T[];
 }
 

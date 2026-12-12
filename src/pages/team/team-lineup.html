@@ -28,107 +28,148 @@
     }
     <dialog #statsDialog class="selected-player-stats" id="selectedPlayerStats" aria-labelledby="statsPlayerName"
       (close)="resetStats()">
-      <header class="selected-player-header">
-        <ng-container *ngTemplateOutlet="photo; context: { $implicit: player, large: true }" />
-        <div class="selected-player-copy">
-          <h3 id="statsPlayerName">{{ player.name }}</h3>
-          <span>{{ player.mlbTeam || '—' }} · {{ player.position }} · {{ player.where }}</span>
-        </div>
-        <button class="selected-player-stats-toggle" type="button" (click)="statsDialog.close()" autofocus>Close</button>
-      </header>
-      @if (statsOpen()) {
-        <div class="selected-player-tools" [hidden]="historyOpen()">
-          <label>MLB season
-            <select #season (change)="mlbSeason.set(+season.value)">
-              @for (year of mlbSeasons; track year) {
-                <option [value]="year" [selected]="year === mlbSeason()">{{ year }}</option>
-              }
-            </select>
-          </label>
-        </div>
-        <div id="playerSeasonTotals" [hidden]="historyOpen()">
-          @if (stats(); as totals) {
-            <div class="selected-player-stat-groups">
-              <section aria-labelledby="playerBattingHeading">
-                <h4 id="playerBattingHeading">Batting</h4>
-                @if (totals.batting.status === 'ready') {
-                  <ng-container *ngTemplateOutlet="metrics; context: { $implicit: battingMetrics(totals.batting.totals), expanded: allTotals() }" />
-                } @else {
-                  <ng-container *ngTemplateOutlet="statStatus; context: { $implicit: totals.batting.status }" />
-                }
-              </section>
-              <section aria-labelledby="playerPitchingHeading">
-                <h4 id="playerPitchingHeading">Pitching</h4>
-                @if (totals.pitching.status === 'ready') {
-                  <ng-container *ngTemplateOutlet="metrics; context: { $implicit: pitchingMetrics(totals.pitching.totals), expanded: allTotals() }" />
-                } @else {
-                  <ng-container *ngTemplateOutlet="statStatus; context: { $implicit: totals.pitching.status }" />
-                }
-              </section>
+      <div class="stats-dialog-top">
+        <header class="selected-player-header">
+          <ng-container *ngTemplateOutlet="photo; context: { $implicit: player, large: true }" />
+          <div class="selected-player-copy">
+            <h3 id="statsPlayerName">{{ player.name }}</h3>
+            <span>{{ player.mlbTeam || '—' }} · {{ player.position }} · {{ player.where }}</span>
+          </div>
+          <div class="selected-player-rating">
+            <ng-container *ngTemplateOutlet="badge; context: { $implicit: player }" /><span>The Show</span>
+          </div>
+          <button class="stats-dialog-close" type="button" aria-label="Close player details"
+            (click)="statsDialog.close()" autofocus><span aria-hidden="true">×</span></button>
+        </header>
+        @if (statsOpen()) {
+          <div class="stats-dialog-nav">
+            <div class="stats-dialog-tabs" role="tablist" aria-label="Player statistics" (keydown)="navigateStatsTabs($event)">
+              <button type="button" role="tab" id="playerOverviewTab" aria-controls="playerSeasonTotals"
+                [attr.aria-selected]="!historyOpen()" [attr.tabindex]="historyOpen() ? -1 : 0"
+                (click)="historyOpen.set(false)">Overview</button>
+              <button type="button" role="tab" id="playerHistoryTab" aria-controls="playerHistory"
+                [attr.aria-selected]="historyOpen()" [attr.tabindex]="historyOpen() ? 0 : -1"
+                (click)="historyOpen.set(true)">Season History</button>
             </div>
+            <label class="stats-season-picker" [hidden]="historyOpen()">MLB season
+              <select #season (change)="mlbSeason.set(+season.value)">
+                @for (year of mlbSeasons; track year) {
+                  <option [value]="year" [selected]="year === mlbSeason()">{{ year }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        }
+      </div>
+      @if (statsOpen()) {
+        <div id="playerSeasonTotals" class="stats-dialog-body" role="tabpanel" tabindex="0"
+          aria-labelledby="playerOverviewTab" [hidden]="historyOpen()">
+          @if (stats(); as totals) {
+            @if (totals.batting.status === 'empty' && totals.pitching.status === 'empty') {
+              <p role="status">No MLB statistics for this season.</p>
+            } @else {
+              @if (totals.batting.status === 'ready' || totals.pitching.status === 'ready') {
+                <div class="stats-overview-controls">
+                  <button class="stats-advanced-toggle" type="button" [attr.aria-expanded]="allTotals()"
+                    aria-controls="playerStatPanels" (click)="allTotals.set(!allTotals())">
+                    {{ allTotals() ? 'Hide advanced statistics' : 'Show advanced statistics' }}
+                  </button>
+                </div>
+              }
+              <div id="playerStatPanels" class="selected-player-stat-groups">
+                @if (totals.batting.status !== 'empty') {
+                  <section aria-labelledby="playerBattingHeading">
+                    <h4 id="playerBattingHeading">Batting</h4>
+                    @if (totals.batting.status === 'ready') {
+                      <ng-container *ngTemplateOutlet="metrics; context: { $implicit: battingMetrics(totals.batting.totals), expanded: allTotals() }" />
+                    } @else {
+                      <ng-container *ngTemplateOutlet="statStatus; context: { $implicit: totals.batting.status }" />
+                    }
+                  </section>
+                }
+                @if (totals.pitching.status !== 'empty') {
+                  <section aria-labelledby="playerPitchingHeading">
+                    <h4 id="playerPitchingHeading">Pitching</h4>
+                    @if (totals.pitching.status === 'ready') {
+                      <ng-container *ngTemplateOutlet="metrics; context: { $implicit: pitchingMetrics(totals.pitching.totals), expanded: allTotals() }" />
+                    } @else {
+                      <ng-container *ngTemplateOutlet="statStatus; context: { $implicit: totals.pitching.status }" />
+                    }
+                  </section>
+                }
+              </div>
+              @if (totals.batting.status === 'empty' || totals.pitching.status === 'empty') {
+                <p class="stats-coverage" role="status">
+                  {{ totals.batting.status === 'empty' ? 'No batting record' : 'No pitching record' }} for this MLB season.
+                </p>
+              }
+            }
+            <ng-container *ngTemplateOutlet="statsSource; context: { $implicit: statsObservations(totals) }" />
           } @else {
             <p role="status">Loading MLB statistics…</p>
           }
         </div>
-        <div id="playerHistory" [hidden]="!historyOpen()">
+        <div id="playerHistory" class="stats-dialog-body" role="tabpanel" tabindex="0"
+          aria-labelledby="playerHistoryTab" [hidden]="!historyOpen()">
           @if (historyOpen()) {
-            <h4>Season history</h4>
             @if (history(); as comparison) {
+              @if (!comparison.showBatting && !comparison.showPitching) {
+                <p role="status">No MLB statistics for these seasons.</p>
+              }
               <div class="selected-player-stat-groups">
-                <table class="player-history-table">
-                  <caption>Batting</caption>
-                  <thead><tr><th scope="col">Year</th><th scope="col">HR</th><th scope="col">RBI</th><th scope="col">AVG</th><th scope="col">SLG</th></tr></thead>
-                  <tbody>
-                    @for (row of comparison.rows; track row.season) {
-                      <tr>
-                        <th scope="row">{{ row.season }}</th>
-                        @if (row.batting.status === 'ready') {
-                          @let batting = row.batting.totals;
-                          @let rates = battingRates(batting);
-                          <td><ng-container *ngTemplateOutlet="comparisonBar; context: { text: batting.homeRuns, value: batting.homeRuns, max: comparison.maxima.homeRuns }" /></td>
-                          <td>{{ batting.rbi ?? '—' }}</td><td>{{ rates.average ?? '—' }}</td><td>{{ rates.slugging ?? '—' }}</td>
-                        } @else {
-                          <td colspan="4"><ng-container *ngTemplateOutlet="statStatus; context: { $implicit: row.batting.status }" /></td>
-                        }
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-                <table class="player-history-table">
-                  <caption>Pitching</caption>
-                  <thead><tr><th scope="col">Year</th><th scope="col">Innings</th><th scope="col">K</th><th scope="col">ERA</th><th scope="col">WHIP</th></tr></thead>
-                  <tbody>
-                    @for (row of comparison.rows; track row.season) {
-                      <tr>
-                        <th scope="row">{{ row.season }}</th>
-                        @if (row.pitching.status === 'ready') {
-                          @let pitching = row.pitching.totals;
-                          @let rates = pitchingRates(pitching);
-                          <td><ng-container *ngTemplateOutlet="comparisonBar; context: { text: pitchingInnings(pitching.outs), value: pitching.outs, max: comparison.maxima.outs }" /></td>
-                          <td>{{ pitching.strikeOuts ?? '—' }}</td><td>{{ rates.era ?? '—' }}</td><td>{{ rates.whip ?? '—' }}</td>
-                        } @else {
-                          <td colspan="4"><ng-container *ngTemplateOutlet="statStatus; context: { $implicit: row.pitching.status }" /></td>
-                        }
-                      </tr>
-                    }
-                  </tbody>
-                </table>
+                @if (comparison.showBatting) {
+                  <table class="player-history-table">
+                    <caption>Batting</caption>
+                    <thead><tr><th scope="col">Year</th><th scope="col">HR</th><th scope="col">RBI</th><th scope="col">AVG</th><th scope="col">SLG</th></tr></thead>
+                    <tbody>
+                      @for (row of comparison.rows; track row.season) {
+                        <tr>
+                          <th scope="row">{{ row.season }}</th>
+                          @if (row.batting.status === 'ready') {
+                            @let batting = row.batting.totals;
+                            @let rates = battingRates(batting);
+                            <td><ng-container *ngTemplateOutlet="comparisonBar; context: { text: batting.homeRuns, value: batting.homeRuns, max: comparison.maxima.homeRuns }" /></td>
+                            <td>{{ batting.rbi ?? '—' }}</td><td>{{ rates.average ?? '—' }}</td><td>{{ rates.slugging ?? '—' }}</td>
+                          } @else {
+                            <td colspan="4"><ng-container *ngTemplateOutlet="statStatus; context: { $implicit: row.batting.status }" /></td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+                @if (comparison.showPitching) {
+                  <table class="player-history-table">
+                    <caption>Pitching</caption>
+                    <thead><tr><th scope="col">Year</th><th scope="col">Innings</th><th scope="col">K</th><th scope="col">ERA</th><th scope="col">WHIP</th></tr></thead>
+                    <tbody>
+                      @for (row of comparison.rows; track row.season) {
+                        <tr>
+                          <th scope="row">{{ row.season }}</th>
+                          @if (row.pitching.status === 'ready') {
+                            @let pitching = row.pitching.totals;
+                            @let rates = pitchingRates(pitching);
+                            <td><ng-container *ngTemplateOutlet="comparisonBar; context: { text: pitchingInnings(pitching.outs), value: pitching.outs, max: comparison.maxima.outs }" /></td>
+                            <td>{{ pitching.strikeOuts ?? '—' }}</td><td>{{ rates.era ?? '—' }}</td><td>{{ rates.whip ?? '—' }}</td>
+                          } @else {
+                            <td colspan="4"><ng-container *ngTemplateOutlet="statStatus; context: { $implicit: row.pitching.status }" /></td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </div>
+              <div class="stats-history-sources">
+                @for (row of comparison.rows; track row.season) {
+                  <ng-container *ngTemplateOutlet="statsSource; context: { $implicit: statsObservations(row), year: row.season }" />
+                }
               </div>
             } @else {
               <p role="status">Loading season history…</p>
             }
           }
         </div>
-        <footer class="selected-player-tools stats-dialog-actions">
-          @if (!historyOpen()) {
-            <button type="button" (click)="allTotals.set(!allTotals())" aria-controls="playerSeasonTotals"
-              [attr.aria-expanded]="allTotals()">{{ allTotals() ? 'Fewer stats' : 'All stats' }}</button>
-          }
-          <button type="button" (click)="historyOpen.set(!historyOpen())"
-            [attr.aria-expanded]="historyOpen()" aria-controls="playerHistory">
-            {{ historyOpen() ? 'Back to stats' : 'Season history' }}
-          </button>
-        </footer>
       }
     </dialog>
   }
@@ -194,11 +235,31 @@
 </div>
 
 <ng-template #metrics let-metrics let-expanded="expanded">
-  <dl class="player-metrics" [class.is-expanded]="expanded">
-    @for (metric of (expanded ? metrics : metrics.slice(0, 3)); track metric.label) {
+  <dl class="player-primary-metrics">
+    @for (metric of metrics.slice(0, 4); track metric.label) {
       <div><dt>{{ metric.label }}</dt><dd>{{ metric.value ?? '—' }}</dd></div>
     }
   </dl>
+  <dl class="player-secondary-metrics">
+    @for (metric of metrics.slice(4, expanded ? metrics.length : 7); track metric.label) {
+      <div><dt>{{ metric.label }}</dt><dd>{{ metric.value ?? '—' }}</dd></div>
+    }
+  </dl>
+</ng-template>
+
+<ng-template #statsSource let-sources let-year="year">
+  @if (sources.length) {
+    <footer class="stats-source">
+      @for (source of sources; track source.group) {
+        <span>
+          @if (year) { {{ year }} · }
+          @if (source.group) { {{ source.group }} · }
+          {{ source.observation.source === 'MLB_STATS_API' ? 'MLB Stats API' : source.observation.source }}
+          · Observed <time [attr.datetime]="source.observation.observedAt">{{ source.observation.observedAt | date:'MMM d, y':'UTC' }}</time>
+        </span>
+      }
+    </footer>
+  }
 </ng-template>
 
 <ng-template #comparisonBar let-text="text" let-value="value" let-max="max">

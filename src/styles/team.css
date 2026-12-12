@@ -964,7 +964,7 @@
   box-shadow: 0 0 0 2px rgb(var(--rgb-teal) / .15);
 }
 
-.team-page :is(.spot, .side-box button, .roster-list button, .player-card, .selected-player-stats-toggle, .selected-player-tools button, .selected-player-tools select):focus-visible {
+.team-page :is(.spot, .side-box button, .roster-list button, .player-card, .selected-player-stats-toggle, .stats-dialog-close, .stats-dialog-tabs button, .stats-season-picker select, .stats-advanced-toggle, .stats-dialog-body):focus-visible {
   outline: 2px solid var(--color-teal);
   outline-offset: 3px;
 }
@@ -1077,64 +1077,71 @@
 
 .selected-player-stats {
   box-sizing: border-box;
-  width: min(calc(100% - 24px), 400px);
-  max-height: calc(100dvh - 24px);
+  width: min(calc(100% - 32px), 760px);
+  max-width: 100%;
+  max-height: calc(100dvh - 32px);
   margin: auto;
-  padding: 16px;
+  padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--color-border);
   border-radius: 12px;
   background: var(--color-surface-solid, #15212e);
   color: var(--color-text, #edf3fc);
-  font-size: .8rem;
+  font-size: .85rem;
 }
 
 .selected-player-stats::backdrop {
   background: rgb(7 13 24 / .64);
 }
 
-.selected-player-stats .selected-player-header {
-  padding-bottom: 12px;
+.stats-dialog-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 15px 20px 0;
   border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-solid, #15212e);
 }
 
-.selected-player-tools[hidden] {
-  display: none;
+.stats-dialog-top .selected-player-header {
+  gap: 12px;
+  padding-bottom: 12px;
 }
 
-.selected-player-stats .selected-player-tools {
-  margin-top: 10px;
+.stats-dialog-top .player-photo.is-large {
+  width: 44px;
+  height: 44px;
 }
 
-.selected-player-stats .stats-dialog-actions {
-  padding-top: 10px;
-  border-top: 1px solid var(--color-border);
+.stats-dialog-top .selected-player-copy h3 {
+  font-size: clamp(1rem, 2.6vw, 1.3rem);
 }
 
-.stats-dialog-actions button:last-child {
-  margin-inline-start: auto;
-}
-
-.selected-player-tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+.stats-dialog-top .selected-player-copy > span:last-child {
+  color: var(--color-text-muted);
+  font-size: .78rem;
 }
 
 .selected-player-stats-toggle,
-.selected-player-tools :is(button, select) {
+.stats-dialog-close,
+.stats-dialog-tabs button,
+.stats-season-picker select,
+.stats-advanced-toggle {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.selected-player-stats-toggle,
+.stats-season-picker select,
+.stats-advanced-toggle {
   min-height: 36px;
   padding: 4px 8px;
   border: 1px solid var(--color-border);
   border-radius: 6px;
   background: var(--color-surface-solid, #15212e);
-  color: inherit;
-  font: inherit;
   color-scheme: dark;
-  cursor: pointer;
 }
 
 .selected-player-stats-toggle {
@@ -1143,38 +1150,110 @@
   font-size: .72rem;
 }
 
-.selected-player-tools label {
-  margin-inline-end: auto;
+.stats-dialog-close {
+  flex: none;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1;
 }
 
-.selected-player-tools select {
-  margin-inline-start: 6px;
+.stats-dialog-close:hover,
+.stats-dialog-tabs button:hover {
+  color: var(--color-teal);
 }
 
 .selected-player-stats-toggle:hover,
-.selected-player-tools button:hover,
-.selected-player-tools button[aria-expanded="true"] {
+.stats-advanced-toggle:hover {
   border-color: var(--color-teal);
+}
+
+.stats-dialog-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.stats-dialog-tabs {
+  display: flex;
+  gap: 14px;
+}
+
+.stats-dialog-tabs button {
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: 650;
+}
+
+.stats-dialog-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--color-teal);
+  color: var(--color-text);
+}
+
+.stats-season-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 4px;
+  color: var(--color-text-muted);
+  font-size: .78rem;
+}
+
+.stats-season-picker[hidden] {
+  display: none;
+}
+
+.stats-season-picker select {
+  min-height: 32px;
+  color: var(--color-text);
+}
+
+.stats-dialog-body {
+  padding: 14px 20px 18px;
+}
+
+.stats-overview-controls {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
+.stats-advanced-toggle {
+  min-height: 32px;
+  color: var(--color-text-muted);
+  font-size: .76rem;
 }
 
 .selected-player-stat-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   gap: 12px;
-  margin-top: 10px;
 }
 
 .selected-player-stat-groups > section {
   min-width: 0;
-  padding-block: 8px;
-  border-top: 1px solid var(--color-border);
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: rgb(var(--rgb-white) / .02);
 }
 
 .selected-player-stats h4,
 .player-history-table caption {
-  margin: 0 0 6px;
-  font-size: .85rem;
+  margin: 0 0 8px;
   color: var(--color-teal);
+  font-size: .88rem;
   font-weight: 700;
   text-align: left;
 }
@@ -1184,57 +1263,99 @@
   color: var(--color-text-muted);
 }
 
-.player-metrics {
+.player-primary-metrics,
+.player-secondary-metrics {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-primary-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px 12px;
-  margin: 0;
+  gap: 6px;
+  padding-block: 6px 12px;
 }
 
-.selected-player-stats #playerSeasonTotals .selected-player-stat-groups {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.player-primary-metrics dt,
+.player-secondary-metrics dt {
+  color: var(--color-text-muted);
 }
 
-.selected-player-stats .player-metrics:not(.is-expanded) {
-  display: block;
+.player-primary-metrics dt {
+  font-size: .68rem;
+  line-height: 1.2;
 }
 
-.selected-player-stats .player-metrics:not(.is-expanded) > div {
+.player-primary-metrics dd {
+  margin: 3px 0 0;
+  font-size: clamp(1.1rem, 3vw, 1.5rem);
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.player-secondary-metrics > div {
   display: flex;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   padding-block: 4px;
-  border-bottom: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border);
+  font-size: .76rem;
 }
 
-.selected-player-stats .player-metrics:not(.is-expanded) dd {
+.player-secondary-metrics dd {
   margin: 0;
+  font-weight: 650;
 }
 
-.player-metrics.is-expanded {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 78px), 1fr));
-}
-
-.player-metrics > div {
-  min-width: 0;
-}
-
-.player-metrics dt {
+.stats-coverage,
+.stats-source {
   color: var(--color-text-muted);
   font-size: .72rem;
 }
 
-.player-metrics dd {
-  margin: 2px 0 0;
-  font-size: .95rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.stats-coverage {
+  margin: 8px 0 0;
 }
 
-#playerHistory {
-  margin-top: 14px;
-  padding-top: 12px;
+.stats-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.stats-dialog-body > .stats-source,
+.stats-history-sources {
+  margin-top: 12px;
+  padding-top: 8px;
   border-top: 1px solid var(--color-border);
+}
+
+.stats-history-sources:empty {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .selected-player-stats {
+    width: calc(100% - 16px);
+    height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  .stats-dialog-top {
+    padding-inline: 12px;
+  }
+
+  .stats-dialog-top .selected-player-header {
+    gap: 8px;
+  }
+
+  .stats-dialog-body {
+    padding-inline: 12px;
+  }
+
+  .selected-player-stat-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .player-history-table {

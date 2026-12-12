@@ -166,9 +166,10 @@ test('MLB statistics retain independent loading, empty and error states and canc
   requests.next({ mlbId: 660271, season: 2024 });
   assert.equal(oldBatting.cancelled, true);
   assert.equal(oldPitching.cancelled, true);
+  const observation = { id: 'obs-2024', source: 'MLB_STATS_API', observedAt: '2024-12-01T00:00:00Z' };
   respond(http, '/player-stats/batting?season=2024&mlbId=660271&size=1',
-    { players: [{ homeRuns: 54, rbi: null, hits: 0 }] });
-  assert.deepEqual(states.at(-1).batting, { status: 'ready', totals: { homeRuns: 54, rbi: null, hits: 0 } });
+    { observation, players: [{ homeRuns: 54, rbi: null, hits: 0 }] });
+  assert.deepEqual(states.at(-1).batting, { status: 'ready', observation, totals: { homeRuns: 54, rbi: null, hits: 0 } });
   assert.equal(states.at(-1).pitching.status, 'loading');
   respond(http, '/player-stats/pitching?season=2024&mlbId=660271&size=1', { players: [] });
   assert.equal(states.at(-1).pitching.status, 'empty');
@@ -184,7 +185,7 @@ test('MLB statistics retain independent loading, empty and error states and canc
     { players: [{ outs: 257, strikeOuts: null, earnedRuns: 0 }] });
   assert.equal(states.at(-1).batting.status, 'error');
   assert.deepEqual(states.at(-1).pitching, {
-    status: 'ready', totals: { outs: 257, strikeOuts: null, earnedRuns: 0 },
+    status: 'ready', observation: null, totals: { outs: 257, strikeOuts: null, earnedRuns: 0 },
   });
   assert.equal(states.at(-1).request.mlbId, 123456);
 });

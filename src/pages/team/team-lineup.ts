@@ -1,17 +1,17 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { afterEveryRender, afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { LeagueApi } from '../../shared/league-api/league-api';
 import {
   battingMetrics, battingRates, historyMaxima, MLB_SEASONS, pitchingInnings, pitchingMetrics, pitchingRates,
-  playerHistory, playerStats, sharePlayerStats,
+  playerHistory, playerStats, sharePlayerStats, statsObservations,
 } from './team-player-stats';
 import { buildLineup, type LineupPlayer, type LineupSnapshots, TIERS } from './team-lineup-data';
 
 @Component({
   selector: 'section[utiTeamLineup]',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [DatePipe, NgTemplateOutlet],
   templateUrl: './team-lineup.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'keepChipsInField()' },
@@ -45,6 +45,7 @@ export class TeamLineup {
   protected readonly statsOpen = signal(false);
   protected readonly allTotals = signal(false);
   protected readonly historyOpen = signal(false);
+  protected readonly statsObservations = statsObservations;
   private readonly statsRequest = computed(() => {
     const player = this.selected();
     return this.statsOpen() && player?.mlbId ? { mlbId: player.mlbId, season: this.mlbSeason() } : null;
@@ -62,7 +63,12 @@ export class TeamLineup {
   protected readonly history = computed(() => {
     const result = this.historyResult();
     return result && result.request === this.historyRequest()
-      ? { rows: result.rows, maxima: historyMaxima(result.rows) }
+      ? {
+          rows: result.rows,
+          maxima: historyMaxima(result.rows),
+          showBatting: result.rows.some(row => row.batting.status !== 'empty'),
+          showPitching: result.rows.some(row => row.pitching.status !== 'empty'),
+        }
       : null;
   });
   private renderedLineup?: ReturnType<typeof buildLineup>;
@@ -82,6 +88,16 @@ export class TeamLineup {
     trigger.focus({ preventScroll: true });
     dialog.showModal();
     this.statsOpen.set(true);
+  }
+
+  protected navigateStatsTabs(event: KeyboardEvent) {
+    const key = event.key;
+    if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
+    event.preventDefault();
+    const showHistory = key === 'End' || (key !== 'Home' && !this.historyOpen());
+    this.historyOpen.set(showHistory);
+    const buttons = (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    buttons[showHistory ? 1 : 0].focus();
   }
 
   protected resetStats() {
