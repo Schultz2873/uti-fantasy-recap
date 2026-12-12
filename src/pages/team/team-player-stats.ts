@@ -98,8 +98,8 @@ export function pitchingRates(stats: MlbPitchingTotals) {
 export function battingMetrics(stats: MlbBattingTotals) {
   const { average, slugging, netStolenBases } = battingRates(stats);
   return [
-    { label: 'AVG', value: average }, { label: 'SLG', value: slugging },
-    { label: 'Home runs', value: stats.homeRuns }, { label: 'RBI', value: stats.rbi },
+    { label: 'AVG', value: average }, { label: 'Home runs', value: stats.homeRuns },
+    { label: 'RBI', value: stats.rbi }, { label: 'SLG', value: slugging },
     { label: 'Hits', value: stats.hits }, { label: 'Runs', value: stats.runs },
     { label: 'Net stolen bases', value: netStolenBases }, { label: 'Stolen bases', value: stats.stolenBases },
     { label: 'Caught stealing', value: stats.caughtStealing }, { label: 'Games', value: stats.gamesPlayed },

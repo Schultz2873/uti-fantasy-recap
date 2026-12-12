@@ -22,6 +22,7 @@ export class TeamLineup {
   readonly sourceNotice = input.required<string>();
   private readonly field = viewChild.required<ElementRef<HTMLElement>>('field');
   private readonly card = viewChild.required<ElementRef<HTMLElement>>('playerCard');
+  private readonly statsDialog = viewChild<ElementRef<HTMLDialogElement>>('statsDialog');
   private readonly injector = inject(Injector);
   private readonly api = sharePlayerStats(inject(LeagueApi));
   private readonly selection = signal<LineupPlayer | null>(null);
@@ -41,10 +42,12 @@ export class TeamLineup {
   protected readonly battingRates = battingRates;
   protected readonly pitchingRates = pitchingRates;
   protected readonly pitchingInnings = pitchingInnings;
+  protected readonly statsOpen = signal(false);
+  protected readonly allTotals = signal(false);
   protected readonly historyOpen = signal(false);
   private readonly statsRequest = computed(() => {
     const player = this.selected();
-    return player ? { mlbId: player.mlbId, season: this.mlbSeason() } : null;
+    return this.statsOpen() && player?.mlbId ? { mlbId: player.mlbId, season: this.mlbSeason() } : null;
   });
   private readonly statsResult = toSignal(playerStats(toObservable(this.statsRequest), this.api));
   protected readonly stats = computed(() => {
@@ -53,7 +56,7 @@ export class TeamLineup {
   });
   private readonly historyRequest = computed(() => {
     const player = this.selected();
-    return this.historyOpen() && player?.mlbId ? { mlbId: player.mlbId } : null;
+    return this.statsOpen() && this.historyOpen() && player?.mlbId ? { mlbId: player.mlbId } : null;
   });
   private readonly historyResult = toSignal(playerHistory(toObservable(this.historyRequest), this.api));
   protected readonly history = computed(() => {
@@ -73,8 +76,25 @@ export class TeamLineup {
     });
   }
 
+  protected openStats(trigger: HTMLButtonElement) {
+    const dialog = this.statsDialog()?.nativeElement;
+    if (!dialog || dialog.open) return;
+    trigger.focus({ preventScroll: true });
+    dialog.showModal();
+    this.statsOpen.set(true);
+  }
+
+  protected resetStats() {
+    this.statsOpen.set(false);
+    this.allTotals.set(false);
+    this.historyOpen.set(false);
+  }
+
   protected select(player: LineupPlayer, event: MouseEvent) {
-    if (this.selection() !== player && this.selection()?.mlbId !== player.mlbId) this.historyOpen.set(false);
+    if (this.selected() !== player) {
+      this.statsDialog()?.nativeElement.close();
+      this.resetStats();
+    }
     this.selection.set(player);
     afterNextRender({
       write: () => {
