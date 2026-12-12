@@ -1000,7 +1000,6 @@
 
 .team-page .player-card {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   min-height: 86px;
@@ -1055,58 +1054,6 @@
 .selected-player-rating>span {
   font-size: .6rem;
   color: var(--color-text-muted);
-}
-
-.selected-player-stats {
-  flex: 0 0 100%;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-border);
-  font-size: .8rem;
-}
-
-.selected-player-stats select {
-  margin-inline-start: 6px;
-  padding: 4px 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  background: var(--color-surface-solid, #15212e);
-  color: inherit;
-  color-scheme: dark;
-}
-
-.selected-player-stat-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: 10px 20px;
-  margin-top: 10px;
-}
-
-.selected-player-stats h3,
-.selected-player-stats p,
-.selected-player-stats dl {
-  margin: 0;
-}
-
-.selected-player-stats h3 {
-  font-size: .85rem;
-  color: var(--color-teal);
-}
-
-.selected-player-stats p {
-  padding-top: 4px;
-  color: var(--color-text-muted);
-}
-
-.selected-player-stats dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-
-.selected-player-stats dd {
-  margin: 0;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .team-page .bench {

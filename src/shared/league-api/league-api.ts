@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { leagueApiConfig } from './league-api-config';
-import type { LeagueDto, MlbBattingTotals, MlbPitchingTotals, MlbStatsPage, SeasonDto, SeasonTeamDto, TeamRosterDto } from './league-api-dtos';
+import type { LeagueDto, SeasonDto, SeasonTeamDto, TeamRosterDto } from './league-api-dtos';
 
 export interface LeagueApiConfig {
   source: 'static' | 'api';
@@ -38,14 +38,6 @@ export class LeagueApi {
     });
     this.requests.set(year, request);
     return request;
-  }
-
-  batting(season: number, mlbId: number) {
-    return this.get<MlbStatsPage<MlbBattingTotals>>('/player-stats/batting', { season, mlbId, size: 1 });
-  }
-
-  pitching(season: number, mlbId: number) {
-    return this.get<MlbStatsPage<MlbPitchingTotals>>('/player-stats/pitching', { season, mlbId, size: 1 });
   }
 
   private async fetchSeasonRosters(year: number): Promise<SeasonRosters> {

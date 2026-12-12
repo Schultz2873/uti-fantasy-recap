@@ -99,15 +99,13 @@ function teamRating(players: RosterPlayer[], show?: ShowRatings) {
 
 function describePlayer(player: RosterPlayer, show?: ShowRatings) {
   const [slot, status, name, mlbTeam, position, id, asset] = player;
-  const numericId = Number(id);
-  const mlbId = Number.isSafeInteger(numericId) && numericId > 0 ? numericId : null;
   const rating = ratingFor(player, show);
   const game = show?.game ?? 'MLB The Show';
   const photo = id ? `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_96,q_auto:best/v1/people/${id}/headshot/67/current` : '';
   const initials = name.split(' ').slice(0, 2).map(word => word[0]).join('');
   const where = status === 'ACTIVE' ? `starting at ${slot}` : `${(STATUS[status]?.[1] ?? 'Bench').toLowerCase()} (${slot} slot)`;
   return {
-    slot, name, mlbTeam, position, initials, photo, where, mlbId, assetId: asset?.assetId, shortName: shortName(name),
+    slot, name, mlbTeam, position, initials, photo, where, assetId: asset?.assetId, shortName: shortName(name),
     aria: `${slot}: ${name}, ${mlbTeam}`,
     rating, tier: rating === null ? 'none' : tierFor(rating),
     ratingTitle: rating === null ? 'Not in ' + game : game + ' rating',

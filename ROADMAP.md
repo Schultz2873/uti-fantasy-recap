@@ -36,10 +36,3 @@ The shared MLB collector can export raw regular-season totals for a bounded loca
 ## Phase 5B · First statistics consumer
 
 The proposed first consumer is a read-only MLB season totals panel in the Team lineup's existing Player details card. The Home category leaders retain the MLB feed because the first database schema lacks holds and MLB club metadata. Keep the weighted trade inputs in place. See `PHASE-5-DEPLOYMENT.md` in the backend checkout for the parity results and the production rollout checklist.
-
-
-## Phase 6A · Player Details MLB totals
-
-Team Player Details loads batting and pitching on selection for MLB seasons 2023–2026. The default is 2026, independent of the 2027 roster season. The production build uses `https://api.utifantasybaseball.com/api/v1`. A failed statistics request leaves the selected player's roster information and The Show rating available. The 2022 fantasy season remains standings-only. Home, Trade Analyzer, MLB Top 100 and historical standings retain their existing data sources.
-
-Keep the Phase 6A frontend change off `main` until the Railway API flag is enabled and release checks pass. GitHub Pages builds current `main` after pushes and successful configured scheduled refreshes. For a frontend rollback, revert the Phase 6A frontend change on current `main` and verify the new Pages deployment. See `PHASE-6-PLAN.md` in the backend checkout for the backend-first release and rollback sequence.
