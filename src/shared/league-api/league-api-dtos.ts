@@ -23,6 +23,22 @@ export interface SeasonTeamDto {
   fantraxTeamId: string | null;
 }
 
+export interface MlbStatsPage<T> {
+  players: T[];
+}
+
+export interface MlbBattingTotals {
+  homeRuns: number | null;
+  rbi: number | null;
+  hits: number | null;
+}
+
+export interface MlbPitchingTotals {
+  outs: number | null;
+  strikeOuts: number | null;
+  earnedRuns: number | null;
+}
+
 export interface RosterEntryDto {
   playerId: string;
   assetId: string;

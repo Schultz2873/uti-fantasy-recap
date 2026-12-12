@@ -8,6 +8,8 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import ts from 'typescript';
+import { Subject } from 'rxjs';
+import { MLB_SEASONS, pitchingInnings, playerStats } from './team-player-stats.ts';
 import { buildLineup } from './team-lineup-data.ts';
 
 const serviceFiles = [
@@ -93,6 +95,9 @@ test('loads one league snapshot, deduplicates requests and maps two-way assets i
   const display = buildLineup(team.displayName, result.snapshots);
   assert.equal(display.playerCount, 2);
   assert.equal(display.sides[0].players[0].assetId, 'hitter');
+  assert.equal(display.sides[0].players[0].mlbId, 660271);
+  assert.equal(display.bench[0].players[0].assetId, 'pitcher');
+  assert.equal(display.bench[0].players[0].mlbId, 660271);
   assert.equal(display.bench[0].label, 'Pitchers');
   assert.match(display.bench[0].players[0].photo, /660271/);
 });
@@ -137,4 +142,57 @@ test('static mode serves the roster without an HTTP request', async t => {
   const result = await source.load();
   assert.equal(result.source, 'static');
   assert.equal(result.snapshots.UTI_ROSTERS, staticRosters);
+});
+
+
+test('MLB statistics retain independent loading, empty and error states and cancel outdated requests', t => {
+  const { api, http } = fixture(t);
+  assert.deepEqual(MLB_SEASONS, [2026, 2025, 2024, 2023]);
+  const requests = new Subject();
+  const states = [];
+  const subscription = playerStats(requests, api).subscribe(state => states.push(state));
+  t.after(() => subscription.unsubscribe());
+
+  requests.next({ mlbId: null, season: 2026 });
+  assert.equal(states.at(-1), null);
+  http.expectNone(request => request.url.includes('player-stats'));
+
+  requests.next({ mlbId: 660271, season: 2026 });
+  const oldBatting = http.expectOne('/pilot/v1/player-stats/batting?season=2026&mlbId=660271&size=1');
+  const oldPitching = http.expectOne('/pilot/v1/player-stats/pitching?season=2026&mlbId=660271&size=1');
+  assert.equal(states.at(-1).batting.status, 'loading');
+  assert.equal(states.at(-1).pitching.status, 'loading');
+
+  requests.next({ mlbId: 660271, season: 2024 });
+  assert.equal(oldBatting.cancelled, true);
+  assert.equal(oldPitching.cancelled, true);
+  respond(http, '/player-stats/batting?season=2024&mlbId=660271&size=1',
+    { players: [{ homeRuns: 54, rbi: null, hits: 0 }] });
+  assert.deepEqual(states.at(-1).batting, { status: 'ready', totals: { homeRuns: 54, rbi: null, hits: 0 } });
+  assert.equal(states.at(-1).pitching.status, 'loading');
+  respond(http, '/player-stats/pitching?season=2024&mlbId=660271&size=1', { players: [] });
+  assert.equal(states.at(-1).pitching.status, 'empty');
+
+  requests.next({ mlbId: 660271, season: 2025 });
+  const stale = http.expectOne('/pilot/v1/player-stats/batting?season=2025&mlbId=660271&size=1');
+  const stalePitching = http.expectOne('/pilot/v1/player-stats/pitching?season=2025&mlbId=660271&size=1');
+  requests.next({ mlbId: 123456, season: 2025 });
+  assert.equal(stale.cancelled, true);
+  assert.equal(stalePitching.cancelled, true);
+  respond(http, '/player-stats/batting?season=2025&mlbId=123456&size=1', {}, { status: 503, statusText: 'Unavailable' });
+  respond(http, '/player-stats/pitching?season=2025&mlbId=123456&size=1',
+    { players: [{ outs: 257, strikeOuts: null, earnedRuns: 0 }] });
+  assert.equal(states.at(-1).batting.status, 'error');
+  assert.deepEqual(states.at(-1).pitching, {
+    status: 'ready', totals: { outs: 257, strikeOuts: null, earnedRuns: 0 },
+  });
+  assert.equal(states.at(-1).request.mlbId, 123456);
+});
+
+test('formats pitching outs as baseball innings and preserves null and zero', () => {
+  assert.equal(pitchingInnings(396), '132.0');
+  assert.equal(pitchingInnings(141), '47.0');
+  assert.equal(pitchingInnings(257), '85.2');
+  assert.equal(pitchingInnings(0), '0.0');
+  assert.equal(pitchingInnings(null), null);
 });

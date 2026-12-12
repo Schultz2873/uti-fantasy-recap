@@ -1,5 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterEveryRender, ChangeDetectionStrategy, Component, computed, ElementRef, input, signal, viewChild } from '@angular/core';
+import { afterEveryRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { LeagueApi } from '../../shared/league-api/league-api';
+import { MLB_SEASONS, pitchingInnings, playerStats } from './team-player-stats';
 import { buildLineup, type LineupPlayer, type LineupSnapshots, TIERS } from './team-lineup-data';
 
 @Component({
@@ -24,6 +27,18 @@ export class TeamLineup {
     if (!player) return null;
     return lineup.fieldSlots.some(spot => spot.player === player) ||
       [...lineup.sides, ...lineup.bench].some(group => group.players.includes(player)) ? player : null;
+  });
+  protected readonly mlbSeasons = MLB_SEASONS;
+  protected readonly mlbSeason = signal<number>(MLB_SEASONS[0]);
+  protected readonly pitchingInnings = pitchingInnings;
+  private readonly statsRequest = computed(() => {
+    const player = this.selected();
+    return player ? { mlbId: player.mlbId, season: this.mlbSeason() } : null;
+  });
+  private readonly statsResult = toSignal(playerStats(toObservable(this.statsRequest), inject(LeagueApi)));
+  protected readonly stats = computed(() => {
+    const result = this.statsResult();
+    return result?.request === this.statsRequest() ? result : null;
   });
   private renderedLineup?: ReturnType<typeof buildLineup>;
 
