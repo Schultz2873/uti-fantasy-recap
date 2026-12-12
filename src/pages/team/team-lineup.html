@@ -142,7 +142,7 @@
         @for (spot of current.fieldSlots; track spot.player.assetId ?? spot.player) {
           @let player = spot.player;
           <button class="spot" type="button" [class.is-pen]="spot.bullpen" [style.left.%]="spot.x" [style.top.%]="spot.y"
-            [attr.aria-label]="player.aria" aria-controls="playerCard" [attr.aria-pressed]="selected() === player" (click)="select(player, $event)">
+            [attr.aria-label]="player.aria" aria-controls="playerCard" [attr.aria-haspopup]="player.mlbId ? 'dialog' : null" [attr.aria-pressed]="selected() === player" (click)="select(player, $event)">
             <ng-container *ngTemplateOutlet="photo; context: { $implicit: player }" />
             <span class="spot-text"><i>{{ player.slot }}<span>{{ player.mlbTeam }}</span><ng-container *ngTemplateOutlet="badge; context: { $implicit: player }" /></i><b>{{ player.shortName }}</b></span>
           </button>
@@ -153,7 +153,7 @@
           <div class="side-box" [class.is-left]="group.left" [class.is-right]="!group.left">
             <i>{{ group.label }}</i>
             @for (player of group.players; track player.assetId ?? player) {
-              <button type="button" [attr.aria-label]="player.aria" aria-controls="playerCard" [attr.aria-pressed]="selected() === player" (click)="select(player, $event)">
+              <button type="button" [attr.aria-label]="player.aria" aria-controls="playerCard" [attr.aria-haspopup]="player.mlbId ? 'dialog' : null" [attr.aria-pressed]="selected() === player" (click)="select(player, $event)">
                 @if (group.left) { <small>{{ player.slot }}</small> }
                 <ng-container *ngTemplateOutlet="photo; context: { $implicit: player }" />
                 <b>{{ player.shortName }}</b><span>{{ player.mlbTeam }}</span>
@@ -179,7 +179,7 @@
         <ul class="roster-list">
           @for (player of group.players; track player.assetId ?? player) {
             <li>
-              <button type="button" [attr.aria-label]="player.aria" aria-controls="playerCard"
+              <button type="button" [attr.aria-label]="player.aria" aria-controls="playerCard" [attr.aria-haspopup]="player.mlbId ? 'dialog' : null"
                 [attr.aria-pressed]="selected() === player" (click)="select(player, $event)">
                 <span class="pos">{{ player.slot }}</span>
                 <span class="bench-name"><ng-container *ngTemplateOutlet="photo; context: { $implicit: player }" /><b>{{ player.shortName }}</b></span>

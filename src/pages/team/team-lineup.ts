@@ -96,9 +96,14 @@ export class TeamLineup {
       this.resetStats();
     }
     this.selection.set(player);
+    const trigger = event.currentTarget as HTMLButtonElement;
     afterNextRender({
       write: () => {
         if (this.selected() !== player) return;
+        if (player.mlbId) {
+          this.openStats(trigger);
+          return;
+        }
         const card = this.card().nativeElement;
         if (event.detail === 0) card.focus({ preventScroll: true });
         const reducedMotion = card.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
