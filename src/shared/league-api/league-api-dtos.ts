@@ -28,15 +28,34 @@ export interface MlbStatsPage<T> {
 }
 
 export interface MlbBattingTotals {
+  gamesPlayed: number | null;
+  plateAppearances: number | null;
+  atBats: number | null;
+  hits: number | null;
+  runs: number | null;
   homeRuns: number | null;
   rbi: number | null;
-  hits: number | null;
+  stolenBases: number | null;
+  caughtStealing: number | null;
+  totalBases: number | null;
+  strikeOuts: number | null;
+  baseOnBalls: number | null;
 }
 
 export interface MlbPitchingTotals {
-  outs: number | null;
-  strikeOuts: number | null;
+  gamesPitched: number | null;
+  gamesStarted: number | null;
+  atBats: number | null;
+  hits: number | null;
   earnedRuns: number | null;
+  wins: number | null;
+  losses: number | null;
+  qualityStarts: number | null;
+  saves: number | null;
+  blownSaves: number | null;
+  strikeOuts: number | null;
+  baseOnBalls: number | null;
+  outs: number | null;
 }
 
 export interface RosterEntryDto {

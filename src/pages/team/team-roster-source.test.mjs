@@ -9,7 +9,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import ts from 'typescript';
 import { Subject } from 'rxjs';
-import { MLB_SEASONS, pitchingInnings, playerStats } from './team-player-stats.ts';
+import { battingRates, MLB_SEASONS, pitchingInnings, pitchingRates, playerHistory, playerStats, sharePlayerStats } from './team-player-stats.ts';
 import { buildLineup } from './team-lineup-data.ts';
 
 const serviceFiles = [
@@ -195,4 +195,53 @@ test('formats pitching outs as baseball innings and preserves null and zero', ()
   assert.equal(pitchingInnings(257), '85.2');
   assert.equal(pitchingInnings(0), '0.0');
   assert.equal(pitchingInnings(null), null);
+});
+
+test('derived MLB rates preserve real zeroes and require all inputs and a positive workload', () => {
+  const batting = { hits: 175, atBats: 636, totalBases: 355, stolenBases: 20, caughtStealing: 6 };
+  const pitching = { earnedRuns: 17, outs: 257, baseOnBalls: 26, hits: 55 };
+  assert.deepEqual(battingRates(batting), { average: '.275', slugging: '.558', netStolenBases: 14 });
+  assert.deepEqual(pitchingRates(pitching), { era: '1.79', whip: '0.95' });
+  assert.deepEqual(battingRates({ ...batting, atBats: 0, caughtStealing: null }), {
+    average: null, slugging: null, netStolenBases: null,
+  });
+  assert.deepEqual(battingRates({ hits: 0, atBats: 1, totalBases: null, stolenBases: 0, caughtStealing: 1 }), {
+    average: '.000', slugging: null, netStolenBases: -1,
+  });
+  assert.deepEqual(pitchingRates({ ...pitching, outs: 0 }), { era: null, whip: null });
+  assert.deepEqual(pitchingRates({ ...pitching, earnedRuns: 0, hits: null }), { era: '0.00', whip: null });
+});
+
+test('optional history shares the visible season and cancels unfinished season requests when closed', t => {
+  const { api, http } = fixture(t);
+  const shared = sharePlayerStats(api);
+  const selection = new Subject();
+  const comparison = new Subject();
+  const states = [];
+  const detailSubscription = playerStats(selection, shared).subscribe();
+  const historySubscription = playerHistory(comparison, shared).subscribe(state => states.push(state));
+  t.after(() => { detailSubscription.unsubscribe(); historySubscription.unsubscribe(); });
+
+  selection.next({ mlbId: 660271, season: 2026 });
+  comparison.next(null);
+  assert.equal(states.at(-1), null);
+  const url = (group, season) => `/pilot/v1/player-stats/${group}?season=${season}&mlbId=660271&size=1`;
+  http.expectNone(url('pitching', 2024));
+  respond(http, url('batting', 2026).replace('/pilot/v1', ''), { players: [{ homeRuns: 30 }] });
+
+  comparison.next({ mlbId: 660271 });
+  http.expectNone(url('batting', 2026));
+  const currentPitching = http.expectOne(url('pitching', 2026));
+  const missing = http.expectOne(url('pitching', 2024));
+  missing.flush({ players: [] });
+  assert.deepEqual(states.at(-1).rows.map(row => row.season), MLB_SEASONS);
+  assert.equal(states.at(-1).rows[0].batting.totals.homeRuns, 30);
+  assert.equal(states.at(-1).rows.find(row => row.season === 2024).pitching.status, 'empty');
+  const pending = http.match(request => request.url.includes('player-stats'));
+  assert.equal(pending.length, 5);
+  comparison.next(null);
+  assert.equal(states.at(-1), null);
+  assert.equal(currentPitching.cancelled, false);
+  assert.ok(pending.every(request => request.cancelled));
+  currentPitching.flush({ players: [{ outs: 257 }] });
 });

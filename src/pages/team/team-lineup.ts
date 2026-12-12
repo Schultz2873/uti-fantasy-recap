@@ -1,8 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterEveryRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { afterEveryRender, afterNextRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, Injector, input, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { LeagueApi } from '../../shared/league-api/league-api';
-import { MLB_SEASONS, pitchingInnings, playerStats } from './team-player-stats';
+import {
+  battingMetrics, battingRates, historyMaxima, MLB_SEASONS, pitchingInnings, pitchingMetrics, pitchingRates,
+  playerHistory, playerStats, sharePlayerStats,
+} from './team-player-stats';
 import { buildLineup, type LineupPlayer, type LineupSnapshots, TIERS } from './team-lineup-data';
 
 @Component({
@@ -18,6 +21,9 @@ export class TeamLineup {
   readonly snapshots = input.required<LineupSnapshots>();
   readonly sourceNotice = input.required<string>();
   private readonly field = viewChild.required<ElementRef<HTMLElement>>('field');
+  private readonly card = viewChild.required<ElementRef<HTMLElement>>('playerCard');
+  private readonly injector = inject(Injector);
+  private readonly api = sharePlayerStats(inject(LeagueApi));
   private readonly selection = signal<LineupPlayer | null>(null);
   protected readonly tiers = TIERS;
   protected readonly lineup = computed(() => buildLineup(this.team(), this.snapshots()));
@@ -30,15 +36,31 @@ export class TeamLineup {
   });
   protected readonly mlbSeasons = MLB_SEASONS;
   protected readonly mlbSeason = signal<number>(MLB_SEASONS[0]);
+  protected readonly battingMetrics = battingMetrics;
+  protected readonly pitchingMetrics = pitchingMetrics;
+  protected readonly battingRates = battingRates;
+  protected readonly pitchingRates = pitchingRates;
   protected readonly pitchingInnings = pitchingInnings;
+  protected readonly historyOpen = signal(false);
   private readonly statsRequest = computed(() => {
     const player = this.selected();
     return player ? { mlbId: player.mlbId, season: this.mlbSeason() } : null;
   });
-  private readonly statsResult = toSignal(playerStats(toObservable(this.statsRequest), inject(LeagueApi)));
+  private readonly statsResult = toSignal(playerStats(toObservable(this.statsRequest), this.api));
   protected readonly stats = computed(() => {
     const result = this.statsResult();
     return result?.request === this.statsRequest() ? result : null;
+  });
+  private readonly historyRequest = computed(() => {
+    const player = this.selected();
+    return this.historyOpen() && player?.mlbId ? { mlbId: player.mlbId } : null;
+  });
+  private readonly historyResult = toSignal(playerHistory(toObservable(this.historyRequest), this.api));
+  protected readonly history = computed(() => {
+    const result = this.historyResult();
+    return result && result.request === this.historyRequest()
+      ? { rows: result.rows, maxima: historyMaxima(result.rows) }
+      : null;
   });
   private renderedLineup?: ReturnType<typeof buildLineup>;
 
@@ -51,8 +73,18 @@ export class TeamLineup {
     });
   }
 
-  protected select(player: LineupPlayer) {
+  protected select(player: LineupPlayer, event: MouseEvent) {
+    if (this.selection() !== player && this.selection()?.mlbId !== player.mlbId) this.historyOpen.set(false);
     this.selection.set(player);
+    afterNextRender({
+      write: () => {
+        if (this.selected() !== player) return;
+        const card = this.card().nativeElement;
+        if (event.detail === 0) card.focus({ preventScroll: true });
+        const reducedMotion = card.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        card.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'instant' : 'smooth' });
+      },
+    }, { injector: this.injector });
   }
 
   protected keepChipsInField() {
