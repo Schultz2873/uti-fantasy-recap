@@ -24,3 +24,22 @@ For a temporary outage, the production lineup automatically shows the dated stat
 - The API currently exposes a per-team roster endpoint. The lineup makes one request per season team to preserve league-wide rating ranks, caches successful reads for the page session, and checks that every roster came from the same observation. A season-wide roster endpoint could reduce that request count.
 - Move other consumers one at a time after checking snapshot parity.
 - Keep Spring AI on the long-term backend roadmap. Give future AI tools access to the shared league, roster, player and statistics read services so they can reuse the same data and rules.
+
+## Phase 4 · Fantrax roster synchronization
+
+The versioned roster export powers the private Railway cron worker. The existing frontend roster and standings jobs keep publishing their static data. Team lineups continue to show the API observation date or the dated static fallback. See `FANTRAX-SYNC.md` in the standalone backend checkout for the monitoring and recovery procedures.
+
+## Phase 5A · MLB data foundation
+
+The shared MLB collector can export raw regular-season totals for a bounded local database import. The frontend continues to consume its existing lineup, fallback, standings and trade datasets. See `PHASE-5-DATA-ARCHITECTURE.md` in the standalone backend checkout for the dataset inventory and future consumer migration order.
+
+## Phase 5B · First statistics consumer
+
+The proposed first consumer is a read-only MLB season totals panel in the Team lineup's existing Player details card. The Home category leaders retain the MLB feed because the first database schema lacks holds and MLB club metadata. Keep the weighted trade inputs in place. See `PHASE-5-DEPLOYMENT.md` in the backend checkout for the parity results and the production rollout checklist.
+
+
+## Phase 6A · Player Details MLB totals
+
+Team Player Details loads batting and pitching on selection for MLB seasons 2023–2026. The default is 2026, independent of the 2027 roster season. The production build uses `https://api.utifantasybaseball.com/api/v1`. A failed statistics request leaves the selected player's roster information and The Show rating available. The 2022 fantasy season remains standings-only. Home, Trade Analyzer, MLB Top 100 and historical standings retain their existing data sources.
+
+Keep the Phase 6A frontend change off `main` until the Railway API flag is enabled and release checks pass. GitHub Pages builds current `main` after pushes and successful configured scheduled refreshes. For a frontend rollback, revert the Phase 6A frontend change on current `main` and verify the new Pages deployment. See `PHASE-6-PLAN.md` in the backend checkout for the backend-first release and rollback sequence.
