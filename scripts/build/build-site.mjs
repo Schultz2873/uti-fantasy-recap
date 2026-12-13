@@ -128,8 +128,11 @@ async function preparePages() {
       .filter(script => !beforeRender.includes(script))
       .sort((a, b) => Number(a.deferred) - Number(b.deferred));
     const serializeScripts = entries => JSON.stringify(entries.map(({ deferred, ...script }) => script));
+    const pageStyles = head.childNodes.filter(node => node.tagName === 'link' && attribute(node, 'rel') === 'stylesheet')
+      .map(node => attribute(node, 'href')).filter(href => /(?:^|\/)(?:team|home)\.css(?:\?|$)/.test(href ?? ''));
     definitions.push(`  ${JSON.stringify(id)}: {
     component: () => ${page.component},
+    pageStyles: ${JSON.stringify(pageStyles)},
     beforeRender: ${serializeScripts(beforeRender)},
     scripts: ${serializeScripts(afterRender)},
   }`);

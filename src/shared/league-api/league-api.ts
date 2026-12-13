@@ -31,6 +31,17 @@ export class LeagueApi {
   private readonly config = inject(LEAGUE_API_CONFIG);
   private readonly requests = new Map<number, Promise<SeasonRosters>>();
 
+  private readonly teamRequests = new Map<number, Promise<SeasonTeamDto[]>>();
+
+  seasonTeams(year = this.config.rosterSeason): Promise<SeasonTeamDto[]> {
+    const existing = this.teamRequests.get(year);
+    if (existing) return existing;
+    const request = firstValueFrom(this.get<SeasonTeamDto[]>('/teams', { league: this.config.league, season: year }));
+    this.teamRequests.set(year, request);
+    void request.catch(() => this.teamRequests.delete(year));
+    return request;
+  }
+
   seasonRosters(year = this.config.rosterSeason): Promise<SeasonRosters> {
     const existing = this.requests.get(year);
     if (existing) return existing;
@@ -73,7 +84,7 @@ export class LeagueApi {
     const season = seasons.find(item => item.year === year && item.leagueId === league.id) ?? null;
     if (!season) return { league, season, teams: [], rosters: [] };
 
-    const listedTeams = await firstValueFrom(this.get<SeasonTeamDto[]>('/teams', { league: slug, season: year }));
+    const listedTeams = await this.seasonTeams(year);
     const teams = listedTeams.filter(team => team.season === year && team.seasonId === season.id);
     const rosters = teams.length ? await firstValueFrom(forkJoin(teams.map(team =>
       this.get<TeamRosterDto>(`/teams/${encodeURIComponent(team.id)}/roster`, { season: year }),

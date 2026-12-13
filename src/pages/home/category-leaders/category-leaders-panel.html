@@ -18,7 +18,7 @@
             <option value="week" [selected]="displayed().mode === 'week'">Fantasy Week</option>
           </select>
         </div>
-        <p class="ui-panel-note" [attr.id]="displayed().mode === 'season' ? 'weeklyLeaderRange' : null">MLB category leaders and their current UTI owners</p>
+        <p class="ui-panel-note" [attr.id]="displayed().mode === 'season' ? 'weeklyLeaderRange' : null">Category leaders and their current UTI owners</p>
   @if (displayed().mode === 'week' && displayed().periods.length) {
           <div class="home-leaders-week-controls" role="group" aria-label="Fantasy week navigation">
             <button type="button" class="home-leaders-control home-leaders-step"

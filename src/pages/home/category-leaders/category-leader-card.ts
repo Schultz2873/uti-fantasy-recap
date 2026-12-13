@@ -1,14 +1,24 @@
+import { RouterLink } from '@angular/router';
+import { TeamProfileDirectory } from '../../../shared/team-profile-directory';
 import { mlbHeadshot, mlbHeadshotPlaceholder } from '../../../shared/player-headshot';
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import type { CategoryLeaders } from './category-leaders-data';
 
 @Component({
   selector: 'li[uti-category-leader-card]',
   standalone: true,
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category-leader-card.html',
 })
 export class CategoryLeaderCard {
+  private readonly profiles = inject(TeamProfileDirectory);
+  protected readonly ownerQuery = computed(() => this.profiles.profileQuery(this.player().owner));
+
+  constructor() {
+    void this.profiles.load();
+  }
+
   readonly leader = input.required<CategoryLeaders[number]>();
   private readonly tie = signal(0);
   protected readonly tieIndex = computed(() => this.tie() % this.leader().players.length);

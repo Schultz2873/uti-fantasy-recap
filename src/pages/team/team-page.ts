@@ -1,3 +1,6 @@
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TeamProfileDirectory } from '../../shared/team-profile-directory';
 import { DOCUMENT } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { LeagueHistoryService } from '../../shared/league-history/league-history-service';
@@ -15,6 +18,9 @@ import { type LeagueHistory, seasonFinish, teamCategories, teamHonors, teamRival
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamPage {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly profiles = inject(TeamProfileDirectory);
   private readonly document = inject(DOCUMENT);
   private readonly historyService = inject(LeagueHistoryService);
   private readonly rosterSource = inject(TeamRosterSource);
@@ -56,6 +62,9 @@ export class TeamPage {
   });
 
   constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.rosterState()) this.selectInitialTeam();
+    });
     afterNextRender(() => void this.load());
   }
 
@@ -65,10 +74,9 @@ export class TeamPage {
 
   protected chooseTeam(team: string, dialog: HTMLDialogElement) {
     if (dialog.open) dialog.close();
-    this.setTeam(team);
-    const url = new URL(this.document.URL);
-    url.searchParams.set('team', team);
-    this.document.defaultView?.history.replaceState(null, '', url);
+    void this.router.navigate([], {
+      relativeTo: this.route, queryParams: this.profiles.profileQuery(team), replaceUrl: true,
+    });
   }
 
   protected openHonors(button: HTMLElement, dialog: HTMLDialogElement) {
@@ -94,6 +102,7 @@ export class TeamPage {
 
   private async load() {
     await Promise.all([this.loadHistory(), this.loadRosters()]);
+    if (this.route.snapshot.queryParamMap.has('teamId')) await this.profiles.load();
     this.selectInitialTeam();
   }
 
@@ -108,10 +117,12 @@ export class TeamPage {
   }
 
   private selectInitialTeam() {
-    const requested = new URL(this.document.URL).searchParams.get('team')?.toLowerCase();
+    const params = this.route.snapshot.queryParamMap;
+    const id = params.get('teamId');
+    const requested = params.get('team')?.toLowerCase();
     const leader = this.history()?.current.powerRankings[0]?.team;
     const teams = this.teams();
-    this.setTeam(teams.find(name => name.toLowerCase() === requested) ||
+    this.setTeam(teams.find(name => id ? this.profiles.profileQuery(name).teamId === id : name.toLowerCase() === requested) ||
       (leader && teams.includes(leader) ? leader : teams[0]) || '');
   }
 

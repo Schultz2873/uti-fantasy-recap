@@ -11,7 +11,7 @@
 </span>
 <span class="home-leader-who">
   @if (photo(); as src) {
-    <img class="home-leader-headshot" [src]="src" width="40" height="40" alt="" loading="lazy" (error)="photoUnavailable(src)">
+    <img class="home-leader-headshot" [src]="src" width="44" height="44" alt="" loading="lazy" (error)="photoUnavailable(src)">
   } @else {
     <span class="home-leader-headshot is-empty" aria-hidden="true"></span>
   }
@@ -20,14 +20,14 @@
     <small>{{ shown.team || '—' }}</small>
   </span>
 </span>
-<span class="home-leader-owner" [class.is-available]="!shown.owner">
-  @if (shown.ownerLogo; as logo) {
-    <img class="ui-team-photo is-small" [src]="logo" alt="" loading="lazy">
-  }
-  @if (shown.owner; as owner) {
-    <span class="home-leader-owner-name" tabindex="0">{{ owner }}</span>
+@if (shown.owner; as owner) {
+  <a class="home-leader-owner" routerLink="/team.html" [queryParams]="ownerQuery()">
+    @if (shown.ownerLogo; as logo) {
+      <img class="ui-team-photo is-small" [src]="logo" alt="" loading="lazy">
+    }
+    <span class="home-leader-owner-name">{{ owner }}</span>
     <span class="home-leader-owner-tooltip" aria-hidden="true">{{ owner }}</span>
-  } @else {
-    <span class="home-leader-owner-name">Available</span>
-  }
-</span>
+  </a>
+} @else {
+  <span class="home-leader-owner is-available"><span class="home-leader-owner-name">Available</span></span>
+}

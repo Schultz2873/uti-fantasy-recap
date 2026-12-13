@@ -47,9 +47,12 @@ async function start() {
   const key = host?.dataset['page'];
   const page = key && Object.hasOwn(pages, key) ? pages[key as keyof typeof pages] : undefined;
   if (host && !page) throw Error('Page configuration is missing');
-  if (page) await loadScripts(page.beforeRender);
+  const routed = key === 'index' || key === 'team';
+  if (page && !routed) await loadScripts(page.beforeRender);
   const config = { providers: [provideHttpClient()] };
-  const app = page ? await bootstrapApplication(await page.component(), config) : await createApplication();
+  const app = routed
+    ? await (await import('./team-profile-routing')).bootstrapProfiles(key, config, loadScripts)
+    : page ? await bootstrapApplication(await page.component(), config) : await createApplication();
   if (headerHost) {
     const header = createComponent(SiteHeader, { environmentInjector: app.injector, hostElement: headerHost });
     header.setInput('siteRoot', new URL('./', import.meta.url));
@@ -61,7 +64,7 @@ async function start() {
     const champion = createComponent(HomeRunChampion, { environmentInjector: app.injector, hostElement: poolPreview });
     app.attachView(champion.hostView);
   }
-  if (page) await loadScripts(page.scripts);
+  if (page && !routed) await loadScripts(page.scripts);
 
   // Angular creates the content after the browser's initial fragment lookup.
   if (location.hash) {

@@ -1011,8 +1011,8 @@
   }
 
   .home-leader-group .home-leaders li[uti-category-leader-card] {
-    grid-template-columns: 34px minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(36px, auto) auto;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(44px, auto) auto;
     gap: 5px;
     padding-block: 8px;
   }
@@ -1028,8 +1028,8 @@
 
   .home-leaders .home-leader-headshot {
     grid-area: 2 / 1;
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
   }
 
   .home-leaders .home-leader-who > span:not(.home-leader-headshot) {
@@ -1079,7 +1079,8 @@
 
   .home-leader-who > span:not(.home-leader-headshot) {
     display: grid;
-    align-content: space-between;
+    align-content: center;
+    row-gap: 2px;
     height: 100%;
   }
 
@@ -1123,8 +1124,8 @@
 }
 
 .home-leader-headshot {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
   border-radius: 50%;
   object-fit: contain;
@@ -1164,6 +1165,26 @@
   font-size: 0.76rem;
   font-weight: 700;
   color: var(--color-accent);
+}
+
+a.home-leader-owner {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+a.home-leader-owner:is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--color-accent), white 25%);
+}
+
+a.home-leader-owner:is(:hover, :focus-visible) .home-leader-owner-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a.home-leader-owner:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 .home-leader-owner-name {
@@ -1858,7 +1879,7 @@
 
   .home-leaders li:not(.home-leader-message) {
     display: grid;
-    grid-template-columns: 38px 38px minmax(0, 1fr) auto;
+    grid-template-columns: 38px 44px minmax(0, 1fr) auto;
     grid-template-rows: auto auto;
     align-items: center;
     gap: 3px 8px;
@@ -1885,8 +1906,8 @@
 
   .home-leader-headshot {
     grid-area: 1 / 2 / 3 / 3;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
   }
 
   .home-leader-who > span:not(.home-leader-headshot) {
