@@ -45,6 +45,19 @@
     </div>
   </div>
   <p class="ui-panel-note home-leaders-subtitle">Category leaders and their current UTI owners</p>
+  @if (canRefreshSeason()) {
+    <div class="home-leaders-period ui-panel-note">
+      @if (displayed().freshness; as freshness) {
+        @if (freshness.checkedAt; as checkedAt) {
+          <span>MLB stats {{ freshness.mode === 'stored' ? 'observed' : 'checked' }} {{ checkedAt | date:'MMM d, h:mm a' }}</span>
+        }
+        @if (freshness.stale) { <span>Showing last available stats</span> }
+      }
+      <button type="button" class="home-leaders-control" [disabled]="loading()" (click)="refreshSeason()">
+        Refresh stats
+      </button>
+    </div>
+  }
   @if (displayed().period; as selected) {
     <div class="home-leaders-period ui-panel-note">
       <span id="weeklyLeaderRange" tabindex="0"

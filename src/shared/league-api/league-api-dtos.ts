@@ -23,7 +23,14 @@ export interface SeasonTeamDto {
   fantraxTeamId: string | null;
 }
 
+export interface MlbStatisticsFreshness {
+  mode: 'on-demand' | 'stored';
+  checkedAt: string | null;
+  stale: boolean;
+}
+
 export interface CategoryLeadersDto {
+  freshness?: MlbStatisticsFreshness;
   season: number;
   observation: MlbStatsObservation | null;
   leaders: {

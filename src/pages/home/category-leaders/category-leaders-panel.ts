@@ -1,6 +1,6 @@
 import { DatePipe, DOCUMENT } from '@angular/common';
 import { mlbHeadshotRevision } from '../../../shared/player-headshot';
-import type { FantasyScoringPeriod } from '../../../shared/league-api/league-api-dtos';
+import type { FantasyScoringPeriod, MlbStatisticsFreshness } from '../../../shared/league-api/league-api-dtos';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { CategoryLeaderCard } from './category-leader-card';
 import { CategoryLeadersData, type CategoryLeaders } from './category-leaders-data';
@@ -20,6 +20,7 @@ interface Leaderboard {
   period: FantasyScoringPeriod | null;
   rosterDate: string | null;
   leaders: CategoryLeaders;
+  freshness?: MlbStatisticsFreshness | null;
 }
 
 @Component({
@@ -48,7 +49,7 @@ export class CategoryLeadersPanel {
     const { mode, leaders } = this.displayed();
     return mode === 'week' ? leaders.length > 0 : leaders.some(entry => entry.value !== 'N/A');
   });
-  private readonly seasonCache = new Map<number, CategoryLeaders>();
+  private readonly seasonCache = new Map<number, Awaited<ReturnType<CategoryLeadersData['loadSeason']>>>();
   private requested: Selection = { season: this.data.season, mode: 'season' };
   private request?: AbortController;
   protected readonly groups = computed(() => {
@@ -79,6 +80,17 @@ export class CategoryLeadersPanel {
 
   protected supportsFantasyWeeks(season: number) {
     return this.weeklyEnabled && season >= 2026;
+  }
+
+  protected canRefreshSeason() {
+    const { season, mode } = this.displayed();
+    return mode === 'season' && this.data.usesOnDemand(season);
+  }
+
+  protected refreshSeason() {
+    if (!this.loading() && this.canRefreshSeason()) {
+      void this.load({ season: this.displayed().season, mode: 'season' });
+    }
   }
 
   protected changeSeason(select: HTMLSelectElement) {
@@ -146,10 +158,14 @@ export class CategoryLeadersPanel {
       }
 
       if (mode === 'season') {
-        const leaders = this.seasonCache.get(season) ?? await this.data.load(signal, season);
+        const cached = this.data.usesOnDemand(season) ? undefined : this.seasonCache.get(season);
+        const data = cached ?? await this.data.loadSeason(signal, season);
         if (signal.aborted) return;
-        if (leaders.some(entry => entry.value !== 'N/A')) this.seasonCache.set(season, leaders);
-        this.publish({ season, mode, leaders, periods: [], period: null, rosterDate: null },
+        const { leaders } = data;
+        if (leaders.some(entry => entry.value !== 'N/A') && !this.data.usesOnDemand(season)) {
+          this.seasonCache.set(season, data);
+        }
+        this.publish({ season, mode, ...data, periods: [], period: null, rosterDate: null },
           leaders.every(entry => entry.value === 'N/A') ? 'MLB category leaders are unavailable for this season.' : '');
         return;
       }

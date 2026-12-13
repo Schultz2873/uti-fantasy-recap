@@ -6,4 +6,5 @@ export const leagueApiConfig = {
   staticFallback: true,
   homeCategoryLeaders: true,
   fantasyPeriodLeaders: true,
+  onDemandCategoryLeaders: false,
 } as const;

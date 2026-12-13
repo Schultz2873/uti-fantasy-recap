@@ -12,6 +12,7 @@ export interface LeagueApiConfig {
   staticFallback: boolean;
   homeCategoryLeaders?: boolean;
   fantasyPeriodLeaders?: boolean;
+  onDemandCategoryLeaders?: boolean;
 }
 
 export const LEAGUE_API_CONFIG = new InjectionToken<LeagueApiConfig>('League API config', {
@@ -53,8 +54,8 @@ export class LeagueApi {
     return request;
   }
 
-  categoryLeaders(season: number) {
-    return this.get<CategoryLeadersDto>('/category-leaders', { season });
+  categoryLeaders(season: number, onDemand = false) {
+    return this.get<CategoryLeadersDto>('/category-leaders', onDemand ? { season, onDemand: 'true' } : { season });
   }
 
   fantasyPeriods(season: number) {

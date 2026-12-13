@@ -51,6 +51,11 @@ The Phase 6C release build requests category leaders from the production league 
 
 ## Phase 6D · Fantasy-week category leaders
 
-The V5 production API is live with 24 verified 2026 fantasy weeks and 26 provisional 2027 windows. The audit matched 288 cards and 812 leader entries, including current ownership by MLB ID and fantasy role. The production build enables Fantasy Week for 2026 and 2027 and retains Full Season for 2023–2026. The 2022 archive remains standings-only. Provisional weeks without completed games show an empty weekly state.
+The V5 production API is live with 24 verified 2026 fantasy weeks and 26 provisional 2027 windows. The audit matched 288 cards and 812 leader entries, including current ownership by MLB ID and fantasy role. The published production frontend enables Fantasy Week for 2026 and 2027 and retains Full Season for 2023–2026. The 2022 archive remains standings-only. Provisional weeks without completed games show an empty weekly state.
 
-Chrome verified the built Home controls against the live API, including desktop and mobile layouts, season caching, stable loading, headshots and current-owner Team links. All 92 frontend tests and the production build passed. Manual GitHub Pages publication and the published-site smoke test remain pending. See `PHASE-6D-PLAN.md` in the backend checkout for the audit, rollout and rollback.
+Chrome verified the built Home controls against the live API, including desktop and mobile layouts, season caching, stable loading, headshots and current-owner Team links. All 92 frontend tests and the production build passed. The final desktop and mobile Leaders layouts are published on GitHub Pages. See `PHASE-6D-PLAN.md` in the backend checkout for the audit, rollout and rollback.
+
+
+## Phase 6E · Hybrid MLB statistics synchronization
+
+The finalized dataset will be maintained by a separate private Railway worker. Phase 6E.2 adds a locally enabled Spring Boot current-season refresh with a five-minute shared cache, fresh role-specific ownership, and a separate MLB freshness note and refresh control. The new Angular production flag stays off. The existing season fallback and historical/weekly views remain in place. The provisional Fantasy Week overlay is a separately gated phase. Verify the bulk season feed during a real regular-season game before calling it live. See `PHASE-6E-PLAN.md` in the backend checkout for the implementation stages and rollout gates.

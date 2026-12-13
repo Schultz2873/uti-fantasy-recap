@@ -4,7 +4,7 @@ import { inject, Injectable } from '@angular/core';
 import { fetchSeasonStats } from '../../../domain/mlb/season-stats';
 import { firstValueFrom, fromEvent, takeUntil } from 'rxjs';
 import { LEAGUE_API_CONFIG, LeagueApi } from '../../../shared/league-api/league-api';
-import type { CategoryLeadersDto } from '../../../shared/league-api/league-api-dtos';
+import type { CategoryLeadersDto, MlbStatisticsFreshness } from '../../../shared/league-api/league-api-dtos';
 import { categoryOrder, rankCategoryLeaders, teamAbbreviations } from './leader-rankings';
 
 type RosterName = string | Partial<Record<'name' | 'playerName' | 'fullName' | 'player' | 'Player' | 'Name', string>>;
@@ -74,20 +74,39 @@ export class CategoryLeadersData {
     return { leaders: this.decorateLeaders(response.leaders), currentRoster: response.currentRoster };
   }
 
+  usesOnDemand(season: number) {
+    return this.config.homeCategoryLeaders === true && this.config.onDemandCategoryLeaders === true
+      && season === new Date().getUTCFullYear();
+  }
+
   async load(signal: AbortSignal, season = this.season) {
+    return (await this.loadSeason(signal, season)).leaders;
+  }
+
+  async loadSeason(signal: AbortSignal, season = this.season) {
+    const onDemand = this.usesOnDemand(season);
     signal.throwIfAborted();
-    if (season < 2023) return [];
+    if (season < 2023) return { leaders: [], freshness: null };
     if (this.config.homeCategoryLeaders) {
       try {
-        const page = await firstValueFrom(this.api.categoryLeaders(season)
+        const page = await firstValueFrom(this.api.categoryLeaders(season, onDemand)
           .pipe(takeUntil(fromEvent(signal, 'abort'))));
         const observation = page.observation;
         if (page.season === season && observation?.id && observation.source === 'MLB_STATS_API'
             && Number.isFinite(Date.parse(observation.observedAt)) && this.complete(page.leaders)) {
-          return this.decorateLeaders(page.leaders);
+          const freshness: MlbStatisticsFreshness | null = onDemand
+            ? page.freshness ?? { mode: 'stored', checkedAt: observation.observedAt, stale: false } : null;
+          return { leaders: this.decorateLeaders(page.leaders), freshness };
         }
-      } catch {
+        if (onDemand) {
+          if (page.season === season && page.observation === null && page.leaders?.length === 0) {
+            return { leaders: [], freshness: null };
+          }
+          throw Error('Incomplete current-season leaderboard');
+        }
+      } catch (error) {
         signal.throwIfAborted();
+        if (onDemand) throw error;
       }
     }
     const [hitting, pitching] = await Promise.all([
@@ -95,7 +114,7 @@ export class CategoryLeadersData {
       fetchSeasonStats('pitching', season, signal),
     ]);
     const owners = ownership(this.snapshots?.FANTASY_OWNERS);
-    return rankCategoryLeaders({ hitting, pitching }).map(leader => ({
+    const leaders = rankCategoryLeaders({ hitting, pitching }).map(leader => ({
       ...leader,
       players: leader.players.map(player => {
         const name = normalize(player.name);
@@ -104,6 +123,7 @@ export class CategoryLeadersData {
         return this.decorate(player.name, player.team, owner, player.id);
       }),
     }));
+    return { leaders, freshness: null };
   }
 
   private complete(leaders: CategoryLeadersDto['leaders']) {

@@ -30,12 +30,12 @@ const { CategoryLeadersData } = await import(service);
 const { LeagueApi, LEAGUE_API_CONFIG } = await import(apiModule);
 hooks.deregister();
 
-function fixture(t, result, homeCategoryLeaders = true, weekly = {}) {
+function fixture(t, result, homeCategoryLeaders = true, weekly = {}, onDemandCategoryLeaders = false) {
   const calls = [];
   const injector = createEnvironmentInjector([
     CategoryLeadersData,
-    { provide: LEAGUE_API_CONFIG, useValue: { homeCategoryLeaders, fantasyPeriodLeaders: true } },
-    { provide: LeagueApi, useValue: { ...weekly, categoryLeaders(season) { calls.push(season); return result(season); } } },
+    { provide: LEAGUE_API_CONFIG, useValue: { homeCategoryLeaders, fantasyPeriodLeaders: true, onDemandCategoryLeaders } },
+    { provide: LeagueApi, useValue: { ...weekly, categoryLeaders(season, onDemand) { calls.push(season); return result(season, onDemand); } } },
     { provide: DOCUMENT, useValue: { defaultView: {
       FANTASY_OWNERS: { 'Test Player': 'Static Owner' }, TEAM_LOGOS: { 'Hitting Owner': 'hit.svg', 'Static Owner': 'static.svg' },
     } } },
@@ -118,5 +118,24 @@ test('Fantasy Week uses its own schedule and never falls back to season totals',
   assert.deepEqual(await service.loadPeriod(2026, 1, signal), { leaders: [], currentRoster: null });
   await assert.rejects(service.loadPeriod(2026, 2, signal), /week API unavailable/);
   assert.deepEqual(calls, []);
+  assert.equal(legacy.mock.callCount(), 0);
+});
+
+test('the opted-in current season revalidates through Spring Boot and keeps browser MLB fallback out of that path', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-05-01T12:00:00Z') });
+  const legacy = t.mock.method(globalThis, 'fetch', () => { throw Error('unexpected browser MLB request'); });
+  const calls = [];
+  const observation = { id: 'current', source: 'MLB_STATS_API', observedAt: '2026-05-01T11:58:00Z' };
+  const { service } = fixture(t, (season, onDemand) => {
+    calls.push([season, onDemand]);
+    if (calls.length === 3) return throwError(() => Error('spring unavailable'));
+    return of({ season, observation, freshness: { mode: 'on-demand', checkedAt: observation.observedAt, stale: false },
+      leaders: categoryOrder.map(({ label, group }) => ({ label, group, value: 'N/A', players: [] })) });
+  }, true, {}, true);
+  const signal = new AbortController().signal;
+  assert.equal((await service.loadSeason(signal, 2026)).freshness.mode, 'on-demand');
+  assert.equal((await service.loadSeason(signal, 2025)).freshness, null);
+  await assert.rejects(service.loadSeason(signal, 2026), /spring unavailable/);
+  assert.deepEqual(calls, [[2026, true], [2025, false], [2026, true]]);
   assert.equal(legacy.mock.callCount(), 0);
 });
