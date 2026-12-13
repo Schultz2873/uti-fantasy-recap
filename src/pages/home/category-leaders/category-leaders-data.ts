@@ -1,3 +1,4 @@
+import { leaderHeadshot } from './leader-headshots';
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { fetchSeasonStats } from '../../../domain/mlb/season-stats';
@@ -127,9 +128,7 @@ export class CategoryLeadersData {
     return {
       name, team, owner, id,
       ownerLogo: owner ? this.snapshots?.TEAM_LOGOS?.[owner] : undefined,
-      photo: id
-        ? `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_120,q_auto:best/v1/people/${id}/headshot/67/current`
-        : undefined,
+      photo: leaderHeadshot(id),
     };
   }
 

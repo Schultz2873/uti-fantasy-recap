@@ -806,6 +806,10 @@
 }
 
 /* Top MLB players */
+#mlb-weekly-leaders {
+  --home-leader-slate: color-mix(in srgb, var(--color-surface-solid), white 5%);
+}
+
 .home-leaders-header .ui-panel-head {
   align-items: center;
   gap: 8px 12px;
@@ -834,7 +838,7 @@
   height: 36px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: var(--color-surface-solid);
+  background: var(--home-leader-slate);
   color: var(--color-text);
   font: inherit;
   font-size: .85rem;
@@ -944,12 +948,13 @@
     padding: 4px;
     border: 1px solid var(--color-border);
     border-radius: 8px;
-    background: var(--color-surface-solid);
+    background: var(--home-leader-slate);
     color: var(--color-text);
     box-shadow: var(--shadow-card);
   }
 
   .home-leaders-picker option {
+    background: var(--home-leader-slate);
     min-height: 30px;
     padding: 5px 8px;
     border-radius: 5px;
@@ -1056,7 +1061,32 @@
   padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--home-leader-slate);
+}
+
+@media (min-width: 901px) {
+  .home-leaders li[uti-category-leader-card] {
+    display: grid;
+    grid-template-rows: 24px 52px 34px;
+  }
+
+  .home-leaders .home-leader-who strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .home-leader-who > span:not(.home-leader-headshot) {
+    display: grid;
+    align-content: space-between;
+    height: 100%;
+  }
+
+  .home-leaders .home-leader-owner {
+    align-self: stretch;
+    margin-top: 0;
+  }
 }
 
 .home-leader-top {
@@ -1097,7 +1127,7 @@
   height: 40px;
   flex: none;
   border-radius: 50%;
-  object-fit: cover;
+  object-fit: contain;
   background: var(--color-surface-raised);
 }
 
@@ -1123,6 +1153,7 @@
 
 /* The UTI team that owns him, pinned to the bottom so cards line up */
 .home-leader-owner {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -1135,10 +1166,32 @@
   color: var(--color-accent);
 }
 
-.home-leader-owner > span {
+.home-leader-owner-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.home-leader-owner-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: 0;
+  bottom: calc(100% + 4px);
+  width: max-content;
+  max-width: min(13rem, 40vw);
+  padding: 5px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface-solid);
+  color: var(--color-text);
+  box-shadow: var(--shadow-card);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.home-leader-owner:is(:hover, :focus-within) .home-leader-owner-tooltip {
+  display: block;
 }
 
 .home-leader-owner.is-available {
@@ -1861,10 +1914,7 @@
     border: 0;
   }
 
-  .home-leader-owner > span {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+
 
   .home-leader-owner .ui-team-photo {
     flex: none;

@@ -10,8 +10,8 @@
   <span class="home-leader-value">{{ entry.value }}</span>
 </span>
 <span class="home-leader-who">
-  @if (shown.photo; as src) {
-    <img class="home-leader-headshot" [src]="src" alt="" loading="lazy">
+  @if (photo(); as src) {
+    <img class="home-leader-headshot" [src]="src" width="40" height="40" alt="" loading="lazy" (error)="photoUnavailable(src)">
   } @else {
     <span class="home-leader-headshot is-empty" aria-hidden="true"></span>
   }
@@ -24,5 +24,10 @@
   @if (shown.ownerLogo; as logo) {
     <img class="ui-team-photo is-small" [src]="logo" alt="" loading="lazy">
   }
-  <span>{{ shown.owner || 'Available' }}</span>
+  @if (shown.owner; as owner) {
+    <span class="home-leader-owner-name" tabindex="0">{{ owner }}</span>
+    <span class="home-leader-owner-tooltip" aria-hidden="true">{{ owner }}</span>
+  } @else {
+    <span class="home-leader-owner-name">Available</span>
+  }
 </span>

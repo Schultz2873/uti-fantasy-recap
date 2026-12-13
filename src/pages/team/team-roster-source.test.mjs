@@ -10,15 +10,15 @@ import test from 'node:test';
 import ts from 'typescript';
 import { Subject } from 'rxjs';
 import { battingRates, MLB_SEASONS, pitchingInnings, pitchingRates, playerHistory, playerStats, sharePlayerStats } from './team-player-stats.ts';
-import { buildLineup } from './team-lineup-data.ts';
 
 const serviceFiles = [
   new URL('../../shared/league-api/league-api.ts', import.meta.url).href,
   new URL('./team-roster-source.ts', import.meta.url).href,
 ];
+const lineupModule = new URL('./team-lineup-data.ts', import.meta.url).href;
 const hook = registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (serviceFiles.includes(context.parentURL) && specifier.startsWith('.')) {
+    if ((serviceFiles.includes(context.parentURL) || context.parentURL === lineupModule) && specifier.startsWith('.')) {
       return nextResolve(specifier + '.ts', context);
     }
     return nextResolve(specifier, context);
@@ -33,6 +33,7 @@ const hook = registerHooks({
 });
 const { LEAGUE_API_CONFIG, LeagueApi } = await import(serviceFiles[0]);
 const { TeamRosterSource } = await import(serviceFiles[1]);
+const { buildLineup } = await import(lineupModule);
 hook.deregister();
 
 const league = { id: 'league', slug: 'uti', displayName: 'UTI' };

@@ -1,3 +1,4 @@
+import { mlbHeadshot } from '../../shared/player-headshot';
 import type { RosterEntryDto } from '../../shared/league-api/league-api-dtos';
 
 type RosterAsset = Pick<RosterEntryDto, 'playerId' | 'assetId' | 'role' | 'fantraxPlayerIds'>;
@@ -103,7 +104,7 @@ function describePlayer(player: RosterPlayer, show?: ShowRatings) {
   const mlbId = Number.isSafeInteger(numericId) && numericId > 0 ? numericId : null;
   const rating = ratingFor(player, show);
   const game = show?.game ?? 'MLB The Show';
-  const photo = id ? `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_96,q_auto:best/v1/people/${id}/headshot/67/current` : '';
+  const photo = id ? mlbHeadshot(id, 96) : '';
   const initials = name.split(' ').slice(0, 2).map(word => word[0]).join('');
   const where = status === 'ACTIVE' ? `starting at ${slot}` : `${(STATUS[status]?.[1] ?? 'Bench').toLowerCase()} (${slot} slot)`;
   return {

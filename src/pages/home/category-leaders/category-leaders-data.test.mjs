@@ -12,9 +12,10 @@ import { categoryOrder } from './leader-rankings.ts';
 const service = new URL('./category-leaders-data.ts', import.meta.url).href;
 const apiModule = new URL('../../../shared/league-api/league-api.ts', import.meta.url).href;
 const files = [service, apiModule];
+const resolveFrom = [...files, new URL('./leader-headshots.ts', import.meta.url).href];
 const hooks = registerHooks({
   resolve(specifier, context, nextResolve) {
-    return files.includes(context.parentURL) && specifier.startsWith('.')
+    return resolveFrom.includes(context.parentURL) && specifier.startsWith('.')
       ? nextResolve(specifier + '.ts', context)
       : nextResolve(specifier, context);
   },
@@ -61,6 +62,7 @@ test('Home uses the database observation and role-specific owner without overlay
   assert.equal(legacy.mock.callCount(), 0);
   assert.equal(batting.players[0].team, 'ATH');
   assert.equal(batting.players[0].ownerLogo, 'hit.svg');
+  assert.match(batting.players[0].photo, /a\.espncdn\.com.*39832\.png$/);
   assert.equal(pitching.players[0].owner, '');
 });
 
