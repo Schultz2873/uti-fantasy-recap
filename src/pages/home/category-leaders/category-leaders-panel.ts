@@ -1,7 +1,7 @@
-import { PlayerPhotoResolver } from '../../../shared/player-photo-resolver';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DOCUMENT } from '@angular/common';
+import { mlbHeadshotRevision } from '../../../shared/player-headshot';
 import type { FantasyScoringPeriod } from '../../../shared/league-api/league-api-dtos';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { CategoryLeaderCard } from './category-leader-card';
 import { CategoryLeadersData, type CategoryLeaders } from './category-leaders-data';
 
@@ -32,7 +32,6 @@ interface Leaderboard {
 })
 export class CategoryLeadersPanel {
   private readonly data = inject(CategoryLeadersData);
-  private readonly photos = inject(PlayerPhotoResolver);
   protected readonly weeklyEnabled = this.data.fantasyPeriodsEnabled;
   protected readonly seasons = Array.from({ length: this.data.season - 2022 + (this.weeklyEnabled ? 1 : 0) },
     (_, index) => 2023 + index).reverse();
@@ -59,21 +58,23 @@ export class CategoryLeadersPanel {
       { title: 'Pitching', entries: entries.filter(({ leader }) => leader.group === 'pitching') },
     ];
   });
-  private readonly playerIds = computed(() => [...new Set(this.displayed().leaders.flatMap(card =>
-    card.players.flatMap(player => player.id ? [player.id] : []),
-  ))]);
-  protected readonly photoCredits = computed(() => {
-    const credits = this.playerIds().flatMap(id => {
-      const photo = this.photos.photo(id);
-      return photo ? [[photo.source, photo] as const] : [];
-    });
-    return [...new Map(credits).values()];
-  });
+  protected readonly photoRevision = signal(mlbHeadshotRevision());
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.request?.abort());
-    afterNextRender(() => void this.load(this.requested, true));
-    effect(() => this.photos.request(this.playerIds()));
+    const destroy = inject(DestroyRef);
+    const browser = inject(DOCUMENT).defaultView;
+    destroy.onDestroy(() => this.request?.abort());
+    afterNextRender(() => {
+      void this.load(this.requested, true);
+      if (!browser) return;
+      const refreshPhotos = () => this.photoRevision.set(mlbHeadshotRevision());
+      const timer = browser.setInterval(refreshPhotos, 60_000);
+      browser.addEventListener('focus', refreshPhotos);
+      destroy.onDestroy(() => {
+        browser.clearInterval(timer);
+        browser.removeEventListener('focus', refreshPhotos);
+      });
+    });
   }
 
   protected supportsFantasyWeeks(season: number) {

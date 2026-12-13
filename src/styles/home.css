@@ -836,15 +836,6 @@
   white-space: nowrap;
 }
 
-.home-leaders-photo-credits {
-  margin-top: 8px;
-}
-
-.home-leaders-photo-credits summary {
-  cursor: pointer;
-  width: fit-content;
-}
-
 .home-leaders-header .ui-panel-head {
   align-items: center;
   gap: 8px 12px;

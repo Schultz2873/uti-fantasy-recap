@@ -1,7 +1,6 @@
-import { PlayerPhotoResolver } from '../../../shared/player-photo-resolver';
 import { RouterLink } from '@angular/router';
 import { TeamProfileDirectory } from '../../../shared/team-profile-directory';
-import { mlbHeadshot, mlbHeadshotPlaceholder } from '../../../shared/player-headshot';
+import { mlbHeadshotPlaceholder } from '../../../shared/player-headshot';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import type { CategoryLeaders } from './category-leaders-data';
 
@@ -13,7 +12,6 @@ import type { CategoryLeaders } from './category-leaders-data';
   templateUrl: './category-leader-card.html',
 })
 export class CategoryLeaderCard {
-  private readonly photos = inject(PlayerPhotoResolver);
   private readonly profiles = inject(TeamProfileDirectory);
   protected readonly ownerQuery = computed(() => this.profiles.profileQuery(this.player().owner));
 
@@ -22,25 +20,29 @@ export class CategoryLeaderCard {
   }
 
   readonly leader = input.required<CategoryLeaders[number]>();
+  readonly photoRevision = input.required<number>();
   private readonly tie = signal(0);
   protected readonly tieIndex = computed(() => this.tie() % this.leader().players.length);
   protected readonly player = computed(() => this.leader().players[this.tieIndex()]);
 
-  private readonly failedPhotos = signal<ReadonlySet<string>>(new Set());
+  private readonly failedHeadshot = signal('');
+  private readonly failedSilhouette = signal('');
+  private readonly silhouette = computed(() => `${mlbHeadshotPlaceholder}?refresh=${this.photoRevision()}`);
+  private readonly officialPhoto = computed(() => {
+    const url = this.player().photo;
+    return url ? `${url}?refresh=${this.photoRevision()}` : '';
+  });
+
   protected readonly photo = computed(() => {
-    const { id, photo: url } = this.player();
-    const licensed = this.photos.photo(id);
-    if (licensed && !this.failedPhotos().has(licensed.url)) return licensed.url;
-    if (!url || !this.failedPhotos().has(url)) return url;
-    if (id) {
-      const official = mlbHeadshot(id, 120);
-      if (!this.failedPhotos().has(official)) return official;
-    }
-    return this.failedPhotos().has(mlbHeadshotPlaceholder) ? undefined : mlbHeadshotPlaceholder;
+    const url = this.officialPhoto();
+    if (url && this.failedHeadshot() !== url) return url;
+    const silhouette = this.silhouette();
+    return this.failedSilhouette() === silhouette ? undefined : silhouette;
   });
 
   protected photoUnavailable(src: string) {
-    this.failedPhotos.update(failed => new Set(failed).add(src));
+    if (src === this.silhouette()) this.failedSilhouette.set(src);
+    else if (src === this.officialPhoto()) this.failedHeadshot.set(src);
   }
 
   protected nextPlayer() {

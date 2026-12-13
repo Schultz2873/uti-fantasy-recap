@@ -12,10 +12,9 @@ import { categoryOrder } from './leader-rankings.ts';
 const service = new URL('./category-leaders-data.ts', import.meta.url).href;
 const apiModule = new URL('../../../shared/league-api/league-api.ts', import.meta.url).href;
 const files = [service, apiModule];
-const resolveFrom = [...files, new URL('./leader-headshots.ts', import.meta.url).href];
 const hooks = registerHooks({
   resolve(specifier, context, nextResolve) {
-    return resolveFrom.includes(context.parentURL) && specifier.startsWith('.')
+    return files.includes(context.parentURL) && specifier.startsWith('.')
       ? nextResolve(specifier + '.ts', context)
       : nextResolve(specifier, context);
   },

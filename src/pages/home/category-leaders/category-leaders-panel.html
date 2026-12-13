@@ -67,28 +67,12 @@
         <h3>{{ group.title }}</h3>
         <ul class="home-leaders">
           @for (entry of group.entries; track entry.leader.label) {
-            <li uti-category-leader-card [leader]="entry.leader" [attr.data-leader-index]="entry.index"></li>
+            <li uti-category-leader-card [leader]="entry.leader" [photoRevision]="photoRevision()" [attr.data-leader-index]="entry.index"></li>
           }
         </ul>
       </section>
     }
   </div>
-}
-@if (photoCredits().length) {
-  <details class="home-leaders-photo-credits ui-panel-note">
-    <summary>Photo credits</summary>
-    <ul>
-      @for (photo of photoCredits(); track photo.source) {
-        <li><a [href]="photo.source">{{ photo.title }}</a> · {{ photo.artist }} ·
-          @if (photo.licenseUrl) {
-            <a [href]="photo.licenseUrl">{{ photo.license }}</a>
-          } @else {
-            {{ photo.license }}
-          }
-        </li>
-      }
-    </ul>
-  </details>
 }
 @if (message(); as status) {
   <p class="ui-panel-note" role="status">{{ status }}</p>
