@@ -364,7 +364,7 @@
       }
 
       #weeklyLeaderRange {
-        text-align: center;
+        text-align: start;
         width: 100%;
       }
     }
@@ -806,34 +806,149 @@
 }
 
 /* Top MLB players */
-.home-leader-modes {
+.home-leaders-header .ui-panel-head {
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 0;
+}
+
+.home-leaders-header h2 {
+  white-space: nowrap;
+}
+
+.home-leaders-controls,
+.home-leaders-week-controls {
   display: flex;
-  gap: 14px;
+  align-items: center;
+  gap: 6px;
 }
 
-.home-leader-modes button {
-  padding: 0 0 3px;
-  border: 0;
-  background: none;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  cursor: pointer;
+.home-leaders-controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-inline-start: auto;
 }
 
-.home-leader-modes button.active {
-  color: var(--color-text);
-  box-shadow: inset 0 -2px 0 var(--color-accent);
-}
-
-.home-week-select {
-  margin: 0 0 8px;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
+.home-leaders-control {
+  box-sizing: border-box;
+  height: 36px;
   border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  border-radius: 8px;
+  background: var(--color-surface-solid);
   color: var(--color-text);
-  font-size: 0.85rem;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.home-leaders-control:enabled:hover,
+.home-leaders-control:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.home-leaders-control:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.home-leaders-control:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.home-leaders-picker {
+  position: relative;
+  color: var(--color-text-muted);
+}
+
+.home-leaders-picker:focus-within,
+.home-leaders-picker:hover {
+  color: var(--color-accent);
+}
+
+.home-leaders-picker select {
+  appearance: none;
+  color-scheme: dark;
+  padding-inline: 12px 32px;
+}
+
+.home-leaders-season {
+  min-width: 140px;
+}
+
+.home-leaders-picker::after,
+.home-leaders-step span {
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.home-leaders-picker::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 13px;
+  top: 13px;
+  pointer-events: none;
+}
+
+.home-leaders-step {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  padding: 0;
+}
+
+.home-leaders-step:first-child span {
+  transform: rotate(135deg);
+}
+
+.home-leaders-step:last-child span {
+  transform: rotate(-45deg);
+}
+
+@supports (appearance: base-select) {
+  .home-leaders-picker select,
+  .home-leaders-picker select::picker(select) {
+    appearance: base-select;
+  }
+
+  .home-leaders-picker select::picker-icon {
+    display: none;
+  }
+
+  .home-leaders-picker select::picker(select) {
+    margin-block-start: 4px;
+    padding: 4px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface-solid);
+    color: var(--color-text);
+    box-shadow: var(--shadow-card);
+  }
+
+  .home-leaders-picker option {
+    min-height: 30px;
+    padding: 5px 8px;
+    border-radius: 5px;
+    font-size: .85rem;
+    white-space: nowrap;
+  }
+
+  .home-leaders-picker option:is(:hover, :focus-visible, :checked) {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-leaders-control {
+    transition: none;
+  }
 }
 
 /* Top MLB players: one small card per category */
