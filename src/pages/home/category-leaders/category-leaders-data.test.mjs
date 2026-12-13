@@ -30,11 +30,11 @@ const { CategoryLeadersData } = await import(service);
 const { LeagueApi, LEAGUE_API_CONFIG } = await import(apiModule);
 hooks.deregister();
 
-function fixture(t, result, homeCategoryLeaders = true, weekly = {}, onDemandCategoryLeaders = false) {
+function fixture(t, result, homeCategoryLeaders = true, weekly = {}, onDemandCategoryLeaders = false, liveFantasyPeriodLeaders = false) {
   const calls = [];
   const injector = createEnvironmentInjector([
     CategoryLeadersData,
-    { provide: LEAGUE_API_CONFIG, useValue: { homeCategoryLeaders, fantasyPeriodLeaders: true, onDemandCategoryLeaders } },
+    { provide: LEAGUE_API_CONFIG, useValue: { homeCategoryLeaders, fantasyPeriodLeaders: true, onDemandCategoryLeaders, liveFantasyPeriodLeaders } },
     { provide: LeagueApi, useValue: { ...weekly, categoryLeaders(season, onDemand) { calls.push(season); return result(season, onDemand); } } },
     { provide: DOCUMENT, useValue: { defaultView: {
       FANTASY_OWNERS: { 'Test Player': 'Static Owner' }, TEAM_LOGOS: { 'Hitting Owner': 'hit.svg', 'Static Owner': 'static.svg' },
@@ -109,13 +109,13 @@ test('Fantasy Week uses its own schedule and never falls back to season totals',
   const { service, calls } = fixture(t, () => { throw Error('unexpected season request'); }, true, {
     fantasyPeriods: season => of({ season, periods: season === 2026 ? [{ number: 1 }] : [] }),
     fantasyPeriodLeaders: (season, period) => period === 1
-      ? of({ season, period: { number: 1 }, leaders: [] })
+      ? of({ season, period: { number: 1 }, currentRoster: null, leaders: [] })
       : throwError(() => Error('week API unavailable')),
   });
   const { signal } = new AbortController();
   assert.deepEqual(await service.schedule(2025, signal), []);
   assert.deepEqual(await service.schedule(2026, signal), [{ number: 1 }]);
-  assert.deepEqual(await service.loadPeriod(2026, 1, signal), { leaders: [], currentRoster: null });
+  assert.deepEqual(await service.loadPeriod(2026, 1, signal), { leaders: [], currentRoster: null, freshness: null, period: { number: 1 } });
   await assert.rejects(service.loadPeriod(2026, 2, signal), /week API unavailable/);
   assert.deepEqual(calls, []);
   assert.equal(legacy.mock.callCount(), 0);
@@ -138,4 +138,23 @@ test('the opted-in current season revalidates through Spring Boot and keeps brow
   await assert.rejects(service.loadSeason(signal, 2026), /spring unavailable/);
   assert.deepEqual(calls, [[2026, true], [2025, false], [2026, true]]);
   assert.equal(legacy.mock.callCount(), 0);
+});
+
+test('only an opted-in active scoring interval requests the overlay and keeps stale metadata', async t => {
+  const period = { number: 1, startsAt: '2026-03-26T00:05:00Z', endsAt: '2026-04-06T20:10:00Z' };
+  const requests = [];
+  const freshness = { mode: 'provisional', checkedAt: period.startsAt, stale: true };
+  const api = { fantasyPeriodLeaders: (season, number, onDemand) => {
+    requests.push(onDemand);
+    return of({ season, period, currentRoster: null, freshness, leaders: [] });
+  } };
+  const { service } = fixture(t, () => undefined, true, api, false, true);
+  const disabled = fixture(t, () => undefined, true, api).service;
+  assert.equal(disabled.usesLiveWeek(period, Date.parse(period.startsAt)), false);
+  assert.equal(service.usesLiveWeek(period, Date.parse(period.endsAt)), false);
+  const active = service.usesLiveWeek(period, Date.parse(period.startsAt));
+  assert.equal(active, true);
+  const response = await service.loadPeriod(2026, 1, new AbortController().signal, active);
+  assert.deepEqual(response.freshness, freshness);
+  assert.deepEqual(requests, [true]);
 });

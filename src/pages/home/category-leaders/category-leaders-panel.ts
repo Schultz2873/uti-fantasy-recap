@@ -82,15 +82,15 @@ export class CategoryLeadersPanel {
     return this.weeklyEnabled && season >= 2026;
   }
 
-  protected canRefreshSeason() {
-    const { season, mode } = this.displayed();
-    return mode === 'season' && this.data.usesOnDemand(season);
+  protected canRefreshStats() {
+    const { season, mode, period } = this.displayed();
+    return mode === 'season' ? this.data.usesOnDemand(season) : !!period && this.data.usesLiveWeek(period);
   }
 
-  protected refreshSeason() {
-    if (!this.loading() && this.canRefreshSeason()) {
-      void this.load({ season: this.displayed().season, mode: 'season' });
-    }
+  protected refreshStats() {
+    if (this.loading() || !this.canRefreshStats()) return;
+    const { season, mode, period, periods } = this.displayed();
+    void this.load({ season, mode, week: period?.number }, false, mode === 'week' ? periods : undefined);
   }
 
   protected changeSeason(select: HTMLSelectElement) {
@@ -179,9 +179,11 @@ export class CategoryLeadersPanel {
           'Fantasy week data is unavailable for this season.');
         return;
       }
-      const { leaders, currentRoster } = await this.data.loadPeriod(season, period.number, signal);
+      const { leaders, currentRoster, freshness, period: updated } = await this.data.loadPeriod(
+        season, period.number, signal, this.data.usesLiveWeek(period, now));
       if (signal.aborted) return;
-      this.publish({ season, mode, periods, period, leaders, rosterDate: currentRoster?.observedOn ?? null },
+      this.publish({ season, mode, periods, period: updated ?? period, leaders, freshness,
+        rosterDate: currentRoster?.observedOn ?? null },
         leaders.length ? '' : 'MLB statistics are unavailable for this fantasy week.');
     } catch {
       if (!signal.aborted) {

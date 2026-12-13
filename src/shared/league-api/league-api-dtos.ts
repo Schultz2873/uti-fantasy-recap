@@ -24,7 +24,7 @@ export interface SeasonTeamDto {
 }
 
 export interface MlbStatisticsFreshness {
-  mode: 'on-demand' | 'stored';
+  mode: 'on-demand' | 'stored' | 'provisional' | 'finalized';
   checkedAt: string | null;
   stale: boolean;
 }
@@ -137,6 +137,7 @@ export interface FantasyPeriodScheduleDto {
 }
 
 export interface FantasyPeriodLeadersDto {
+  freshness?: MlbStatisticsFreshness;
   season: number;
   period: FantasyScoringPeriod | null;
   currentRoster: { id: string; season: number; observedOn: string } | null;

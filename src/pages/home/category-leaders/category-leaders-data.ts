@@ -64,14 +64,21 @@ export class CategoryLeadersData {
     return schedule.season === season ? schedule.periods : [];
   }
 
-  async loadPeriod(season: number, number: number, signal: AbortSignal) {
+  async loadPeriod(season: number, number: number, signal: AbortSignal, onDemand = false) {
     signal.throwIfAborted();
-    const response = await firstValueFrom(this.api.fantasyPeriodLeaders(season, number)
+    const response = await firstValueFrom(this.api.fantasyPeriodLeaders(season, number, onDemand)
       .pipe(takeUntil(fromEvent(signal, 'abort'))));
-    if (response.season !== season || response.period?.number !== number || !this.complete(response.leaders)) {
-      return { leaders: [], currentRoster: null };
+    if (response.season !== season || response.period?.number !== number
+        || (response.leaders.length > 0 && !this.complete(response.leaders))) {
+      return { leaders: [], currentRoster: null, freshness: null, period: null };
     }
-    return { leaders: this.decorateLeaders(response.leaders), currentRoster: response.currentRoster };
+    return { leaders: this.decorateLeaders(response.leaders), currentRoster: response.currentRoster,
+      freshness: response.freshness ?? null, period: response.period };
+  }
+
+  usesLiveWeek(period: { startsAt: string; endsAt: string }, now = Date.now()) {
+    return this.fantasyPeriodsEnabled && this.config.liveFantasyPeriodLeaders === true
+      && Date.parse(period.startsAt) <= now && now < Date.parse(period.endsAt);
   }
 
   usesOnDemand(season: number) {

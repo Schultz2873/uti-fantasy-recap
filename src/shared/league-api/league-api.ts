@@ -13,6 +13,7 @@ export interface LeagueApiConfig {
   homeCategoryLeaders?: boolean;
   fantasyPeriodLeaders?: boolean;
   onDemandCategoryLeaders?: boolean;
+  liveFantasyPeriodLeaders?: boolean;
 }
 
 export const LEAGUE_API_CONFIG = new InjectionToken<LeagueApiConfig>('League API config', {
@@ -62,8 +63,8 @@ export class LeagueApi {
     return this.get<FantasyPeriodScheduleDto>('/fantasy-periods', { season });
   }
 
-  fantasyPeriodLeaders(season: number, period: number) {
-    return this.get<FantasyPeriodLeadersDto>('/fantasy-period-leaders', { season, period });
+  fantasyPeriodLeaders(season: number, period: number, onDemand = false) {
+    return this.get<FantasyPeriodLeadersDto>('/fantasy-period-leaders', onDemand ? { season, period, onDemand: 'true' } : { season, period });
   }
 
   batting(season: number, mlbId: number) {

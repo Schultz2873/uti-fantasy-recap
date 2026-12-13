@@ -7,4 +7,5 @@ export const leagueApiConfig = {
   homeCategoryLeaders: true,
   fantasyPeriodLeaders: true,
   onDemandCategoryLeaders: true,
+  liveFantasyPeriodLeaders: true,
 } as const;
