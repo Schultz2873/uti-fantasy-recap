@@ -43,3 +43,8 @@ The proposed first consumer is a read-only MLB season totals panel in the Team l
 Team Player Details loads batting and pitching on selection for MLB seasons 2023–2026. The default is 2026, independent of the 2027 roster season. The production build uses `https://api.utifantasybaseball.com/api/v1`. A failed statistics request leaves the selected player's roster information and The Show rating available. The 2022 fantasy season remains standings-only. Home, Trade Analyzer, MLB Top 100 and historical standings retain their existing data sources.
 
 Keep the Phase 6A frontend change off `main` until the Railway API flag is enabled and release checks pass. GitHub Pages builds current `main` after pushes and successful configured scheduled refreshes. For a frontend rollback, revert the Phase 6A frontend change on current `main` and verify the new Pages deployment. See `PHASE-6-PLAN.md` in the backend checkout for the backend-first release and rollback sequence.
+
+
+## Phase 6C · PostgreSQL Home MLB leaders
+
+The Phase 6C release build requests category leaders from the production league API at `https://api.utifantasybaseball.com/api/v1`. It falls back to both legacy MLB groups together if the database response fails or is incomplete. Seasons before 2023 make no category leader requests. The 2022 archive remains standings-only. Database leader owners come from the latest UTI roster snapshot by MLB ID and fantasy role. Home cards, season selection and trade inputs retain their existing layouts and behavior. See `PHASE-6C-PLAN.md` in the standalone backend checkout for formulas and the local verification.

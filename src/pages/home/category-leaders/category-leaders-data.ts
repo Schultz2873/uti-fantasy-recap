@@ -1,7 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { fetchSeasonStats } from '../../../domain/mlb/season-stats';
-import { rankCategoryLeaders } from './leader-rankings';
+import { firstValueFrom, fromEvent, takeUntil } from 'rxjs';
+import { LEAGUE_API_CONFIG, LeagueApi } from '../../../shared/league-api/league-api';
+import { categoryOrder, rankCategoryLeaders, teamAbbreviations } from './leader-rankings';
 
 type RosterName = string | Partial<Record<'name' | 'playerName' | 'fullName' | 'player' | 'Player' | 'Name', string>>;
 interface RosterGroup {
@@ -48,9 +50,37 @@ function ownership(source: LeagueSnapshots['FANTASY_OWNERS']) {
 export class CategoryLeadersData {
   private readonly snapshots = inject(DOCUMENT).defaultView as (Window & LeagueSnapshots) | null;
 
+  private readonly api = inject(LeagueApi);
+  private readonly config = inject(LEAGUE_API_CONFIG);
   readonly season = this.getSeason();
 
   async load(signal: AbortSignal) {
+    signal.throwIfAborted();
+    if (this.season < 2023) return [];
+    if (this.config.homeCategoryLeaders) {
+      try {
+        const page = await firstValueFrom(this.api.categoryLeaders(this.season)
+          .pipe(takeUntil(fromEvent(signal, 'abort'))));
+        const complete = Array.isArray(page.leaders) && page.leaders.length === categoryOrder.length
+          && page.leaders.every((leader, index) => leader.label === categoryOrder[index].label
+            && leader.group === categoryOrder[index].group && Array.isArray(leader.players)
+            && (leader.value === 'N/A' || leader.players.length > 0));
+        const observation = page.observation;
+        if (page.season === this.season && observation?.id && observation.source === 'MLB_STATS_API'
+            && Number.isFinite(Date.parse(observation.observedAt)) && complete) {
+          return page.leaders.map(leader => ({
+            ...leader,
+            players: (leader.players.length ? leader.players : [{ name: 'N/A' }]).map(player => {
+              if (!('id' in player)) return this.decorate(player.name, '', '', undefined);
+              const team = teamAbbreviations[player.mlbClubId] || player.mlbClubAbbreviation || player.mlbClubName;
+              return this.decorate(player.name, team, player.owner ?? '', player.id);
+            }),
+          }));
+        }
+      } catch {
+        signal.throwIfAborted();
+      }
+    }
     const [hitting, pitching] = await Promise.all([
       fetchSeasonStats('hitting', this.season, signal),
       fetchSeasonStats('pitching', this.season, signal),
@@ -62,16 +92,19 @@ export class CategoryLeadersData {
         const name = normalize(player.name);
         const alias = name === 'jacob latz' ? 'jake latz' : name;
         const owner = owners.get(alias) || owners.get(name) || '';
-        return {
-          ...player,
-          owner,
-          ownerLogo: owner ? this.snapshots?.TEAM_LOGOS?.[owner] : undefined,
-          photo: player.id
-            ? `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_120,q_auto:best/v1/people/${player.id}/headshot/67/current`
-            : undefined,
-        };
+        return this.decorate(player.name, player.team, owner, player.id);
       }),
     }));
+  }
+
+  private decorate(name: string, team: string, owner: string, id?: number) {
+    return {
+      name, team, owner, id,
+      ownerLogo: owner ? this.snapshots?.TEAM_LOGOS?.[owner] : undefined,
+      photo: id
+        ? `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_120,q_auto:best/v1/people/${id}/headshot/67/current`
+        : undefined,
+    };
   }
 
   private getSeason() {

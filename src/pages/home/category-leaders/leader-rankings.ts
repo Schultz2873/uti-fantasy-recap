@@ -1,6 +1,6 @@
 import type { MlbSplit, StatGroup } from '../../../domain/mlb/season-stats';
 
-type Stats = Readonly<Record<string, string | number | undefined>>;
+type Stats = Readonly<Record<string, string | number | null | undefined>>;
 
 interface Category {
   label: string;
@@ -12,14 +12,18 @@ interface Category {
   minimum?: { stat: string; value: number };
 }
 
+function numberOrMissing(value: Stats[string]): number {
+  return value == null || value === '' ? NaN : Number(value);
+}
+
 const categories: readonly Category[] = [
   { label: 'R', group: 'hitting', stat: 'runs' },
   { label: 'HR', group: 'hitting', stat: 'homeRuns' },
   { label: 'RBI', group: 'hitting', stat: 'rbi' },
   { label: 'K', group: 'pitching', stat: 'strikeOuts' },
   { label: 'ERA', group: 'pitching', stat: 'era', lowest: true, decimals: 2, minimum: { stat: 'inningsPitched', value: 40 } },
-  { label: 'SV+H', group: 'pitching', value: stat => Number(stat.saves || 0) + Number(stat.holds || 0) - Number(stat.blownSaves || 0) },
-  { label: 'NSB', group: 'hitting', value: stat => Number(stat.stolenBases || 0) - Number(stat.caughtStealing || 0) },
+  { label: 'SV+H', group: 'pitching', value: stat => numberOrMissing(stat.saves) + numberOrMissing(stat.holds) - numberOrMissing(stat.blownSaves) },
+  { label: 'NSB', group: 'hitting', value: stat => numberOrMissing(stat.stolenBases) - numberOrMissing(stat.caughtStealing) },
   { label: 'AVG', group: 'hitting', stat: 'avg', decimals: 3, minimum: { stat: 'atBats', value: 100 } },
   { label: 'TB', group: 'hitting', stat: 'totalBases' },
   { label: 'BB', group: 'hitting', stat: 'baseOnBalls' },
@@ -27,7 +31,9 @@ const categories: readonly Category[] = [
   { label: 'BAA', group: 'pitching', stat: 'avg', lowest: true, decimals: 3, minimum: { stat: 'inningsPitched', value: 40 } },
 ];
 
-const teamAbbreviations: Readonly<Record<number, string>> = {
+export const categoryOrder = categories.map(({ label, group }) => ({ label, group }));
+
+export const teamAbbreviations: Readonly<Record<number, string>> = {
   108: 'LAA', 109: 'AZ', 110: 'BAL', 111: 'BOS', 112: 'CHC', 113: 'CIN', 114: 'CLE', 115: 'COL',
   116: 'DET', 117: 'HOU', 118: 'KC', 119: 'LAD', 120: 'WSH', 121: 'NYM', 133: 'ATH', 134: 'PIT',
   135: 'SD', 136: 'SEA', 137: 'SF', 138: 'STL', 139: 'TB', 140: 'TEX', 141: 'TOR', 142: 'MIN',
@@ -61,7 +67,7 @@ export function rankCategoryLeaders(stats: Readonly<Record<StatGroup, readonly M
     const ranked = stats[category.group].flatMap(split => {
       const stat = split.stat ?? {};
       if (!qualifies(stat, category.minimum)) return [];
-      const value = category.value ? category.value(stat) : Number(stat[category.stat ?? '']);
+      const value = category.value ? category.value(stat) : numberOrMissing(stat[category.stat ?? '']);
       return Number.isFinite(value) ? [{ split, value }] : [];
     }).sort((a, b) => category.lowest ? a.value - b.value : b.value - a.value);
 

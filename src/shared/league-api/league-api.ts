@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { leagueApiConfig } from './league-api-config';
-import type { LeagueDto, MlbBattingTotals, MlbPitchingTotals, MlbStatsPage, SeasonDto, SeasonTeamDto, TeamRosterDto } from './league-api-dtos';
+import type { CategoryLeadersDto, LeagueDto, MlbBattingTotals, MlbPitchingTotals, MlbStatsPage, SeasonDto, SeasonTeamDto, TeamRosterDto } from './league-api-dtos';
 
 export interface LeagueApiConfig {
   source: 'static' | 'api';
@@ -10,6 +10,7 @@ export interface LeagueApiConfig {
   league: string;
   rosterSeason: number;
   staticFallback: boolean;
+  homeCategoryLeaders?: boolean;
 }
 
 export const LEAGUE_API_CONFIG = new InjectionToken<LeagueApiConfig>('League API config', {
@@ -38,6 +39,10 @@ export class LeagueApi {
     });
     this.requests.set(year, request);
     return request;
+  }
+
+  categoryLeaders(season: number) {
+    return this.get<CategoryLeadersDto>('/category-leaders', { season });
   }
 
   batting(season: number, mlbId: number) {
