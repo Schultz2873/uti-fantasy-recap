@@ -872,7 +872,9 @@
 .home-leaders-picker select {
   appearance: none;
   color-scheme: dark;
-  padding-inline: 12px 32px;
+  padding: 0 32px 0 12px;
+  line-height: normal;
+  align-items: center;
 }
 
 .home-leaders-season {
@@ -892,8 +894,24 @@
   content: '';
   position: absolute;
   inset-inline-end: 13px;
-  top: 13px;
+  top: 50%;
+  translate: 0 -65%;
   pointer-events: none;
+}
+
+.home-leaders-picker.is-loading::after {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  translate: 0 -50%;
+  animation: home-leaders-spin 720ms linear 120ms infinite;
+}
+
+@keyframes home-leaders-spin {
+  to { transform: rotate(405deg); }
+
 }
 
 .home-leaders-step {
@@ -948,6 +966,10 @@
 @media (prefers-reduced-motion: reduce) {
   .home-leaders-control {
     transition: none;
+  }
+
+  .home-leaders-picker.is-loading::after {
+    animation: none;
   }
 }
 

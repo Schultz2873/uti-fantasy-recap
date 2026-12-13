@@ -2,37 +2,37 @@
   <div class="ui-panel-head">
     <h2 id="mlbLeadersTitle">MLB Leaders</h2>
     <div class="home-leaders-controls" role="group" aria-label="Leaderboard filters">
-      <div class="home-leaders-picker">
+      <div class="home-leaders-picker" [class.is-loading]="loading() && hasCards()">
         <select class="home-leaders-control home-leaders-season" aria-label="MLB season"
-          #year [value]="season()" (change)="changeSeason(year.value)">
+          #year [value]="displayed().season" (change)="changeSeason(year)">
           @for (option of seasons; track option) {
-            <option [value]="option" [selected]="option === season()">{{ option }} Season</option>
+            <option [value]="option" [selected]="option === displayed().season">{{ option }} Season</option>
           }
         </select>
       </div>
       @if (weeklyEnabled) {
         <div class="home-leaders-picker">
           <select class="home-leaders-control" aria-label="Leaderboard view"
-            #view [value]="mode()" (change)="changeMode(view.value)">
-            <option value="season" [selected]="mode() === 'season'">Full Season</option>
-            <option value="week" [selected]="mode() === 'week'">Fantasy Week</option>
+            #view [value]="displayed().mode" (change)="changeMode(view)">
+            <option value="season" [selected]="displayed().mode === 'season'">Full Season</option>
+            <option value="week" [selected]="displayed().mode === 'week'">Fantasy Week</option>
           </select>
         </div>
-        @if (mode() === 'week' && periods().length) {
+        @if (displayed().mode === 'week' && displayed().periods.length) {
           <div class="home-leaders-week-controls" role="group" aria-label="Fantasy week navigation">
             <button type="button" class="home-leaders-control home-leaders-step"
               aria-label="Previous fantasy week" [disabled]="index() <= 0" (click)="stepWeek(-1)">
               <span aria-hidden="true"></span>
             </button>
             <div class="home-leaders-picker">
-              <select class="home-leaders-control" aria-label="Fantasy week" #week (change)="changeWeek(+week.value)">
-                @for (option of periods(); track option.number) {
-                  <option [value]="option.number" [selected]="option.number === period()?.number">Week {{ option.number }}</option>
+              <select class="home-leaders-control" aria-label="Fantasy week" #week [value]="displayed().period?.number ?? ''" (change)="changeWeek(week)">
+                @for (option of displayed().periods; track option.number) {
+                  <option [value]="option.number" [selected]="option.number === displayed().period?.number">Week {{ option.number }}</option>
                 }
               </select>
             </div>
             <button type="button" class="home-leaders-control home-leaders-step"
-              aria-label="Next fantasy week" [disabled]="index() >= periods().length - 1" (click)="stepWeek(1)">
+              aria-label="Next fantasy week" [disabled]="index() >= displayed().periods.length - 1" (click)="stepWeek(1)">
               <span aria-hidden="true"></span>
             </button>
           </div>
@@ -40,26 +40,27 @@
       }
     </div>
   </div>
-  @if (mode() === 'week') {
-    @if (period(); as selected) {
+  @if (displayed().mode === 'week') {
+    @if (displayed().period; as selected) {
       <p class="ui-panel-note">
         <span id="weeklyLeaderRange">{{ selected.startsAt | date:'MMM d, y, h:mm a' }} – {{ selected.endsAt | date:'MMM d, y, h:mm a' }}</span>
         @if (selected.extended) { <span> · Extended period</span> }
         @if (selected.playoff) { <span> · Playoffs</span> }
-        @if (season() === 2027) { <span> · Provisional schedule</span> }
+        @if (displayed().season === 2027) { <span> · Provisional schedule</span> }
       </p>
       <p class="ui-panel-note">Current fantasy ownership
-        @if (rosterDate(); as date) { <span> · Roster snapshot {{ date }}</span> }
+        @if (displayed().rosterDate; as date) { <span> · Roster snapshot {{ date }}</span> }
       </p>
     }
   } @else {
     <p class="ui-panel-note" id="weeklyLeaderRange">Category leaders and the UTI team that owns them</p>
   }
 </div>
-@if (message(); as status) {
-  <p class="ui-panel-note" role="status">{{ status }}</p>
-} @else {
-  <div class="home-leader-groups" id="weeklyLeadersGrid">
+@if (loading() && !hasCards()) {
+  <p class="ui-panel-note" role="status">Loading category leaders…</p>
+}
+@if (hasCards()) {
+  <div class="home-leader-groups" id="weeklyLeadersGrid" [attr.aria-busy]="loading()">
     @for (group of groups(); track group.title) {
       <section [attr.aria-label]="group.title" class="home-leader-group">
         <h3>{{ group.title }}</h3>
@@ -71,4 +72,7 @@
       </section>
     }
   </div>
+}
+@if (message(); as status) {
+  <p class="ui-panel-note" role="status">{{ status }}</p>
 }

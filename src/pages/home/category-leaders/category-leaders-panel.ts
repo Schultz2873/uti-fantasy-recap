@@ -4,6 +4,23 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { CategoryLeaderCard } from './category-leader-card';
 import { CategoryLeadersData, type CategoryLeaders } from './category-leaders-data';
 
+type View = 'season' | 'week';
+
+interface Selection {
+  season: number;
+  mode: View;
+  week?: number;
+}
+
+interface Leaderboard {
+  season: number;
+  mode: View;
+  periods: FantasyScoringPeriod[];
+  period: FantasyScoringPeriod | null;
+  rosterDate: string | null;
+  leaders: CategoryLeaders;
+}
+
 @Component({
   selector: '[uti-category-leaders]',
   standalone: true,
@@ -15,104 +32,129 @@ import { CategoryLeadersData, type CategoryLeaders } from './category-leaders-da
 export class CategoryLeadersPanel {
   private readonly data = inject(CategoryLeadersData);
   protected readonly weeklyEnabled = this.data.fantasyPeriodsEnabled;
-  protected readonly season = signal(this.data.season);
   protected readonly seasons = Array.from({ length: this.data.season - 2022 + (this.weeklyEnabled ? 1 : 0) },
     (_, index) => 2023 + index).reverse();
-  protected readonly mode = signal<'season' | 'week'>('season');
-  protected readonly periods = signal<FantasyScoringPeriod[]>([]);
-  protected readonly period = signal<FantasyScoringPeriod | null>(null);
-  protected readonly rosterDate = signal<string | null>(null);
-  protected readonly index = computed(() => this.periods().findIndex(item => item.number === this.period()?.number));
+  protected readonly displayed = signal<Leaderboard>({
+    season: this.data.season, mode: 'season', periods: [], period: null, rosterDate: null, leaders: [],
+  });
+  protected readonly index = computed(() => {
+    const { periods, period } = this.displayed();
+    return periods.findIndex(item => item.number === period?.number);
+  });
+  protected readonly loading = signal(true);
+  protected readonly message = signal('');
+  protected readonly hasCards = computed(() => {
+    const { mode, leaders } = this.displayed();
+    return mode === 'week' ? leaders.length > 0 : leaders.some(entry => entry.value !== 'N/A');
+  });
+  private readonly seasonCache = new Map<number, CategoryLeaders>();
+  private requested: Selection = { season: this.data.season, mode: 'season' };
   private request?: AbortController;
-  private readonly leaders = signal<CategoryLeaders>([]);
   protected readonly groups = computed(() => {
-    const entries = this.leaders().map((leader, index) => ({ leader, index }));
+    const entries = this.displayed().leaders.map((leader, index) => ({ leader, index }));
     return [
       { title: 'Hitting', entries: entries.filter(({ leader }) => leader.group === 'hitting') },
       { title: 'Pitching', entries: entries.filter(({ leader }) => leader.group === 'pitching') },
     ];
   });
-  protected readonly message = signal('Loading category leaders…');
-
   constructor() {
     inject(DestroyRef).onDestroy(() => this.request?.abort());
-    afterNextRender(() => void this.load(true));
+    afterNextRender(() => void this.load(this.requested, true));
   }
 
-  protected changeSeason(value: string) {
-    this.season.set(Number(value));
-    void this.load();
+  protected changeSeason(select: HTMLSelectElement) {
+    const season = Number(select.value);
+    select.value = String(this.displayed().season);
+    void this.load({ season, mode: this.requested.mode });
   }
 
-  protected changeMode(value: string) {
-    this.mode.set(value === 'week' ? 'week' : 'season');
-    void this.load();
+  protected changeMode(select: HTMLSelectElement) {
+    const mode = select.value === 'week' ? 'week' : 'season';
+    select.value = this.displayed().mode;
+    void this.load({ season: this.requested.season, mode });
   }
 
-  protected changeWeek(number: number) {
-    this.period.set(this.periods().find(item => item.number === number) ?? null);
-    void this.load(false, true);
+  protected changeWeek(select: HTMLSelectElement) {
+    const week = Number(select.value);
+    select.value = String(this.displayed().period?.number);
+    this.selectWeek(week);
   }
 
   protected stepWeek(direction: number) {
-    const neighbor = this.periods()[this.index() + direction];
-    if (neighbor) this.changeWeek(neighbor.number);
+    const { periods, season } = this.displayed();
+    const index = this.requested.season === season && this.requested.week !== undefined
+      ? periods.findIndex(item => item.number === this.requested.week) : this.index();
+    const neighbor = periods[index + direction];
+    if (neighbor) this.selectWeek(neighbor.number);
   }
 
-  private async load(initial = false, keepSchedule = false) {
+  private selectWeek(week: number) {
+    const { season, periods } = this.displayed();
+    void this.load({ season, mode: 'week', week }, false, periods);
+  }
+
+  private async load(selection: Selection, initial = false, schedule?: FantasyScoringPeriod[]) {
     this.request?.abort();
     const { signal } = (this.request = new AbortController());
-    this.leaders.set([]);
-    this.rosterDate.set(null);
-    this.message.set('Loading category leaders…');
-    if (!keepSchedule) {
-      this.periods.set([]);
-      this.period.set(null);
-    }
+    this.requested = selection;
+    this.loading.set(true);
+    this.message.set('');
+
     try {
       const now = Date.now();
+      const activeAt = (period: FantasyScoringPeriod) =>
+        Date.parse(period.startsAt) <= now && now < Date.parse(period.endsAt);
+      let { season, mode, week } = selection;
       if (initial && this.weeklyEnabled) {
         const year = new Date(now).getFullYear();
         const periods = await this.data.schedule(year, signal).catch(() => []);
         if (signal.aborted) return;
-        const active = periods.find(item => Date.parse(item.startsAt) <= now && now < Date.parse(item.endsAt));
-        if (periods.length && now < Date.parse(periods[0].startsAt)) this.season.set(year - 1);
+        const active = periods.find(activeAt);
+        if (periods.length && now < Date.parse(periods[0].startsAt)) season = year - 1;
         if (active) {
-          this.season.set(year);
-          this.mode.set('week');
-          this.periods.set(periods);
-          this.period.set(active);
-          keepSchedule = true;
+          season = year;
+          mode = 'week';
+          week = active.number;
+          schedule = periods;
         }
       }
-      const season = this.season();
-      if (this.mode() === 'season') {
-        const leaders = await this.data.load(signal, season);
+
+      if (mode === 'season') {
+        const leaders = this.seasonCache.get(season) ?? await this.data.load(signal, season);
         if (signal.aborted) return;
-        this.leaders.set(leaders);
-        this.message.set(leaders.every(entry => entry.value === 'N/A')
-          ? 'MLB category leaders are unavailable for this season.' : '');
+        if (leaders.some(entry => entry.value !== 'N/A')) this.seasonCache.set(season, leaders);
+        this.publish({ season, mode, leaders, periods: [], period: null, rosterDate: null },
+          leaders.every(entry => entry.value === 'N/A') ? 'MLB category leaders are unavailable for this season.' : '');
         return;
       }
-      if (!keepSchedule) {
-        const periods = await this.data.schedule(season, signal);
-        if (signal.aborted) return;
-        this.periods.set(periods);
-        this.period.set(periods.find(item => Date.parse(item.startsAt) <= now && now < Date.parse(item.endsAt))
-          ?? periods.filter(item => Date.parse(item.endsAt) <= now).pop() ?? periods[0] ?? null);
-      }
-      const period = this.period();
-      if (!period) {
-        this.message.set('Fantasy week data is unavailable for this season.');
-        return;
-      }
-      const result = await this.data.loadPeriod(season, period.number, signal);
+
+      const periods = schedule ?? await this.data.schedule(season, signal);
       if (signal.aborted) return;
-      this.leaders.set(result.leaders);
-      this.rosterDate.set(result.currentRoster?.observedOn ?? null);
-      this.message.set(result.leaders.length ? '' : 'MLB statistics are unavailable for this fantasy week.');
+      const period = periods.find(item => item.number === week) ?? periods.find(activeAt)
+        ?? periods.filter(item => Date.parse(item.endsAt) <= now).pop() ?? periods[0] ?? null;
+      if (!period) {
+        this.publish({ season, mode, periods, period, leaders: [], rosterDate: null },
+          'Fantasy week data is unavailable for this season.');
+        return;
+      }
+      const { leaders, currentRoster } = await this.data.loadPeriod(season, period.number, signal);
+      if (signal.aborted) return;
+      this.publish({ season, mode, periods, period, leaders, rosterDate: currentRoster?.observedOn ?? null },
+        leaders.length ? '' : 'MLB statistics are unavailable for this fantasy week.');
     } catch {
-      if (!signal.aborted) this.message.set('MLB category leaders could not load right now.');
+      if (!signal.aborted) {
+        const { season, mode } = this.displayed();
+        this.requested = { season, mode };
+        this.message.set('MLB category leaders could not load right now.');
+      }
+    } finally {
+      if (!signal.aborted) this.loading.set(false);
     }
+  }
+
+  private publish(leaderboard: Leaderboard, message: string) {
+    this.requested = { season: leaderboard.season, mode: leaderboard.mode };
+    this.displayed.set(leaderboard);
+    this.message.set(message);
   }
 }
