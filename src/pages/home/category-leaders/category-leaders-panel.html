@@ -18,8 +18,7 @@
             <option value="week" [selected]="displayed().mode === 'week'">Fantasy Week</option>
           </select>
         </div>
-        <p class="ui-panel-note" [attr.id]="displayed().mode === 'season' ? 'weeklyLeaderRange' : null">Category leaders and their current UTI owners</p>
-  @if (displayed().mode === 'week' && displayed().periods.length) {
+        @if (displayed().mode === 'week' && displayed().periods.length) {
           <div class="home-leaders-week-controls" role="group" aria-label="Fantasy week navigation">
             <button type="button" class="home-leaders-control home-leaders-step"
               aria-label="Previous fantasy week" [disabled]="index() <= 0" (click)="stepWeek(-1)">
@@ -41,18 +40,21 @@
       }
     </div>
   </div>
-  @if (displayed().mode === 'week') {
-    @if (displayed().period; as selected) {
-      <p class="ui-panel-note">
-        <span id="weeklyLeaderRange">{{ selected.startsAt | date:'MMM d, y, h:mm a' }} – {{ selected.endsAt | date:'MMM d, y, h:mm a' }}</span>
-        @if (selected.extended) { <span> · Extended period</span> }
-        @if (selected.playoff) { <span> · Playoffs</span> }
-        @if (displayed().season === 2027) { <span> · Provisional schedule</span> }
-      </p>
+  <p class="ui-panel-note">Category leaders and their current UTI owners</p>
+  @if (displayed().period; as selected) {
+    <div class="home-leaders-period ui-panel-note">
+      <span id="weeklyLeaderRange" tabindex="0"
+        [title]="selected.startsAt + ' – ' + selected.endsAt"
+        [attr.aria-label]="selected.startsAt + ' to ' + selected.endsAt">
+        {{ selected.startsAt | date:'MMM d' }} – {{ selected.endsAt | date:'MMM d, y' }}
+      </span>
+      @if (selected.extended) { <span class="home-leaders-period-badge">Extended Week</span> }
+      @if (selected.playoff) { <span class="home-leaders-period-badge">Playoffs</span> }
+      @if (displayed().season === 2027) { <span class="home-leaders-period-badge">Provisional schedule</span> }
       @if (displayed().rosterDate; as date) {
-        <p class="ui-panel-note">Roster snapshot {{ date }}</p>
+        <span class="home-leaders-roster-date">Roster snapshot {{ date }}</span>
       }
-    }
+    </div>
   }
 </div>
 @if (loading() && !hasCards()) {
@@ -71,6 +73,22 @@
       </section>
     }
   </div>
+}
+@if (photoCredits().length) {
+  <details class="home-leaders-photo-credits ui-panel-note">
+    <summary>Photo credits</summary>
+    <ul>
+      @for (photo of photoCredits(); track photo.source) {
+        <li><a [href]="photo.source">{{ photo.title }}</a> · {{ photo.artist }} ·
+          @if (photo.licenseUrl) {
+            <a [href]="photo.licenseUrl">{{ photo.license }}</a>
+          } @else {
+            {{ photo.license }}
+          }
+        </li>
+      }
+    </ul>
+  </details>
 }
 @if (message(); as status) {
   <p class="ui-panel-note" role="status">{{ status }}</p>

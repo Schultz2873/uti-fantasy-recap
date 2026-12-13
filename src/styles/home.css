@@ -810,6 +810,41 @@
   --home-leader-slate: color-mix(in srgb, var(--color-surface-solid), white 5%);
 }
 
+.home-leaders-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.home-leaders-period #weeklyLeaderRange {
+  width: auto;
+  white-space: nowrap;
+}
+
+.home-leaders-period-badge {
+  border-radius: var(--radius-pill);
+  padding: 1px 7px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: .72rem;
+  font-weight: 600;
+}
+
+.home-leaders-roster-date {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.home-leaders-photo-credits {
+  margin-top: 8px;
+}
+
+.home-leaders-photo-credits summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
 .home-leaders-header .ui-panel-head {
   align-items: center;
   gap: 8px 12px;

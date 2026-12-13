@@ -1,3 +1,4 @@
+import { PlayerPhotoResolver } from '../../../shared/player-photo-resolver';
 import { RouterLink } from '@angular/router';
 import { TeamProfileDirectory } from '../../../shared/team-profile-directory';
 import { mlbHeadshot, mlbHeadshotPlaceholder } from '../../../shared/player-headshot';
@@ -12,6 +13,7 @@ import type { CategoryLeaders } from './category-leaders-data';
   templateUrl: './category-leader-card.html',
 })
 export class CategoryLeaderCard {
+  private readonly photos = inject(PlayerPhotoResolver);
   private readonly profiles = inject(TeamProfileDirectory);
   protected readonly ownerQuery = computed(() => this.profiles.profileQuery(this.player().owner));
 
@@ -27,6 +29,8 @@ export class CategoryLeaderCard {
   private readonly failedPhotos = signal<ReadonlySet<string>>(new Set());
   protected readonly photo = computed(() => {
     const { id, photo: url } = this.player();
+    const licensed = this.photos.photo(id);
+    if (licensed && !this.failedPhotos().has(licensed.url)) return licensed.url;
     if (!url || !this.failedPhotos().has(url)) return url;
     if (id) {
       const official = mlbHeadshot(id, 120);

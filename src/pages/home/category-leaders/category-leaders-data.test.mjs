@@ -62,7 +62,7 @@ test('Home uses the database observation and role-specific owner without overlay
   assert.equal(legacy.mock.callCount(), 0);
   assert.equal(batting.players[0].team, 'ATH');
   assert.equal(batting.players[0].ownerLogo, 'hit.svg');
-  assert.match(batting.players[0].photo, /a\.espncdn\.com.*39832\.png$/);
+  assert.match(batting.players[0].photo, /people\/660271\/headshot/);
   assert.equal(pitching.players[0].owner, '');
 });
 
