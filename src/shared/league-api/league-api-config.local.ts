@@ -5,4 +5,5 @@ export const leagueApiConfig = {
   rosterSeason: 2027,
   staticFallback: true,
   homeCategoryLeaders: true,
+  fantasyPeriodLeaders: true,
 } as const;

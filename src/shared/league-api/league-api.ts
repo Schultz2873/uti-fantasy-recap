@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { leagueApiConfig } from './league-api-config';
-import type { CategoryLeadersDto, LeagueDto, MlbBattingTotals, MlbPitchingTotals, MlbStatsPage, SeasonDto, SeasonTeamDto, TeamRosterDto } from './league-api-dtos';
+import type { CategoryLeadersDto, FantasyPeriodLeadersDto, FantasyPeriodScheduleDto, LeagueDto, MlbBattingTotals, MlbPitchingTotals, MlbStatsPage, SeasonDto, SeasonTeamDto, TeamRosterDto } from './league-api-dtos';
 
 export interface LeagueApiConfig {
   source: 'static' | 'api';
@@ -11,6 +11,7 @@ export interface LeagueApiConfig {
   rosterSeason: number;
   staticFallback: boolean;
   homeCategoryLeaders?: boolean;
+  fantasyPeriodLeaders?: boolean;
 }
 
 export const LEAGUE_API_CONFIG = new InjectionToken<LeagueApiConfig>('League API config', {
@@ -43,6 +44,14 @@ export class LeagueApi {
 
   categoryLeaders(season: number) {
     return this.get<CategoryLeadersDto>('/category-leaders', { season });
+  }
+
+  fantasyPeriods(season: number) {
+    return this.get<FantasyPeriodScheduleDto>('/fantasy-periods', { season });
+  }
+
+  fantasyPeriodLeaders(season: number, period: number) {
+    return this.get<FantasyPeriodLeadersDto>('/fantasy-period-leaders', { season, period });
   }
 
   batting(season: number, mlbId: number) {

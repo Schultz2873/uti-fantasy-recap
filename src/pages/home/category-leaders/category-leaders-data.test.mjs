@@ -30,12 +30,12 @@ const { CategoryLeadersData } = await import(service);
 const { LeagueApi, LEAGUE_API_CONFIG } = await import(apiModule);
 hooks.deregister();
 
-function fixture(t, result, homeCategoryLeaders = true) {
+function fixture(t, result, homeCategoryLeaders = true, weekly = {}) {
   const calls = [];
   const injector = createEnvironmentInjector([
     CategoryLeadersData,
-    { provide: LEAGUE_API_CONFIG, useValue: { homeCategoryLeaders } },
-    { provide: LeagueApi, useValue: { categoryLeaders(season) { calls.push(season); return result(season); } } },
+    { provide: LEAGUE_API_CONFIG, useValue: { homeCategoryLeaders, fantasyPeriodLeaders: true } },
+    { provide: LeagueApi, useValue: { ...weekly, categoryLeaders(season) { calls.push(season); return result(season); } } },
     { provide: DOCUMENT, useValue: { defaultView: {
       FANTASY_OWNERS: { 'Test Player': 'Static Owner' }, TEAM_LOGOS: { 'Hitting Owner': 'hit.svg', 'Static Owner': 'static.svg' },
     } } },
@@ -101,4 +101,21 @@ test('Home falls back to the complete legacy source when the API is unavailable,
   }
   assert.equal(requests.length, 8);
   assert.ok(requests.every(url => url.hostname === 'statsapi.mlb.com'));
+});
+
+test('Fantasy Week uses its own schedule and never falls back to season totals', async t => {
+  const legacy = t.mock.method(globalThis, 'fetch', () => { throw Error('unexpected legacy request'); });
+  const { service, calls } = fixture(t, () => { throw Error('unexpected season request'); }, true, {
+    fantasyPeriods: season => of({ season, periods: season === 2026 ? [{ number: 1 }] : [] }),
+    fantasyPeriodLeaders: (season, period) => period === 1
+      ? of({ season, period: { number: 1 }, leaders: [] })
+      : throwError(() => Error('week API unavailable')),
+  });
+  const { signal } = new AbortController();
+  assert.deepEqual(await service.schedule(2025, signal), []);
+  assert.deepEqual(await service.schedule(2026, signal), [{ number: 1 }]);
+  assert.deepEqual(await service.loadPeriod(2026, 1, signal), { leaders: [], currentRoster: null });
+  await assert.rejects(service.loadPeriod(2026, 2, signal), /week API unavailable/);
+  assert.deepEqual(calls, []);
+  assert.equal(legacy.mock.callCount(), 0);
 });

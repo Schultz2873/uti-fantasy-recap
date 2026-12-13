@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { fetchSeasonStats } from '../../../domain/mlb/season-stats';
 import { firstValueFrom, fromEvent, takeUntil } from 'rxjs';
 import { LEAGUE_API_CONFIG, LeagueApi } from '../../../shared/league-api/league-api';
+import type { CategoryLeadersDto } from '../../../shared/league-api/league-api-dtos';
 import { categoryOrder, rankCategoryLeaders, teamAbbreviations } from './leader-rankings';
 
 type RosterName = string | Partial<Record<'name' | 'playerName' | 'fullName' | 'player' | 'Player' | 'Name', string>>;
@@ -54,36 +55,43 @@ export class CategoryLeadersData {
   private readonly config = inject(LEAGUE_API_CONFIG);
   readonly season = this.getSeason();
 
-  async load(signal: AbortSignal) {
+  readonly fantasyPeriodsEnabled = this.config.fantasyPeriodLeaders === true;
+
+  async schedule(season: number, signal: AbortSignal) {
     signal.throwIfAborted();
-    if (this.season < 2023) return [];
+    const schedule = await firstValueFrom(this.api.fantasyPeriods(season).pipe(takeUntil(fromEvent(signal, 'abort'))));
+    return schedule.season === season ? schedule.periods : [];
+  }
+
+  async loadPeriod(season: number, number: number, signal: AbortSignal) {
+    signal.throwIfAborted();
+    const response = await firstValueFrom(this.api.fantasyPeriodLeaders(season, number)
+      .pipe(takeUntil(fromEvent(signal, 'abort'))));
+    if (response.season !== season || response.period?.number !== number || !this.complete(response.leaders)) {
+      return { leaders: [], currentRoster: null };
+    }
+    return { leaders: this.decorateLeaders(response.leaders), currentRoster: response.currentRoster };
+  }
+
+  async load(signal: AbortSignal, season = this.season) {
+    signal.throwIfAborted();
+    if (season < 2023) return [];
     if (this.config.homeCategoryLeaders) {
       try {
-        const page = await firstValueFrom(this.api.categoryLeaders(this.season)
+        const page = await firstValueFrom(this.api.categoryLeaders(season)
           .pipe(takeUntil(fromEvent(signal, 'abort'))));
-        const complete = Array.isArray(page.leaders) && page.leaders.length === categoryOrder.length
-          && page.leaders.every((leader, index) => leader.label === categoryOrder[index].label
-            && leader.group === categoryOrder[index].group && Array.isArray(leader.players)
-            && (leader.value === 'N/A' || leader.players.length > 0));
         const observation = page.observation;
-        if (page.season === this.season && observation?.id && observation.source === 'MLB_STATS_API'
-            && Number.isFinite(Date.parse(observation.observedAt)) && complete) {
-          return page.leaders.map(leader => ({
-            ...leader,
-            players: (leader.players.length ? leader.players : [{ name: 'N/A' }]).map(player => {
-              if (!('id' in player)) return this.decorate(player.name, '', '', undefined);
-              const team = teamAbbreviations[player.mlbClubId] || player.mlbClubAbbreviation || player.mlbClubName;
-              return this.decorate(player.name, team, player.owner ?? '', player.id);
-            }),
-          }));
+        if (page.season === season && observation?.id && observation.source === 'MLB_STATS_API'
+            && Number.isFinite(Date.parse(observation.observedAt)) && this.complete(page.leaders)) {
+          return this.decorateLeaders(page.leaders);
         }
       } catch {
         signal.throwIfAborted();
       }
     }
     const [hitting, pitching] = await Promise.all([
-      fetchSeasonStats('hitting', this.season, signal),
-      fetchSeasonStats('pitching', this.season, signal),
+      fetchSeasonStats('hitting', season, signal),
+      fetchSeasonStats('pitching', season, signal),
     ]);
     const owners = ownership(this.snapshots?.FANTASY_OWNERS);
     return rankCategoryLeaders({ hitting, pitching }).map(leader => ({
@@ -93,6 +101,24 @@ export class CategoryLeadersData {
         const alias = name === 'jacob latz' ? 'jake latz' : name;
         const owner = owners.get(alias) || owners.get(name) || '';
         return this.decorate(player.name, player.team, owner, player.id);
+      }),
+    }));
+  }
+
+  private complete(leaders: CategoryLeadersDto['leaders']) {
+    return Array.isArray(leaders) && leaders.length === categoryOrder.length
+      && leaders.every((leader, index) => leader.label === categoryOrder[index].label
+        && leader.group === categoryOrder[index].group && Array.isArray(leader.players)
+        && (leader.value === 'N/A' || leader.players.length > 0));
+  }
+
+  private decorateLeaders(leaders: CategoryLeadersDto['leaders']) {
+    return leaders.map(leader => ({
+      ...leader,
+      players: (leader.players.length ? leader.players : [{ name: 'N/A' }]).map(player => {
+        if (!('id' in player)) return this.decorate(player.name, '', '', undefined);
+        const team = teamAbbreviations[player.mlbClubId] || player.mlbClubAbbreviation || player.mlbClubName;
+        return this.decorate(player.name, team, player.owner ?? '', player.id);
       }),
     }));
   }

@@ -112,3 +112,26 @@ export interface TeamRosterDto {
   sourceSystem: string;
   entries: RosterEntryDto[];
 }
+
+export interface FantasyScoringPeriod {
+  number: number;
+  startsAt: string;
+  endsAt: string;
+  playoff: boolean;
+  extended: boolean;
+  gameCount: number;
+  minimumAb: number;
+  minimumOuts: number;
+}
+
+export interface FantasyPeriodScheduleDto {
+  season: number;
+  periods: FantasyScoringPeriod[];
+}
+
+export interface FantasyPeriodLeadersDto {
+  season: number;
+  period: FantasyScoringPeriod | null;
+  currentRoster: { id: string; season: number; observedOn: string } | null;
+  leaders: CategoryLeadersDto['leaders'];
+}

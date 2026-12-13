@@ -48,3 +48,7 @@ Keep the Phase 6A frontend change off `main` until the Railway API flag is enabl
 ## Phase 6C · PostgreSQL Home MLB leaders
 
 The Phase 6C release build requests category leaders from the production league API at `https://api.utifantasybaseball.com/api/v1`. It falls back to both legacy MLB groups together if the database response fails or is incomplete. Seasons before 2023 make no category leader requests. The 2022 archive remains standings-only. Database leader owners come from the latest UTI roster snapshot by MLB ID and fantasy role. Home cards, season selection and trade inputs retain their existing layouts and behavior. See `PHASE-6C-PLAN.md` in the standalone backend checkout for formulas and the local verification.
+
+## Phase 6D fantasy-week category leaders
+
+Local integration adds the Home season and view selectors and makes 2026 Fantrax periods available through the local API configuration. The existing cards and full-season fallback remain in place. Fantasy Week shows its own loading, unavailable and error states and uses current role-specific fantasy ownership. The production frontend weekly flag stays disabled pending rollout. See the backend Phase 6D plan for the schedule and qualification rules.
