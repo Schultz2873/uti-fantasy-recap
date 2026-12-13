@@ -9,7 +9,6 @@ import { CategoryLeadersData, type CategoryLeaders } from './category-leaders-da
   providers: [CategoryLeadersData],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category-leaders-panel.html',
-  host: { '[hidden]': 'noStats()' },
 })
 export class CategoryLeadersPanel {
   private readonly data = inject(CategoryLeadersData);
@@ -23,7 +22,6 @@ export class CategoryLeadersPanel {
     ];
   });
   protected readonly message = signal('Loading category leaders…');
-  protected readonly noStats = signal(false);
 
   constructor() {
     const controller = new AbortController();
@@ -35,9 +33,8 @@ export class CategoryLeadersPanel {
     try {
       const leaders = await this.data.load(signal);
       if (signal.aborted) return;
-      this.noStats.set(leaders.every(entry => entry.value === 'N/A'));
       this.leaders.set(leaders);
-      this.message.set('');
+      this.message.set(leaders.every(entry => entry.value === 'N/A') ? 'MLB category leaders are unavailable for this season.' : '');
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);

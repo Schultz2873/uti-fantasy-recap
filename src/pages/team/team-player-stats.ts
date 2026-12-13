@@ -107,6 +107,8 @@ export function battingMetrics(stats: MlbBattingTotals) {
     { label: 'Caught stealing', value: stats.caughtStealing }, { label: 'Games', value: stats.gamesPlayed },
     { label: 'Plate appearances', value: stats.plateAppearances }, { label: 'At-bats', value: stats.atBats },
     { label: 'Total bases', value: stats.totalBases }, { label: 'Walks', value: stats.baseOnBalls },
+    { label: 'Doubles', value: stats.doubles ?? null }, { label: 'Triples', value: stats.triples ?? null },
+    { label: 'Hit by pitch', value: stats.hitByPitch ?? null }, { label: 'Sacrifice flies', value: stats.sacrificeFlies ?? null },
     { label: 'Strikeouts', value: stats.strikeOuts },
   ];
 }
@@ -119,6 +121,7 @@ export function pitchingMetrics(stats: MlbPitchingTotals) {
     { label: 'Earned runs', value: stats.earnedRuns }, { label: 'Wins', value: stats.wins },
     { label: 'Losses', value: stats.losses }, { label: 'Quality starts', value: stats.qualityStarts },
     { label: 'Saves', value: stats.saves }, { label: 'Blown saves', value: stats.blownSaves },
+    { label: 'Holds', value: stats.holds ?? null },
     { label: 'Games', value: stats.gamesPitched }, { label: 'Starts', value: stats.gamesStarted },
     { label: 'Hits allowed', value: stats.hits }, { label: 'Walks', value: stats.baseOnBalls },
     { label: 'Opponent at-bats', value: stats.atBats },

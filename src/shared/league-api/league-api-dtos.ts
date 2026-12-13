@@ -23,6 +23,24 @@ export interface SeasonTeamDto {
   fantraxTeamId: string | null;
 }
 
+export interface CategoryLeadersDto {
+  season: number;
+  observation: MlbStatsObservation | null;
+  leaders: {
+    label: string;
+    group: 'hitting' | 'pitching';
+    value: string | number;
+    players: {
+      id: number;
+      name: string;
+      mlbClubId: number;
+      mlbClubName: string;
+      mlbClubAbbreviation: string;
+      owner: string | null;
+    }[];
+  }[];
+}
+
 export interface MlbStatsObservation {
   id: string;
   source: string;
@@ -45,6 +63,10 @@ export interface MlbBattingTotals {
   stolenBases: number | null;
   caughtStealing: number | null;
   totalBases: number | null;
+  hitByPitch?: number | null;
+  sacrificeFlies?: number | null;
+  doubles?: number | null;
+  triples?: number | null;
   strikeOuts: number | null;
   baseOnBalls: number | null;
 }
@@ -60,6 +82,7 @@ export interface MlbPitchingTotals {
   qualityStarts: number | null;
   saves: number | null;
   blownSaves: number | null;
+  holds?: number | null;
   strikeOuts: number | null;
   baseOnBalls: number | null;
   outs: number | null;

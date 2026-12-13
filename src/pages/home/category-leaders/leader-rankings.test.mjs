@@ -35,3 +35,15 @@ test('an empty season reports all categories as unavailable', () => {
   assert.equal(leaders.length, 12);
   assert.ok(leaders.every(leader => leader.value === 'N/A' && leader.players.length === 1));
 });
+
+test('missing raw inputs cannot become zeroes on the legacy fallback', () => {
+  const leaders = rankCategoryLeaders({
+    hitting: [player(1, 'Missing counts', { runs: null, stolenBases: 6 }), player(2, 'Real zero', { runs: 0 })],
+    pitching: [player(3, 'No holds recorded', { saves: 15, blownSaves: 2 })],
+  });
+  const byLabel = Object.fromEntries(leaders.map(entry => [entry.label, entry]));
+  assert.equal(byLabel.R.value, 0);
+  assert.equal(byLabel.R.players[0].id, 2);
+  assert.equal(byLabel.NSB.value, 'N/A');
+  assert.equal(byLabel['SV+H'].value, 'N/A');
+});
