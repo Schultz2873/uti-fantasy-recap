@@ -62,14 +62,18 @@ export class CategoryLeadersPanel {
     afterNextRender(() => void this.load(this.requested, true));
   }
 
+  protected supportsFantasyWeeks(season: number) {
+    return this.weeklyEnabled && season >= 2026;
+  }
+
   protected changeSeason(select: HTMLSelectElement) {
     const season = Number(select.value);
     select.value = String(this.displayed().season);
-    void this.load({ season, mode: this.requested.mode });
+    void this.load({ season, mode: this.supportsFantasyWeeks(season) ? this.requested.mode : 'season' });
   }
 
   protected changeMode(select: HTMLSelectElement) {
-    const mode = select.value === 'week' ? 'week' : 'season';
+    const mode = select.value === 'week' && this.supportsFantasyWeeks(this.requested.season) ? 'week' : 'season';
     select.value = this.displayed().mode;
     void this.load({ season: this.requested.season, mode });
   }

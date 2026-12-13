@@ -10,7 +10,7 @@
           }
         </select>
       </div>
-      @if (weeklyEnabled) {
+      @if (supportsFantasyWeeks(displayed().season)) {
         <div class="home-leaders-picker">
           <select class="home-leaders-control" aria-label="Leaderboard view"
             #view [value]="displayed().mode" (change)="changeMode(view)">

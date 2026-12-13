@@ -49,6 +49,8 @@ Keep the Phase 6A frontend change off `main` until the Railway API flag is enabl
 
 The Phase 6C release build requests category leaders from the production league API at `https://api.utifantasybaseball.com/api/v1`. It falls back to both legacy MLB groups together if the database response fails or is incomplete. Seasons before 2023 make no category leader requests. The 2022 archive remains standings-only. Database leader owners come from the latest UTI roster snapshot by MLB ID and fantasy role. Home cards, season selection and trade inputs retain their existing layouts and behavior. See `PHASE-6C-PLAN.md` in the standalone backend checkout for formulas and the local verification.
 
-## Phase 6D fantasy-week category leaders
+## Phase 6D · Fantasy-week category leaders
 
-Local integration adds the Home season and view selectors and makes 2026 Fantrax periods available through the local API configuration. The existing cards and full-season fallback remain in place. Fantasy Week shows its own loading, unavailable and error states and uses current role-specific fantasy ownership. The production frontend weekly flag stays disabled pending rollout. See the backend Phase 6D plan for the schedule and qualification rules.
+The V5 production API is live with 24 verified 2026 fantasy weeks and 26 provisional 2027 windows. The audit matched 288 cards and 812 leader entries, including current ownership by MLB ID and fantasy role. The production build enables Fantasy Week for 2026 and 2027 and retains Full Season for 2023–2026. The 2022 archive remains standings-only. Provisional weeks without completed games show an empty weekly state.
+
+Chrome verified the built Home controls against the live API, including desktop and mobile layouts, season caching, stable loading, headshots and current-owner Team links. All 92 frontend tests and the production build passed. Manual GitHub Pages publication and the published-site smoke test remain pending. See `PHASE-6D-PLAN.md` in the backend checkout for the audit, rollout and rollback.
