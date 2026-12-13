@@ -88,9 +88,16 @@ export class CategoryLeadersPanel {
   }
 
   protected changeMode(select: HTMLSelectElement) {
-    const mode = select.value === 'week' && this.supportsFantasyWeeks(this.requested.season) ? 'week' : 'season';
+    const mode = select.value === 'week' ? 'week' : 'season';
     select.value = this.displayed().mode;
-    void this.load({ season: this.requested.season, mode });
+    this.selectMode(mode);
+  }
+
+  protected selectMode(view: View) {
+    const season = this.requested.season;
+    const mode = this.supportsFantasyWeeks(season) ? view : 'season';
+    if (this.requested.mode === mode && !this.message()) return;
+    void this.load({ season, mode });
   }
 
   protected changeWeek(select: HTMLSelectElement) {

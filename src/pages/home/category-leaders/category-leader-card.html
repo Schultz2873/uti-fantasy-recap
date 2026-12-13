@@ -5,7 +5,7 @@
   @if (entry.players.length > 1) {
     <button class="home-leader-flip" type="button" [attr.data-tie-index]="tieIndex()"
       [attr.aria-label]="'Tied for the lead: showing ' + (tieIndex() + 1) + ' of ' + entry.players.length + '. Show the next one.'"
-      (click)="nextPlayer()">Tied {{ tieIndex() + 1 }}/{{ entry.players.length }} <span aria-hidden="true">›</span></button>
+      (click)="nextPlayer()"><span class="home-leader-tie-label" aria-hidden="true">Tied </span>{{ tieIndex() + 1 }}/{{ entry.players.length }} <span aria-hidden="true">›</span></button>
   }
   <span class="home-leader-value">{{ entry.value }}</span>
 </span>

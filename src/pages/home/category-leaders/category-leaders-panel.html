@@ -2,7 +2,7 @@
   <div class="ui-panel-head">
     <h2 id="mlbLeadersTitle">MLB Leaders</h2>
     <div class="home-leaders-controls" role="group" aria-label="Leaderboard filters">
-      <div class="home-leaders-picker" [class.is-loading]="loading() && hasCards()">
+      <div class="home-leaders-picker home-leaders-season-picker" [class.is-loading]="loading() && hasCards()">
         <select class="home-leaders-control home-leaders-season" aria-label="MLB season"
           #year [value]="displayed().season" (change)="changeSeason(year)">
           @for (option of seasons; track option) {
@@ -11,12 +11,16 @@
         </select>
       </div>
       @if (supportsFantasyWeeks(displayed().season)) {
-        <div class="home-leaders-picker">
+        <div class="home-leaders-picker home-leaders-view-picker">
           <select class="home-leaders-control" aria-label="Leaderboard view"
             #view [value]="displayed().mode" (change)="changeMode(view)">
             <option value="season" [selected]="displayed().mode === 'season'">Full Season</option>
             <option value="week" [selected]="displayed().mode === 'week'">Fantasy Week</option>
           </select>
+        </div>
+        <div class="home-leaders-view-toggle" role="group" aria-label="Leaderboard view">
+          <button type="button" [attr.aria-pressed]="displayed().mode === 'season'" (click)="selectMode('season')">Full Season</button>
+          <button type="button" [attr.aria-pressed]="displayed().mode === 'week'" (click)="selectMode('week')">Fantasy Week</button>
         </div>
         @if (displayed().mode === 'week' && displayed().periods.length) {
           <div class="home-leaders-week-controls" role="group" aria-label="Fantasy week navigation">
@@ -40,7 +44,7 @@
       }
     </div>
   </div>
-  <p class="ui-panel-note">Category leaders and their current UTI owners</p>
+  <p class="ui-panel-note home-leaders-subtitle">Category leaders and their current UTI owners</p>
   @if (displayed().period; as selected) {
     <div class="home-leaders-period ui-panel-note">
       <span id="weeklyLeaderRange" tabindex="0"
