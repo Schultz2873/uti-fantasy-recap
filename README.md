@@ -220,9 +220,10 @@ FantasyPros dynasty ratings:
 - Tests: `node --test scripts/rankings/fantasypros.test.mjs scripts/player-values/player-values.test.mjs`.
 
 Fantrax updates use the documented REST API with an identifying User-Agent.
-Store the account Secret ID in the GitHub Actions secret `FANTRAX_SECRET_ID`;
-the workflows pass it to league requests in the POST body. Do not commit it or
-put it in browser code. Public league endpoints also work without a credential.
+Set `FANTRAX_API_KEY` in the local process environment and GitHub Actions secrets
+for roster and weekly imports. League requests also accept an optional
+`FANTRAX_SECRET_ID`. Credentials travel in the POST body. Keep them out of
+URLs, logs, browser code and version control.
 
 - `scripts/fantrax/update-rosters.js` refreshes current rosters daily.
 - `scripts/fantrax/import-fantrax.js` imports completed weekly category totals on Mondays

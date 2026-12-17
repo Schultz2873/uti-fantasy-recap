@@ -26,6 +26,7 @@ jobs:
       - name: Update rosters for the team pages
         run: node scripts/fantrax/update-rosters.js
         env:
+          FANTRAX_API_KEY: ${{ secrets.FANTRAX_API_KEY }}
           FANTRAX_SECRET_ID: ${{ secrets.FANTRAX_SECRET_ID }}
 
       - name: Update MLB The Show ratings

@@ -1,7 +1,7 @@
 /*
   Imports completed weekly category totals through the documented Fantrax REST API.
   Run: node scripts/fantrax/import-fantrax.js
-  Optional authentication: FANTRAX_SECRET_ID (GitHub Actions secret). No browser cookie needed.
+  Requires FANTRAX_API_KEY. FANTRAX_SECRET_ID is optional for league requests.
   Preserves existing AB, H, and IP; excludes consolation games.
 */
 const fs = require("fs");

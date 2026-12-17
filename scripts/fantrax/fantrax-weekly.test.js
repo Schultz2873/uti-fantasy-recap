@@ -11,7 +11,54 @@ function matchup(away, home, awayScore = 10, homeScore = 6) {
   };
 }
 
+function withApiKey(t, key = "test-api-key") {
+  const previous = process.env.FANTRAX_API_KEY;
+  process.env.FANTRAX_API_KEY = key;
+  t.after(() => {
+    if (previous === undefined) delete process.env.FANTRAX_API_KEY;
+    else process.env.FANTRAX_API_KEY = previous;
+  });
+}
+
+test("missing Fantrax key stops before making a request", async t => {
+  withApiKey(t, " ");
+  const fetchMock = t.mock.method(global, "fetch", () => assert.fail());
+  await assert.rejects(fantraxApi("getPlayerIds", { sport: "MLB" }), /FANTRAX_API_KEY/);
+  assert.equal(fetchMock.mock.callCount(), 0);
+});
+
+test("catalog sends the API key only in JSON and sanitizes provider warnings", async t => {
+  withApiKey(t);
+  t.mock.method(global, "fetch", async (url, options) => {
+    assert.equal(url, "https://www.fantrax.com/fxea/general/getPlayerIds?sport=MLB");
+    assert.equal(options.method, "POST");
+    assert.equal(options.redirect, "error");
+    assert.deepEqual(JSON.parse(options.body), { sport: "MLB", apiKey: "test-api-key" });
+    return Response.json({ error: { code: "WARNING", message: "Rejected test-api-key" } });
+  });
+  await assert.rejects(fantraxApi("getPlayerIds", { sport: "MLB" }), {
+    message: "Fantrax getPlayerIds returned an API error WARNING (HTTP 200)"
+  });
+  await assert.rejects(fantraxApi("getPlayerIds", { apiKey: "unsafe" }), /environment variables/);
+});
+
+test("Fantrax diagnostics expose only known labels and discard session data", async t => {
+  withApiKey(t);
+  const mock = t.mock.method(global, "fetch", async () => Response.json({
+    error: { code: "WARNING", message: "This API requires an API key. session=private" }
+  }));
+  const catalog = () => fantraxApi("getPlayerIds", { sport: "MLB" });
+  await assert.rejects(catalog(), {
+    message: "Fantrax getPlayerIds returned an API error WARNING (HTTP 200): API key required"
+  });
+  mock.mock.mockImplementation(async () => { throw new Error("cookie=private"); });
+  await assert.rejects(catalog(), { message: "Fantrax getPlayerIds request failed before receiving a response" });
+  mock.mock.mockImplementation(async () => new Response("session=private"));
+  await assert.rejects(catalog(), { message: "Fantrax getPlayerIds returned invalid JSON (HTTP 200)" });
+});
+
 test("API identifies the app and sends the secret in the body, not the URL", async t => {
+  withApiKey(t);
   const previous = process.env.FANTRAX_SECRET_ID;
   process.env.FANTRAX_SECRET_ID = "test-only-secret";
   t.after(() => {
@@ -21,6 +68,8 @@ test("API identifies the app and sends the secret in the body, not the URL", asy
   t.mock.method(global, "fetch", async (url, options) => {
     assert.equal(new URL(url).searchParams.get("leagueId"), "league");
     assert.ok(!url.includes("test-only-secret"));
+    assert.ok(!url.includes("test-api-key"));
+    assert.equal(JSON.parse(options.body).apiKey, "test-api-key");
     assert.equal(options.headers["User-Agent"], "UTIFantasyRecap/1.0");
     assert.equal(JSON.parse(options.body).userSecretId, "test-only-secret");
     return Response.json({ scoringPeriods: [] });
@@ -29,6 +78,7 @@ test("API identifies the app and sends the secret in the body, not the URL", asy
 });
 
 test("API preserves list responses for standings", async t => {
+  withApiKey(t);
   const standings = [{ teamId: "league-team" }];
   t.mock.method(global, "fetch", async () => Response.json(standings));
   assert.deepEqual(await fantraxApi("getStandings", { leagueId: "league" }), standings);

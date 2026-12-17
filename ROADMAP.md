@@ -1,5 +1,11 @@
 # UTI Fantasy Baseball frontend roadmap
 
+## Fantrax authentication recovery · December 16, 2026
+
+Roster and weekly imports require the runtime secret `FANTRAX_API_KEY`. Configure it separately in GitHub Actions and the private Railway roster worker. Keep the frontend browser build free of credentials. The 2027 roster and 2026 results mappings remain independent.
+
+The authenticated export matched all 397 assets on ten teams in the December 15 snapshot. Linux and Windows exports agreed. V5 dry run and apply passed on an isolated restore. Use this change's full commit SHA as `FANTRAX_EXPORTER_REF` with the V5 backend. See the backend FANTRAX-SYNC.md for the recorded pin and recovery sequence. Production verification is pending. Phase 6E.5 remains on hold.
+
 ## Phase 3B · Production Team lineup
 
 The Spring Boot API runs on Railway with private PostgreSQL networking. The GitHub Pages production build loads the 2027 Team lineup from `https://api.utifantasybaseball.com/api/v1`. Railway allows the browser origin `https://utifantasybaseball.com`. API reads display the observation date. Failed requests display the date and source of the checked-in fallback.

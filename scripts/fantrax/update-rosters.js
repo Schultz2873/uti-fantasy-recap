@@ -2,7 +2,7 @@
   Saves every UTI team's current Fantrax roster to data/rosters.js for the team pages.
 
   Run: node scripts/fantrax/update-rosters.js
-  Uses Fantrax's public API, so no login is needed.
+  Set FANTRAX_API_KEY in the runtime environment for both export modes.
   Each player is [slot, status, name, MLB team, position, MLB player ID]:
     slot     roster spot (C, 1B, OF, CI, MI, UT, SP, RP, P, ...)
     status   ACTIVE, RESERVE, INJURED_RESERVE, or MINORS
