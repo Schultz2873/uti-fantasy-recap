@@ -1,10 +1,12 @@
 # UTI Fantasy Baseball frontend roadmap
 
-## Fantrax authentication recovery · December 16, 2026
+## Phase 6E.5 candidate - December 17, 2026 UTC
 
-Roster and weekly imports require the runtime secret `FANTRAX_API_KEY`. Configure it separately in GitHub Actions and the private Railway roster worker. Keep the frontend browser build free of credentials. The 2027 roster and 2026 results mappings remain independent.
+Hold release pending a successful automatic V5 Fantrax run, live 2026 schedule verification after provider throttling, a fresh restore-verified backup and explicit approval. The supervised production apply passed. Retain V5 worker `46e89bc78fc0ed818299383a1f23394ee384d1c2`, roster exporter `12781d1f07dc17fa4f77d6be8b8bef405ad3f237`, runtime `FANTRAX_API_KEY`, `--apply` and `45 13 * * *` UTC. Keep roster and weekly season mappings separate.
 
-The authenticated export matched all 397 assets on ten teams in the December 15 snapshot. Linux and Windows exports agreed. V5 dry run and apply passed on an isolated restore. Use this change's full commit SHA as `FANTRAX_EXPORTER_REF` with the V5 backend. See the backend FANTRAX-SYNC.md for the recorded pin and recovery sequence. Production verification is pending. Phase 6E.5 remains on hold.
+Backend candidate `2d4d0c81b97b444fd6c2ecd646ba0104ddec5d1c` includes authenticated scoring periods. Linux rehearsal preserved all existing tables through V6. The 585-game 2026 reconciliation completed with UNCHANGED and zero database differences. It used STORED after a Fantrax rate-limit warning and peaked at 656.7 MiB under 1 GiB. The 2027 schedule came directly from FANTRAX. V5 roster import and stored API routes passed on V6.
+
+After approval use the backend PHASE-6E-PLAN.md production runbook for exact variables, grants, commissioning and rollback. Deploy the API first with the three existing public flags true and both live options false. Then commission the private MLB worker with exporter `ea991a6590cccac9dc327ba01034d8eab799318c` and its own runtime Fantrax secret. Verify dry run, apply and replay before scheduling. Keep Angular on stored data with both live flags off. No credentials belong in the browser build. GitHub Actions roster and results jobs require their own runtime secret.
 
 ## Phase 3B · Production Team lineup
 
@@ -68,4 +70,4 @@ Phase 6E.1 adds a separate, locally implemented Railway worker for finalized MLB
 
 The Phase 6E.3 frontend checkpoint is on redesign. Production still uses finalized season and Fantasy Week leaderboards with both on-demand options disabled. The offseason rollout and separate regular-season pilots are documented in the backend PHASE-6E-PLAN.md.
 
-Phase 6E.4 passed on December 16, 2026. Linux AMD64 containers verified the V6 migration on a restored PostgreSQL 18.7 backup, the pinned V5 Fantrax worker and the restricted MLB worker on fixtures. The reconciliation dry run peaked at 360.5 MiB under a 1 GiB limit. All 20 backend tests and 94 frontend tests passed separately. Phase 6E.5 remains on hold pending recovery of the existing production Fantrax getPlayerIds error and deployment approval. Follow the backend PHASE-6E-PLAN.md runbook. Keep published reads enabled and both live pilots disabled.
+Phase 6E.4 passed on December 16, 2026. Linux AMD64 containers verified the V6 migration on a restored PostgreSQL 18.7 backup, the pinned V5 Fantrax worker and the restricted MLB worker on fixtures. The reconciliation dry run peaked at 360.5 MiB under a 1 GiB limit. All 20 backend tests and 94 frontend tests passed separately. The current release gates are at the top of this roadmap. Follow the backend PHASE-6E-PLAN.md runbook. Keep published reads enabled and both live pilots disabled.
