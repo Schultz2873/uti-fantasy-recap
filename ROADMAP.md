@@ -1,5 +1,11 @@
 # UTI Fantasy Baseball frontend roadmap
 
+## Phase 6F - Database-powered Trade Analyzer (planning only)
+
+See the [Phase 6F plan](https://github.com/Schultz2873/uti-fantasy-baseball-backend/blob/master/PHASE-6F-PLAN.md) in the sibling backend checkout. Preserve the Angular builder, search, two-sided packages, hypothetical picks, slot adjustment and existing Dynasty and Performance estimates. Use the shared league client for current ownership, season-team and asset UUIDs. Add a separate historical comparison for both rosters with role-specific totals, missing-data coverage and responsive trends. Compare 2023-2026 across the 12 published categories using pooled denominators. Keep historical results separate from future projections, dynasty estimates and optional Spring AI commentary.
+
+Phase 6E.5 remains on hold. This design is independent of its pinned runtime and release gates.
+
 ## Phase 6E.5 candidate - December 17, 2026 UTC
 
 Hold release pending a successful automatic V5 Fantrax run, live 2026 schedule verification after provider throttling, a fresh restore-verified backup and explicit approval. The supervised production apply passed. Retain V5 worker `46e89bc78fc0ed818299383a1f23394ee384d1c2`, roster exporter `12781d1f07dc17fa4f77d6be8b8bef405ad3f237`, runtime `FANTRAX_API_KEY`, `--apply` and `45 13 * * *` UTC. Keep roster and weekly season mappings separate.
