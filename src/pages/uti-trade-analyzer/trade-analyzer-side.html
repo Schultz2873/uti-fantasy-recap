@@ -4,8 +4,9 @@
   <h2 class="trade-side-title" [id]="id + 'Title'">{{ team }} Sends</h2>
 </div>
 <select #teamSelect class="team-fit-select" [id]="id + 'TeamSelect'" [attr.aria-label]="label() + ' sending team'" (change)="state.setTeam(id, teamSelect.value)">
-  @for (option of teams; track option) {
-    <option [value]="option" [selected]="option === team">{{ option }}</option>
+  @for (option of state.teamOptions(); track option.id) {
+    <option [value]="option.id" [selected]="option.id === state.teamId(id)"
+      [disabled]="option.id === state.teamId(id === 'sideA' ? 'sideB' : 'sideA')">{{ option.name }}</option>
   }
 </select>
 <div class="player-search-wrap">
@@ -16,7 +17,7 @@
   <div class="suggestions" [id]="id + 'Suggestions'" [class.show]="state.searchSide() === id">
     @if (state.searchSide() === id) {
       @for (player of state.search(id, state.query(id)); track key(player)) {
-        <button class="suggestion-btn" type="button" [attr.data-add-side]="id" (click)="state.add(id, player)">
+        <button class="suggestion-btn" type="button" [attr.data-add-side]="id" [attr.data-asset-id]="player.assetId" (click)="state.add(id, player)">
           <span class="suggestion-name">{{ player.name }}</span>
           <span class="suggestion-meta">{{ state.tier(player) }}</span>
           <span class="suggestion-meta">{{ player.fantasyTeam }} • {{ assetType(player) }}</span>
@@ -32,7 +33,7 @@
 </div>
 <div class="selected-list" [id]="id + 'List'">
   @for (player of state.package(id); track key(player)) {
-    <article class="selected-player">
+    <article class="selected-player" [attr.data-asset-id]="player.assetId">
       <div class="selected-player-top">
         <div>
           <div class="selected-player-name">{{ player.name }}</div>
@@ -42,6 +43,14 @@
       </div>
       <details class="player-rating-details">
         <summary>Player details</summary>
+        @if (player.assetId) {
+          <div class="muted">{{ player.rosterStatus }} · {{ player.role }}</div>
+          @if (player.prospectRank) { <div class="muted">MLB Top 100 prospect #{{ player.prospectRank }}</div> }
+          @if (player.identityMatch === 'rank-only') { <div class="muted">Expert rank only. No verified category profile.</div> }
+          @if (player.identityMatch === 'unmatched' || player.identityMatch === 'ambiguous') {
+            <div class="muted">No verified dynasty catalog match.</div>
+          }
+        }
         <div class="mini-category-row">
           @if (isPick(player)) {
             <span class="mini-category-chip">{{ player.draftYear }} Round {{ player.draftRound }}</span>

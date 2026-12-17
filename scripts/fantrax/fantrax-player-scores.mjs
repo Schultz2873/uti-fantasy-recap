@@ -27,10 +27,14 @@ export function parsePlayerExport(csv, role) {
 
 export function applyExportScore(player, snapshot) {
   const names = [player.name, ...(player.aliases || [])].map(normalizeRankingName);
-  let matches = snapshot.players.filter(p => names.includes(normalizeRankingName(p.name)));
+  // Database assets carry provider IDs. Never borrow another role's score
+  // or use names when an identifier is absent, including historical imports.
+  let matches = player.assetId
+    ? snapshot.players.filter(p => player.fantraxPlayerIds?.includes(p.id) && p.role === player.role.toLowerCase())
+    : snapshot.players.filter(p => names.includes(normalizeRankingName(p.name)));
   const role = /-H$/.test(player.name) ? 'hitter' : /-P$/.test(player.name) ? 'pitcher' : null;
-  if (role) matches = matches.filter(p => p.role === role);
-  if (matches.length > 1) {
+  if (!player.assetId && role) matches = matches.filter(p => p.role === role);
+  if (!player.assetId && matches.length > 1) {
     const team = code => ({ CWS: 'CHW', ARI: 'AZ', WSH: 'WAS', OAK: 'ATH' }[code] || code);
     matches = matches.filter(p => team(p.team) === team(player.mlbTeam));
   }

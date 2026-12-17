@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { TradeAnalyzerData, type Player, type ScoreMode } from './trade-analyzer-data';
 import {
-  buildDraftPicks, formatCategory, getCategoryImpactDiffs, getFairness, getFitScoreForPlayers,
+  buildDraftPicks, canSelect, formatCategory, getCategoryImpactDiffs, getFairness, getFitScoreForPlayers,
   getGrade, getPlayerKey, getRiskSummaryForPlayers, isDraftPick, matchesAsset, normalizeName, rosterAssets,
 } from './trade-analyzer-model';
 
@@ -12,7 +12,8 @@ export const SIDES: readonly Side[] = ['sideA', 'sideB'];
 export class TradeAnalyzerState {
   private readonly data = inject(TradeAnalyzerData);
   private readonly snapshot = signal<Awaited<ReturnType<TradeAnalyzerData['load']>> | null>(null);
-  private readonly picks = buildDraftPicks();
+  readonly teamOptions = computed(() => this.snapshot()?.teams ?? []);
+  private readonly picks = computed(() => buildDraftPicks(this.teamOptions()));
   private readonly selected = signal<Record<Side, string[]>>({ sideA: [], sideB: [] });
   private readonly teams = signal<Record<Side, string>>({ sideA: 'Gunnarrhea', sideB: 'Dixon Cider' });
   private readonly mode = signal<ScoreMode>('dynasty');
@@ -27,7 +28,7 @@ export class TradeAnalyzerState {
   });
   private readonly assets = computed(() => {
     if (!this.snapshot()) return [];
-    const assets = [...this.players(), ...this.picks];
+    const assets = [...this.players(), ...this.picks()];
     return this.mode() === 'dynasty'
       ? assets.sort((a, b) => (b.dynastyValue ?? 0) - (a.dynastyValue ?? 0))
       : assets;
@@ -42,12 +43,14 @@ export class TradeAnalyzerState {
   readonly rosterAdjustment = this.adjusted.asReadonly();
   readonly searchSide = this.activeSearch.asReadonly();
   readonly error = signal('');
-  readonly ready = computed(() => this.snapshot() !== null);
+  readonly ready = computed(() => this.teamOptions().length > 0);
+  readonly source = computed(() => this.snapshot()?.source);
+  readonly warning = computed(() => this.snapshot()?.warning);
   readonly ratingsSummary = computed(() => this.snapshot()?.ratingsSummary ?? 'Loading player rating sources…');
   readonly tableFilter = signal('');
   readonly table = computed(() => {
     const filter = normalizeName(this.tableFilter());
-    return this.assets().filter(player => SIDES.some(side => player.fantasyTeam === this.team(side))
+    return this.assets().filter(player => SIDES.some(side => this.owns(side, player))
       && matchesAsset(player, filter, true)).slice(0, 260);
   });
 
@@ -118,6 +121,9 @@ export class TradeAnalyzerState {
     const snapshot = this.snapshot();
     if (!snapshot || !this.hasAssets()) return 'Risk and dynasty-window notes will appear here.';
     const { sideA, sideB } = this.packages();
+    if ([...sideA, ...sideB].some(p => p.assetId && (p.age == null || p.riskPenalty == null))) {
+      return 'Risk and age comparison unavailable for this package. A player has no verified profile.';
+    }
     const a = getRiskSummaryForPlayers(sideB, snapshot.isTop100Prospect);
     const b = getRiskSummaryForPlayers(sideA, snapshot.isTop100Prospect);
     const teamA = this.team('sideA');
@@ -130,15 +136,30 @@ export class TradeAnalyzerState {
   });
 
   async load() {
+    this.error.set('');
     try {
-      this.snapshot.set(await this.data.load('dynasty'));
+      const snapshot = await this.data.load('dynasty');
+      const a = snapshot.teams.find(t => t.name === 'Gunnarrhea') ?? snapshot.teams[0];
+      const b = snapshot.teams.find(t => t.name === 'Dixon Cider' && t.id !== a?.id)
+        ?? snapshot.teams.find(t => t.id !== a?.id);
+      this.clear();
+      this.teams.set({ sideA: a?.id ?? '', sideB: b?.id ?? '' });
+      this.snapshot.set(snapshot);
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
     }
   }
 
-  team(side: Side) {
+  teamId(side: Side) {
     return this.teams()[side];
+  }
+
+  team(side: Side) {
+    return this.teamOptions().find(team => team.id === this.teamId(side))?.name ?? '';
+  }
+
+  owns(side: Side, player: Player) {
+    return (player.teamId ?? player.fantasyTeam) === this.teamId(side);
   }
 
   package(side: Side) {
@@ -152,7 +173,7 @@ export class TradeAnalyzerState {
   search(side: Side, query: string) {
     const selected = new Set(this.selected()[side]);
     const filter = normalizeName(query);
-    return rosterAssets(this.assets(), this.team(side))
+    return rosterAssets(this.assets(), this.teamId(side))
       .filter(player => !selected.has(getPlayerKey(player)) && matchesAsset(player, filter));
   }
 
@@ -171,6 +192,7 @@ export class TradeAnalyzerState {
   }
 
   setTeam(side: Side, team: string) {
+    if (!this.teamOptions().some(t => t.id === team) || team === this.teamId(side === 'sideA' ? 'sideB' : 'sideA')) return;
     this.closeSearch();
     this.queries.update(queries => ({ ...queries, [side]: '' }));
     this.teams.update(teams => ({ ...teams, [side]: team }));
@@ -190,7 +212,8 @@ export class TradeAnalyzerState {
 
   add(side: Side, player: Player) {
     const key = getPlayerKey(player);
-    if (player.fantasyTeam !== this.team(side) || this.selected()[side].includes(key)) return;
+    const { sideA, sideB } = this.selected();
+    if (!canSelect(player, this.teamId(side), this.assetsByKey(), [...sideA, ...sideB])) return;
     this.selected.update(selected => ({ ...selected, [side]: [...selected[side], key] }));
     this.closeSearch();
     this.queries.set({ sideA: '', sideB: '' });

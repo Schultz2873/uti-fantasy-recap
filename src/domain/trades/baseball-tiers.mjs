@@ -3,6 +3,7 @@ const prospectName = name => String(name || '').normalize('NFD').replace(/[\u030
   .replace(/-[HP]$/i, '').replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
 
 export function isTop100Prospect(player, rankings = []) {
+  if (player.assetId) return player.prospectRank != null;
   const names = [player.name, ...(player.aliases || [])].map(prospectName).filter(Boolean);
   return rankings.some(entry => Number.isInteger(entry.rank) && entry.rank >= 1 && entry.rank <= 100
     && names.includes(prospectName(entry.player)));

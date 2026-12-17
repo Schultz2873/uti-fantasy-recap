@@ -4,17 +4,23 @@
 
     <h1>Trade Analyzer<span class="trade-title-dot" aria-hidden="true">.</span></h1>
     <p>Pick two teams. Add players. Compare the deal.</p>
-
+    <div role="status" class="muted">
+      @if (state.source()) { {{ state.source() }} }
+      @else if (!state.error()) { Loading rosters and ratings… }
+    </div>
+    @if (state.warning()) { <p role="alert">{{ state.warning() }}</p> }
 
   </section>
 
   @if (state.error(); as error) {
     <div id="loadError" class="load-error" role="alert">
-      <strong>Could not load player values.</strong>
+      <strong>Could not load the trade analyzer.</strong>
       <pre class="whitespace-pre-wrap">{{ error }}</pre>
+      <button class="reset-btn" (click)="state.load()">Retry</button>
     </div>
   }
 
+  @if (state.ready()) {
   <section class="trade-shell" aria-label="Trade analyzer">
     <div class="trade-card">
       <div class="builder-heading">
@@ -157,7 +163,7 @@
               </td>
               <td>
                 @for (side of sides; track side) {
-                  @if (player.fantasyTeam === state.team(side)) {
+                  @if (state.owns(side, player)) {
                     <button class="add-small-btn" type="button" [attr.data-table-add]="side" (click)="state.add(side, player)">Send</button>
                   }
                 }
@@ -176,5 +182,6 @@
       </table>
     </div>
   </details>
+  }
 </main>
 </div>

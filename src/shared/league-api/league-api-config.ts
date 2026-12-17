@@ -4,4 +4,5 @@ export const leagueApiConfig = {
   league: 'uti',
   rosterSeason: 2027,
   staticFallback: true,
+  tradeRoster: false,
 } as const;

@@ -1,10 +1,24 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
+import { LeagueApi, LEAGUE_API_CONFIG } from '../../shared/league-api/league-api';
+import { databaseRoster, type ExpertRank } from './trade-roster';
+import { TEAM_NAMES } from './trade-analyzer-model';
 
 export type ScoreMode = 'dynasty' | 'performance';
 export interface Player {
   name: string;
   id?: string | number;
+  assetId?: string;
+  playerId?: string;
+  mlbId?: number | null;
+  fantraxPlayerIds?: string[];
+  teamId?: string;
+  snapshotId?: string;
+  rosterStatus?: string;
+  role?: 'HITTER' | 'PITCHER';
+  aliases?: string[];
+  prospectRank?: number | null;
+  identityMatch?: 'mlb' | 'reviewed' | 'rank-only' | 'ambiguous' | 'unmatched';
   fantasyTeam?: string;
   mlbTeam?: string;
   positions?: string[];
@@ -29,7 +43,8 @@ export interface Player {
   dynastyRank?: number;
   dynastyConfidence?: string;
 }
-interface Ranking {
+export interface Ranking {
+  position?: string;
   player: string;
   rank: number;
 }
@@ -66,6 +81,8 @@ interface TradeGlobals {
 @Injectable()
 export class TradeAnalyzerData {
   private readonly document = inject(DOCUMENT);
+  private readonly api = inject(LeagueApi);
+  private readonly config = inject(LEAGUE_API_CONFIG);
 
   async load(mode: ScoreMode) {
     const browser = this.document.defaultView as (Window & TradeGlobals) | null;
@@ -73,29 +90,72 @@ export class TradeAnalyzerData {
     const rankings = browser.TOP_100_PLAYERS ?? [];
 
     const tiers = await this.importModule<Tiers>('../scripts/baseball-tiers.mjs?v=explicit-rankings-1');
-    const players = await this.loadPlayers();
-    const rosters = browser.UTI_ROSTERS;
-    if (!rosters) throw Error('The roster snapshot could not load.');
+    const useApi = this.config.source === 'api' && this.config.tradeRoster;
+    const players = await this.loadPlayers().catch(error => {
+      if (!useApi) throw error;
+      return [];
+    });
 
-    const [packageModel, { reconcileRosters }, { fantraxPlayerScores }, { applyExportScore }, outlook] =
-      await Promise.all([
-        this.importModule<PackageModel>('../scripts/trade-package-values.mjs'),
-        this.importModule<{ reconcileRosters(players: Player[], rosters: Rosters): Player[] }>('../scripts/trade-rosters.mjs'),
-        this.importModule<{ fantraxPlayerScores: ExportScores }>('../data/fantrax-player-scores.js'),
-        this.importModule<{ applyExportScore(player: Player, scores: ExportScores): Player }>('../scripts/fantrax-player-scores.mjs'),
-        this.importModule<Outlook>('../scripts/dynasty-outlook.mjs'),
-      ]);
+    const packageModel = await this.importModule<PackageModel>('../scripts/trade-package-values.mjs');
+    const ratings = await Promise.all([
+      this.importModule<{ fantraxPlayerScores: ExportScores }>('../data/fantrax-player-scores.js'),
+      this.importModule<{ applyExportScore(player: Player, scores: ExportScores): Player }>('../scripts/fantrax-player-scores.mjs'),
+      this.importModule<Outlook>('../scripts/dynasty-outlook.mjs'),
+    ]).catch(error => {
+      if (!useApi) throw error;
+      return null;
+    });
 
+    let warning = '';
+    let roster;
+    if (useApi) {
+      try {
+        const [season, experts] = await Promise.all([
+          this.api.seasonRosters(),
+          this.importModule<{ fantraxHQRankings: { players: ExpertRank[] } }>('../data/fantraxhq-rankings.js')
+            .then(module => module.fantraxHQRankings.players).catch(() => []),
+        ]);
+        roster = databaseRoster(season, players, rankings, experts);
+      } catch {
+        if (!this.config.staticFallback) throw Error('Database rosters are unavailable. Please retry.');
+        warning = 'Database rosters unavailable. Using the complete static snapshot.';
+      }
+    }
+    if (!roster) {
+      const rosters = browser.UTI_ROSTERS;
+      if (!rosters || !players.length) throw Error('Static roster or valuation data unavailable.');
+      const { reconcileRosters } = await this.importModule<{
+        reconcileRosters(players: Player[], rosters: Rosters): Player[];
+      }>('../scripts/trade-rosters.mjs');
+      roster = {
+        players: reconcileRosters(players, rosters),
+        teams: TEAM_NAMES.map(name => ({ id: name, name })),
+        source: 'Static rosters · ' + (rosters.updated ?? 'Date unavailable'),
+        snapshotId: null,
+      };
+    }
+    if (!players.length) warning = 'Dynasty catalog unavailable. Players remain selectable.';
+    const scores = ratings?.[0].fantraxPlayerScores;
+    const outlook = ratings?.[2];
+    if (!ratings) warning += ' Ratings unavailable. Players remain selectable.';
+    const rate = (player: Player): Player => {
+      if (!ratings || !scores || !outlook) return { ...player, dynastyValue: null, dynastyRank: undefined };
+      const scored = ratings[1].applyExportScore(player, scores);
+      return outlook.withScoreMode(outlook.buildDynastyOutlook(scored), mode);
+    };
     return {
-      players: reconcileRosters(players, rosters)
-        .map(player => outlook.withScoreMode(outlook.buildDynastyOutlook(applyExportScore(player, fantraxPlayerScores)), mode))
+      teams: roster.teams,
+      source: roster.source,
+      warning,
+      snapshotId: roster.snapshotId,
+      players: roster.players.map(rate)
         .sort((a, b) => (b.dynastyValue ?? 0) - (a.dynastyValue ?? 0)),
-      ratingsSummary: `${fantraxPlayerScores.season} actual Fantrax league scores / Imported ${fantraxPlayerScores.imported.slice(0, 10)} / Rosters ${rosters.updated}`,
+      ratingsSummary: scores ? `${scores.season} actual Fantrax league scores / Imported ${scores.imported.slice(0, 10)} / ${roster.source}` : roster.source,
       baseballTier: (player: Player, scoreMode: ScoreMode) => tiers.baseballTier(player, scoreMode, rankings),
       packageTiers: (players: Player[], scoreMode: ScoreMode) => tiers.packageTiers(players, scoreMode, rankings),
       isTop100Prospect: (player: Player) => tiers.isTop100Prospect(player, rankings),
       packageModel,
-      withScoreMode: outlook.withScoreMode,
+      withScoreMode: outlook?.withScoreMode ?? rate,
     };
   }
 

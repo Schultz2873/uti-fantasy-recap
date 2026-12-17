@@ -71,16 +71,18 @@ export function isDraftPick(asset: Player) {
 
 export function formatAssetType(asset: Player) {
   if (isDraftPick(asset)) return "Pick";
-  return formatPositions(asset);
+  const positions = formatPositions(asset);
+  return asset.role ? [asset.role === 'HITTER' ? 'Hitter' : 'Pitcher', positions].filter(Boolean).join(' · ') : positions;
 }
 
-export function buildDraftPicks(): Player[] {
-  return TEAM_NAMES.flatMap(teamName => {
+export function buildDraftPicks(teams = TEAM_NAMES.map(name => ({ id: name, name }))): Player[] {
+  return teams.flatMap(({ id, name: teamName }) => {
     const multiplier = TEAM_PICK_MULTIPLIER[teamName] ?? 1;
     return DRAFT_PICK_YEARS.flatMap(year => DRAFT_PICK_ROUNDS.map(pick => {
       const dynastyValue = Math.max(1, Math.round(pick.baseValue * multiplier));
       return {
-        id: `pick-${year}-${pick.round}-${normalizeName(teamName)}`,
+        id: `pick-${year}-${pick.round}-${id === teamName ? normalizeName(teamName) : id}`,
+        teamId: id,
         name: `${year} ${pick.label}`,
         mlbTeam: "DRAFT",
         fantasyTeam: teamName,
@@ -110,6 +112,7 @@ export function formatCategory(category: string) {
 }
 
 export function getPlayerKey(player: Player) {
+  if (player.assetId) return player.assetId;
   return player?.id ? String(player.id) : normalizeName(player?.name);
 }
 
@@ -210,7 +213,7 @@ export function getRiskSummaryForPlayers(players: Player[], isTop100Prospect: (p
 
 export function matchesAsset(player: Player, filter: string, includePickTerms = false) {
   return !filter || normalizeName([
-    player.name, player.fantasyTeam, player.mlbTeam, formatPositions(player),
+    player.name, player.assetId, player.role, player.fantasyTeam, player.mlbTeam, formatPositions(player),
     player.tier, player.categoryType,
     includePickTerms && isDraftPick(player) ? 'draft pick picks draft capital' : '',
     ...getTopCategories(player).map(item => item.category),
@@ -218,5 +221,10 @@ export function matchesAsset(player: Player, filter: string, includePickTerms = 
 }
 
 export function rosterAssets(players: Player[], team: string) {
-  return players.filter(player => player.fantasyTeam === team);
+  return players.filter(player => (player.teamId ?? player.fantasyTeam) === team);
+}
+
+export function canSelect(player: Player, teamId: string, byKey: ReadonlyMap<string, Player>, selected: string[]) {
+  const key = getPlayerKey(player);
+  return byKey.get(key) === player && (player.teamId ?? player.fantasyTeam) === teamId && !selected.includes(key);
 }

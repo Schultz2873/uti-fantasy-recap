@@ -10,6 +10,7 @@ export interface LeagueApiConfig {
   league: string;
   rosterSeason: number;
   staticFallback: boolean;
+  tradeRoster?: boolean;
   homeCategoryLeaders?: boolean;
   fantasyPeriodLeaders?: boolean;
   onDemandCategoryLeaders?: boolean;
