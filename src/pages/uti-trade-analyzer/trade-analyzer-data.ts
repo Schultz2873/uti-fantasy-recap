@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { LeagueApi, LEAGUE_API_CONFIG } from '../../shared/league-api/league-api';
+import type { TradeHistoryRequest } from '../../shared/league-api/league-api-dtos';
 import { databaseRoster, type ExpertRank } from './trade-roster';
 import { TEAM_NAMES } from './trade-analyzer-model';
 
@@ -90,6 +91,14 @@ export class TradeAnalyzerData {
   private readonly document = inject(DOCUMENT);
   private readonly api = inject(LeagueApi);
   private readonly config = inject(LEAGUE_API_CONFIG);
+
+  async history(request: TradeHistoryRequest) {
+    if (!this.config.tradeRoster || !this.config.tradeHistory || this.config.source !== 'api') {
+      throw new Error('History requires the enabled database roster.');
+    }
+    const { loadTradeHistory } = await import('./trade-history');
+    return loadTradeHistory(this.api,request);
+  }
 
   async load(mode: ScoreMode) {
     const browser = this.document.defaultView as (Window & TradeGlobals) | null;
