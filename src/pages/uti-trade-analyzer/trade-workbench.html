@@ -81,7 +81,7 @@
     <p>Gap of {{ g.gap*100 | number:'1.0-2' }}% = {{ (g.net < 0 ? -g.net : g.net) | number:'1.0-2' }} divided by the larger package. Grades exclude fit and roster costs.</p>
   }
   @if (preview()) {
-    <p>Each dynasty package uses the 1.6 power sum, raised to 1/1.6. Player prices stay unchanged. Pick estimates use the original 2027 slot (±10%) or neutral pricing when unknown. Pick ownership is unverified. Confirm the holder before trading. Picks use no roster space.</p>
+    <p>Each dynasty package uses the 1.6 power sum, raised to 1/1.6. Player prices stay unchanged. Pick estimates use the original 2027 slot (±10%) or neutral pricing when unknown. Picks use no roster space.</p>
     @for (o of offers(); track o.side) {
       @if (!o.missing) { <p>{{ s.team(o.side) }} · Individual sum {{ o.raw }} · Package {{ o.total }}</p> }
     }

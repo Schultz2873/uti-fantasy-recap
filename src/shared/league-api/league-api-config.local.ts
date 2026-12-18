@@ -5,6 +5,7 @@ export const leagueApiConfig = {
   rosterSeason: 2027,
   staticFallback: true,
   tradeRoster: true,
+  rosterImpactPreview: true,
   tradeHistory: true,
   homeCategoryLeaders: true,
   fantasyPeriodLeaders: true,

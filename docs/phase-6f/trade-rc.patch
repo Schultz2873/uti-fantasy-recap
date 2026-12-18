@@ -1,0 +1,870 @@
+diff --git a/scripts/build/build-site.mjs b/scripts/build/build-site.mjs
+index a20f3100..16325d93 100644
+--- a/scripts/build/build-site.mjs
++++ b/scripts/build/build-site.mjs
+@@ -55,7 +55,7 @@ const pageComponents = {
+   },
+   'uti-trade-analyzer': {
+     component: "import('../pages/uti-trade-analyzer/trade-analyzer-page').then(module => module.TradeAnalyzerPage)",
+-    preload: /^(?:\.\.\/data\/rosters|players-data)\.js/,
++    preload: /^(?:\.\.\/data\/(?:rosters|draft-order)|players-data)\.js/,
+   },
+   'mlb-top-100': {
+     component: "import('../pages/mlb-top-100/mlb-top-100-page').then(module => module.MlbTop100Page)",
+diff --git a/src/pages/uti-trade-analyzer/draft-pricing.test.mjs b/src/pages/uti-trade-analyzer/draft-pricing.test.mjs
+new file mode 100644
+index 00000000..3ed8ec3d
+--- /dev/null
++++ b/src/pages/uti-trade-analyzer/draft-pricing.test.mjs
+@@ -0,0 +1,48 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { readFileSync } from 'node:fs';
++import { buildDraftPicks, getPlayerKey } from './trade-analyzer-model.ts';
++import { packageScore, evaluateRoster, initialPlan } from './roster-impact.ts';
++
++const local = {};
++new Function('window',readFileSync(new URL('../../../data/draft-order.js',import.meta.url),'utf8'))(local);
++const order = local.UTI_DRAFT_ORDER;
++const teams = order.picks.map((name,i)=>({name,id:'team'+i}));
++const picks = buildDraftPicks(teams,order);
++const first = picks[0];
++test('published non-snake slots in every round, 2028 neutral and unknown order neutral',()=>{
++  assert.equal(order.season,2027);
++  assert.equal(new Set(picks.map(getPlayerKey)).size,100);
++  for (const p of picks) {
++    const base=[45,28,18,10,6][p.draftRound-1];
++    const slot=order.picks.indexOf(p.fantasyTeam)+1;
++    assert.equal(p.draftSlot,p.draftYear===2027 ? slot : undefined);
++    assert.equal(p.dynastyValue,p.draftYear===2027 ? Math.round(base*(110-20*(slot-1)/9))/100 : base);
++  }
++  assert.equal(first.dynastyValue,49.5);
++  assert.equal(picks[90].dynastyValue,40.5);
++  assert.equal(buildDraftPicks(teams,{season:2027,picks:[]})[0].dynastyValue,45);
++});
++test('confirmed transfer preserves original identity, round and price, leaving other picks alone',()=>{
++  const transfer={year:2027,round:1,original:teams[0].name,owner:teams[9].name};
++  const moved=buildDraftPicks(teams,{...order,transfers:[transfer]});
++  assert.equal(moved[0].teamId,teams[9].id);
++  assert.equal(moved[0].originalTeamId,teams[0].id);
++  assert.equal(getPlayerKey(moved[0]),getPlayerKey(first));
++  assert.equal(moved[0].dynastyValue,49.5);
++  assert.deepEqual(moved.slice(1),picks.slice(1));
++  assert.equal(new Set(moved.map(getPlayerKey)).size,100);
++});
++test('pick-only and mixed packages use the nonlinear norm and picks never occupy a spot',()=>{
++  const other=picks[90];
++  const player={assetId:'a',teamId:'team0',snapshotId:'s',rosterStatus:'ACTIVE',dynastyValue:45.43};
++  const trade={teamId:'team0',before:[player],sends:[first],receives:[other]};
++  const result=evaluateRoster(trade,initialPlan());
++  assert.equal(result.impact,-9);
++  assert.deepEqual(result.after,[player]);
++  const mixed=evaluateRoster({...trade,sends:[first,player]},initialPlan());
++  assert.equal(mixed.combined,packageScore([first,player]));
++  assert.equal(mixed.combined,Math.round((49.5**1.6+45.43**1.6)**.625*100)/100);
++  assert.equal(mixed.after.length,0);
++  assert.equal(mixed.market,mixed.impact);
++});
+diff --git a/src/pages/uti-trade-analyzer/roster-impact-panel.css b/src/pages/uti-trade-analyzer/roster-impact-panel.css
+new file mode 100644
+index 00000000..2f0845c0
+--- /dev/null
++++ b/src/pages/uti-trade-analyzer/roster-impact-panel.css
+@@ -0,0 +1,27 @@
++:host { display:block; margin-top:12px; font-variant-numeric:tabular-nums; }
++section { padding:16px 20px; border:1px solid var(--color-border); border-radius:16px; background:var(--color-surface-solid,#111f34); }
++header,.candidate,label { display:flex; align-items:center; justify-content:space-between; gap:8px; }
++header,summary { font-weight:700; }
++small { color:var(--color-text-muted); font-weight:500; }
++.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-top:12px; }
++.pair>div { min-width:0; overflow-wrap:anywhere; --accent:var(--trade-a); }
++.pair>div+div { --accent:var(--trade-b); }
++b,strong,a,.suggestion { color:var(--accent,var(--trade-a)); }
++p,label { font-size:.88rem; line-height:1.45; color:var(--color-text-muted); margin:5px 0; }
++details,.group { border-top:1px solid var(--color-border); padding-top:10px; margin-top:10px; }
++summary { cursor:pointer; font-size:.93rem; }
++h3 { margin:6px 0; }
++button,select,input { accent-color:var(--accent); background:#071425; color:inherit; border:1px solid var(--color-border); border-radius:6px; padding:7px; font:inherit; }
++input[type=number] { width:105px; }
++button,select { cursor:pointer; }
++input[type=checkbox] { flex:none; width:18px; height:18px; }
++select { max-width:50%; }
++:focus-visible { outline:2px solid var(--trade-a); }
++@media(max-width:740px) {
++  .pair { grid-template-columns:minmax(0,1fr); gap:10px; }
++  section { padding:14px; }
++  header { flex-wrap:wrap; }
++  select,input { font-size:16px; }
++  .destination { display:grid; grid-template-columns:1fr; }
++  .destination select { width:100%; max-width:100%; }
++}
+diff --git a/src/pages/uti-trade-analyzer/roster-impact-panel.html b/src/pages/uti-trade-analyzer/roster-impact-panel.html
+new file mode 100644
+index 00000000..e28d6a5a
+--- /dev/null
++++ b/src/pages/uti-trade-analyzer/roster-impact-panel.html
+@@ -0,0 +1,120 @@
++<section aria-label="Roster impact">
++  <header>Roster impact <small>30 regular · 7 minors · 6 IL · Immediate cuts</small></header>
++  <div class="pair" aria-live="polite">
++    @for (side of sides(); track side.trade.teamId) {
++      <div>
++        <strong>{{ side.trade.team }}</strong>
++        @if (side.assessment; as a) {
++          @let r = a.regular;
++          <p>Regular {{ r.prior }}/{{ r.limit }} · {{ r.open }} open → {{ r.next }} after trade</p>
++          @if (r.required) {
++            <p class="suggestion">{{ a.unknown ? 'At least ' : '' }}{{ r.required }} immediate {{ r.required === 1 ? 'cut' : 'cuts' }} required · {{ r.selected.length }} selected</p>
++          } @else if (!a.unknown) {
++            <p>No regular cuts · {{ r.openAfter }} open after trade</p>
++          }
++          @if (!a.resolved) {
++            <p>Conditional · {{ a.unknown ? 'Confirm player placement' : 'Review eligibility and capacity' }}</p>
++          }
++          @for (g of a.groups; track g.key) {
++            @if (g.key !== 'regular' && g.required) {
++              <p>{{ labels[g.key] }} · {{ g.required }} immediate {{ g.required === 1 ? 'cut' : 'cuts' }} required · {{ g.selected.length }} selected</p>
++            }
++          }
++          <p>Market {{ signed(a.market) }} · Adjusted <b>{{ signed(a.impact) }}</b></p>
++        } @else { <p>Database roster required. Drop eligibility unavailable.</p> }
++      </div>
++    }
++  </div>
++  <details>
++    <summary>Review capacity, drops and full rosters</summary>
++    <p>The commissioner confirmed a maximum of 30 active and reserve players combined. Any excess requires immediate cuts. Picks take no space. The <a href="../league-contract.html">league contract</a> allows seven minor slots. The six IL spots cannot cover regular or minor league overflow.</p>
++    <p>Confirm eligibility before using an IL or minor slot. A previous assignment alone does not transfer. Drop selections are hypothetical and never submitted.</p>
++    <div class="pair">
++      @for (side of sides(); track side.trade.teamId; let i=$index) {
++        <div>
++          <h3>{{ side.trade.team }}</h3>
++          @if (side.assessment; as a) {
++            <p>All players · {{ a.before.length }} before → {{ a.projected.length }} after trade → {{ a.after.length }} after selected cuts</p>
++            @if (a.unknown) { <p>Conditional · Unconfirmed placements are excluded from slot counts. Confirm destinations before relying on the result.</p> }
++            @for (p of a.incoming; track p.assetId) {
++              <label class="destination">{{ p.name }} · destination
++                <select #destination (change)="assign(i,p.assetId!,destination.value)">
++                  @if (p.rosterStatus !== 'ACTIVE' && p.rosterStatus !== 'RESERVE') {
++                    <option value="" [selected]="!destinationOf(p,side.plan)">Confirm placement</option>
++                  }
++                  @for (key of pools; track key) {
++                    <option [value]="key" [selected]="destinationOf(p,side.plan) === key">{{ key === 'regular' ? labels[key] : labels[key] + ' · eligibility confirmed' }}</option>
++                  }
++                </select>
++              </label>
++            }
++            @for (g of a.groups; track g.key) {
++              <div class="group">
++                <strong>{{ labels[g.key] }} · {{ g.limit }} spots</strong>
++                <p>{{ g.prior }} before · {{ g.next }} after trade · {{ g.final }} after selected cuts</p>
++                <p>{{ g.open }} open before · {{ g.openAfter }} open after selected cuts</p>
++                @if (g.priorExcess) { <p>Already {{ g.priorExcess }} over this limit before the trade.</p> }
++                @if (g.required) {
++                  <p>{{ g.required }} immediate {{ g.required === 1 ? 'cut' : 'cuts' }} required</p>
++                  @for (c of g.selected; track c.p.assetId) {
++                    <p class="suggestion">{{ side.plan.overrides.includes(c.p.assetId!) ? 'Override' : 'Suggested' }} · {{ c.p.name }} ({{ c.p.dynastyValue }})
++                      · {{ c.depth ?? 'Unknown' }} other players covering {{ c.p.rosterPosition || c.p.role }}
++                      @if (c.upside) { · Prospect upside } </p>
++                  } @empty { <p>No drops assumed. Confirm eligible players below.</p> }
++                  <details class="eligibility">
++                    <summary>Confirm eligible players and override</summary>
++                    <p>Check only retained players you verified may be released from this pool. Unrated players cannot be priced. Select your own cuts with “Use” to replace suggestions.</p>
++                    @for (p of g.options; track p.assetId) {
++                      <div class="candidate">
++                        <label><input type="checkbox" [disabled]="p.dynastyValue == null"
++                          [checked]="side.plan.eligible.includes(p.assetId!)"
++                          (change)="confirm(i,p.assetId!,$any($event.target).checked)">
++                          {{ p.name }} · {{ p.rosterPosition || p.role }} · {{ p.dynastyValue ?? 'Unrated' }}
++                          @if (p.prospectRank) { · Prospect #{{ p.prospectRank }} }
++                        </label>
++                        @if (side.plan.eligible.includes(p.assetId!)) {
++                          <button type="button" [attr.aria-pressed]="side.plan.overrides.includes(p.assetId!)"
++                            [attr.aria-label]="'Use '+p.name+' as a drop'"
++                            (click)="override(i,g.key,p.assetId!,!side.plan.overrides.includes(p.assetId!))">
++                            {{ side.plan.overrides.includes(p.assetId!) ? 'Undo' : 'Use' }}
++                          </button>
++                        }
++                      </div>
++                    }
++                  </details>
++                }
++              </div>
++            }
++            <p>Market {{ signed(a.market) }} · Incremental cut cost {{ a.cost ?? 'pending' }} · Adjusted {{ signed(a.impact) }}</p>
++            @if (a.resolved && a.impact !== null) {
++              <p>Received {{ a.receivedScore }} − outgoing with cuts {{ a.combined }} = {{ signed(a.impact) }}</p>
++            }
++            <details class="inventory">
++              <summary>Full roster · {{ a.before.length }} → {{ a.after.length }}</summary>
++              <p>Hitters {{ a.priorCoverage.hitters }} → {{ a.afterCoverage.hitters }} · Pitchers {{ a.priorCoverage.pitchers }} → {{ a.afterCoverage.pitchers }} · Top 100 prospects {{ a.priorCoverage.prospects }} → {{ a.afterCoverage.prospects }}</p>
++              <p>Rated {{ a.priorCoverage.rated }}/{{ a.priorCoverage.total }} → {{ a.afterCoverage.rated }}/{{ a.afterCoverage.total }}. Full roster score {{ a.priorCoverage.value ?? 'incomplete' }} → {{ a.afterCoverage.value ?? 'incomplete' }}.</p>
++              @if (a.priorCoverage.value === null || a.afterCoverage.value === null) {
++                <p>Rated subset only · {{ a.priorCoverage.ratedScore ?? '—' }} → {{ a.afterCoverage.ratedScore ?? '—' }}. Unrated players remain on the roster and are excluded from this score.</p>
++              }
++              <p>Roster scores apply the same 1.6 formula to players only. They are separate from the trade assessment and never deducted.</p>
++              @if (a.depth.length) {
++                <h4>Active and reserve coverage changes</h4>
++                @for (row of a.depth; track row.slot) {
++                  <p>{{ row.slot }} · {{ row.prior }} → {{ row.next }} @if (!row.next) { · No remaining coverage }</p>
++                }
++              }
++              <h4>Player movements</h4>
++              @for (p of a.before; track p.assetId) {
++                <p>{{ p.name }} · {{ p.rosterStatus }} · {{ p.dynastyValue ?? 'Unrated' }} · {{ a.outgoing.includes(p) ? 'Sent' : a.cuts.includes(p) ? 'Drop' : 'Retained' }}</p>
++              }
++              @for (p of a.incoming; track p.assetId) {
++                <p>+ {{ p.name }} · {{ destinationOf(p,side.plan) ?? 'Unconfirmed' }} · {{ p.dynastyValue ?? 'Unrated' }} · Received</p>
++              }
++            </details>
++          }
++        </div>
++      }
++    </div>
++    <p>Suggestions protect prospects and positions with no known backup, then prefer lower dynasty values and deeper coverage. Snapshot positions are approximate. Depth is recalculated after each cut. Adjusted net uses the same 1.6 package formula for outgoing assets and drops together. Market grades never change.</p>
++  </details>
++</section>
+diff --git a/src/pages/uti-trade-analyzer/roster-impact-panel.ts b/src/pages/uti-trade-analyzer/roster-impact-panel.ts
+new file mode 100644
+index 00000000..867ea3a2
+--- /dev/null
++++ b/src/pages/uti-trade-analyzer/roster-impact-panel.ts
+@@ -0,0 +1,52 @@
++import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
++import { evaluateRoster, initialPlan, labels, destinationOf, pools, type Exchange, type Plan, type Pool } from './roster-impact';
++
++@Component({
++  selector: 'uti-roster-impact',
++  changeDetection: ChangeDetectionStrategy.OnPush,
++  templateUrl: './roster-impact-panel.html',
++  styleUrl: './roster-impact-panel.css',
++})
++export class RosterImpactPanel {
++  readonly exchanges = input.required<Exchange[]>();
++  readonly plans = linkedSignal(() => this.exchanges().map(() => initialPlan()));
++  readonly pools = pools;
++  readonly labels = labels;
++  readonly destinationOf = destinationOf;
++  readonly sides = computed(() => this.exchanges().map((trade,i) => ({
++    trade, plan:this.plans()[i], assessment:evaluateRoster(trade,this.plans()[i]),
++  })));
++
++  private change(i: number, update: (plan: Plan) => Plan) {
++    this.plans.update(plans=>plans.map((plan,index)=>i === index ? update(plan) : plan));
++  }
++
++  assign(i: number, id: string, value: string) {
++    this.change(i,p=>{
++      const assigned = {...p.assigned};
++      const pool = pools.find(key=>key===value);
++      if (pool) assigned[id]=pool;
++      else delete assigned[id];
++      return {...p,assigned,overrides:[]};
++    });
++  }
++
++  confirm(i: number, id: string, checked: boolean) {
++    this.change(i,p=>({...p,eligible:checked ? [...p.eligible,id] : p.eligible.filter(x=>x!==id),
++      overrides:p.overrides.filter(x=>x!==id)}));
++  }
++
++  override(i: number, key: Pool, id: string, checked: boolean) {
++    const group = this.sides()[i].assessment?.groups.find(g=>g.key===key);
++    if (!group?.required || !group.eligible.some(p=>p.assetId===id)) return;
++    this.change(i,p=>{
++      const others = p.overrides.filter(x=>!group.eligible.some(q=>q.assetId===x));
++      const same = p.overrides.filter(x=>x!==id && !others.includes(x));
++      return {...p,overrides:[...others,...(checked ? [...same,id].slice(-group.required!) : same)]};
++    });
++  }
++
++  signed(value: number | null) {
++    return value == null ? 'Pending' : (value > 0 ? '+' : '') + value.toFixed(2);
++  }
++}
+diff --git a/src/pages/uti-trade-analyzer/roster-impact.test.mjs b/src/pages/uti-trade-analyzer/roster-impact.test.mjs
+new file mode 100644
+index 00000000..cfbee8e5
+--- /dev/null
++++ b/src/pages/uti-trade-analyzer/roster-impact.test.mjs
+@@ -0,0 +1,174 @@
++import {test} from 'node:test';
++import assert from 'node:assert/strict';
++import {evaluateRoster, initialPlan, packageScore} from './roster-impact.ts';
++import {valueGrades} from './trade-grades.ts';
++
++const fixture = (assetId,dynastyValue,extra={})=>({
++  name:assetId,assetId,teamId:'a',snapshotId:'s',role:'HITTER',
++  dynastyValue,rosterPosition:'OF',rosterStatus:'RESERVE', ...extra,
++});
++const pick={assetType:'draftPick',dynastyValue:45};
++const swap=(before,sends,receives)=>({teamId:'a',before,sends,receives:receives.map(p=>({...p,teamId:'b'}))});
++const full=(eligible=[])=>({...initialPlan(),eligible});
++const fill=(group,n=30)=>[...group,...Array.from({length:n-group.length},(_,i)=>fixture('other'+i,30,{rosterPosition:'SS'}))];
++const mike=fixture('Trout',45.43),may=fixture('May',28.91),unrated=fixture('unknown',null);
++const cam=fixture('Schlittler',83.09),yordan=fixture('Alvarez',79.46);
++const deal=swap([mike,may,unrated],[mike],[cam,yordan]);
++
++test('Schlittler consolidation and Trout regression grade the market independently of extra slots',()=>{
++  const four=[22.40,23.43,34.90,35.05].map((v,i)=>fixture('p'+i,v));
++  const market=valueGrades(packageScore(four),packageScore([cam]),true);
++  assert.deepEqual([market.net,market.sideA,market.sideB],[13.35,'A','B−']);
++  const other=valueGrades(packageScore([mike]),packageScore([cam,yordan]),true);
++  assert.deepEqual([other.net,other.sideA,other.sideB],[79.93,'A+','F']);
++  const dixon=evaluateRoster(swap(fill([cam,mike,may]),[cam],four),full());
++  assert.equal(dixon.groups[0].required,3);
++  assert.equal(dixon.impact,null);
++  assert.equal(dixon.market,-market.net);
++});
++
++test('an opening prevents cuts, full capacity requires verified retained candidates only',()=>{
++  const open=evaluateRoster(deal,initialPlan());
++  assert.equal(open.groups[0].required,0);
++  assert.equal(open.impact,open.market);
++  assert.equal(open.afterCoverage.value,null);
++  assert.equal(open.afterCoverage.ratedScore,packageScore([may,cam,yordan]));
++  assert.deepEqual(open.depth,[{slot:'OF',prior:3,next:4}]);
++  assert.deepEqual(open.after.map(p=>p.assetId),['May','unknown','Schlittler','Alvarez']);
++  const atCapacity={...deal,before:fill(deal.before)};
++  for (const ids of [[],['Trout','Schlittler','unknown']]) {
++    const result=evaluateRoster(atCapacity,full(ids));
++    assert.equal(result.impact,null);
++    assert.deepEqual(result.cuts,[]);
++  }
++  const result=evaluateRoster(atCapacity,full(['May','May']));
++  assert.deepEqual(result.cuts,[may]);
++  assert.equal(result.after.length,30);
++  assert.equal(result.combined,packageScore([mike,may]));
++  assert.equal(result.impact,Number((result.receivedScore-result.combined).toFixed(2)));
++  assert.equal(result.cost,Number((result.market-result.impact).toFixed(2)));
++  assert.notEqual(result.cost,may.dynastyValue);
++});
++
++test('protects prospect upside and scarce positions with a verified override',()=>{
++  const prospect=fixture('young',10,{prospectRank:5});
++  const catcher=fixture('C',13,{rosterPosition:'C'});
++  const exchange=swap(fill([prospect,catcher,may]),[pick],[cam]);
++  const plan=full(['young','C','May']);
++  assert.deepEqual(evaluateRoster(exchange,plan).cuts,[may]);
++  assert.deepEqual(evaluateRoster(exchange,{...plan,overrides:['young']}).cuts,[prospect]);
++  assert.deepEqual(evaluateRoster(exchange,{...full(),overrides:['young']}).cuts,[]);
++});
++
++test('minors and IL stay separate even for equal-sized swaps and unresolved eligibility',()=>{
++  const il=fixture('IL',9,{rosterStatus:'INJURED_RESERVE'});
++  const minor=fixture('minor',16,{rosterStatus:'MINORS'});
++  const exchange=swap([mike,il,minor],[mike],[{...il,assetId:'new'}]);
++  const plan=full(['IL','minor']);
++  const pending=evaluateRoster(exchange,plan);
++  assert.equal(pending.impact,null);
++  assert.equal(pending.unplaced.length,1);
++  plan.assigned.new='il';
++  assert.equal(evaluateRoster(exchange,plan).groups[2].required,0);
++  plan.assigned.new='regular';
++  assert.deepEqual(evaluateRoster(exchange,plan).cuts,[]);
++  const farm=swap([mike,il,minor],[mike],[{...minor,assetId:'newMinor'}]);
++  assert.equal(evaluateRoster(farm,plan).impact,null);
++  plan.assigned.newMinor='minors';
++  assert.equal(evaluateRoster(farm,plan).groups[1].required,0);
++  const farmFull={...farm,before:[...farm.before,...Array.from({length:6},(_,i)=>({...minor,assetId:'farm'+i}))]};
++  assert.deepEqual(evaluateRoster(farmFull,plan).cuts,[minor]);
++  assert.equal(evaluateRoster(swap([mike],[pick],[fixture('gap',30,{rosterStatus:'OTHER'})]),plan).impact,null);
++});
++
++test('fixed regular cap, picks consume no slots and duplicate cuts cannot recur',()=>{
++  const picks=swap([mike,may,cam],[pick],[pick,pick]);
++  assert.equal(evaluateRoster(picks,full()).after.length,3);
++  const plan=full(['May','Schlittler','May']);
++  const exchange=swap(fill([mike,may,cam]),[mike],[fixture('x',30),fixture('y',40),fixture('z',50)]);
++  const res=evaluateRoster(exchange,plan);
++  assert.equal(new Set(res.cuts).size,2);
++  assert.equal(res.combined,packageScore([mike,may,cam]));
++  const over=evaluateRoster({...exchange,before:fill([mike,may,cam],31)},plan);
++  assert.equal(over.groups[0].priorExcess,1);
++  assert.equal(over.groups[0].required,3);
++  assert.equal(over.impact,null);
++});
++
++test('split role assets move independently and static or stale rosters fail closed',()=>{
++  const h=fixture('H',45,{playerId:'same'}),p=fixture('P',50,{playerId:'same',role:'PITCHER'});
++  const exchange=swap([h,p],[p],[pick]);
++  assert.deepEqual(evaluateRoster(exchange,full()).after,[h]);
++  assert.equal(evaluateRoster({...exchange,before:[]},full()),null);
++  assert.equal(evaluateRoster(swap([h],[h],[{...cam,snapshotId:'old'}]),full()),null);
++  assert.equal(evaluateRoster(swap([h],[h],[h]),full()),null);
++});
++
++test('real 30-player limit uses open regular slots first and cannot be overridden',()=>{
++  const plan={...full(['May']),limits:{regular:99}};
++  for (const n of [28,29,30]) {
++    const r=evaluateRoster({...deal,before:fill(deal.before,n)},plan);
++    assert.equal(r.regular.open,30-n);
++    assert.equal(r.regular.next,n+1);
++    assert.equal(r.regular.required,n===30?1:0);
++    assert.equal(r.cuts.length,r.regular.required);
++    assert.equal(r.regular.final,Math.min(n+1,30));
++  }
++});
++
++test('minor exemption requires confirmation and frees no regular spot on departure',()=>{
++  const farm=fixture('farm',15,{rosterStatus:'MINORS'});
++  const plan=full(['May']);
++  const r=evaluateRoster(swap([...fill([may]),farm],[farm],[cam]),plan);
++  assert.equal(r.regular.required,1);
++  assert.deepEqual(r.cuts,[may]);
++  const reverse=swap(fill([may]),[pick],[farm]);
++  const pending=evaluateRoster(reverse,plan);
++  assert.equal(pending.impact,null);
++  assert.deepEqual(pending.cuts,[]);
++  plan.assigned.farm='regular';
++  assert.equal(evaluateRoster(reverse,plan).regular.required,1);
++  plan.assigned.farm='minors';
++  assert.equal(evaluateRoster(reverse,plan).regular.required,0);
++});
++
++test('override changes adjusted value once while the market value stays fixed',()=>{
++  const r={...deal,before:fill([...deal.before,fixture('second',42)])};
++  const plan=full(['May','second']);
++  const a=evaluateRoster(r,plan);
++  const b=evaluateRoster(r,{...plan,overrides:['second']});
++  assert.equal(a.market,b.market);
++  assert.notEqual(a.impact,b.impact);
++  assert.equal(b.regular.final,30);
++  assert.equal(b.impact,Number((b.market-b.cost).toFixed(2)));
++});
++
++test('six IL slots require a verified IL cut or an alternative regular placement',()=>{
++  const injured=Array.from({length:6},(_,i)=>fixture('il'+i,12,{rosterStatus:'INJURED_RESERVE'}));
++  const before=[...fill([may]),...injured];
++  const incoming={...injured[0],assetId:'new'};
++  const trade=swap(before,[pick],[incoming]);
++  const plan=full(['May']);
++  assert.equal(evaluateRoster(trade,plan).resolved,false);
++  plan.assigned.new='il';
++  assert.equal(evaluateRoster(trade,plan).impact,null);
++  plan.eligible.push('il0');
++  const result=evaluateRoster(trade,plan);
++  assert.deepEqual(result.groups.map(g=>[g.limit,g.required,g.final]),[[30,0,30],[7,0,0],[6,1,6]]);
++  assert.deepEqual(result.cuts,[injured[0]]);
++  assert.equal(result.combined,packageScore([pick,injured[0]]));
++  assert.deepEqual(evaluateRoster(swap(before,[injured[1]],[incoming]),plan).cuts,[]);
++  plan.assigned.new='regular';
++  assert.deepEqual(evaluateRoster(trade,plan).cuts,[may]);
++});
++
++test('unused IL cannot absorb regular or minor overflow and prospect rank grants no exemption',()=>{
++  const minors=Array.from({length:7},(_,i)=>fixture('farm'+i,11,{rosterStatus:'MINORS'}));
++  const trade=swap([...fill([may]),...minors],[pick],[{...cam,prospectRank:1}]);
++  const plan=full(['May','farm0']);
++  assert.deepEqual(evaluateRoster(trade,plan).cuts,[may]);
++  plan.assigned.Schlittler='minors';
++  const result=evaluateRoster(trade,plan);
++  assert.deepEqual(result.groups.map(g=>g.required),[0,1,0]);
++  assert.deepEqual(result.cuts,[minors[0]]);
++});
+diff --git a/src/pages/uti-trade-analyzer/roster-impact.ts b/src/pages/uti-trade-analyzer/roster-impact.ts
+new file mode 100644
+index 00000000..aec6c702
+--- /dev/null
++++ b/src/pages/uti-trade-analyzer/roster-impact.ts
+@@ -0,0 +1,138 @@
++import type { Player } from './trade-analyzer-data';
++
++// Local experiment. Use the same norm for both sides and for outgoing assets plus cuts.
++export const exponent = 1.6;
++const round = (n: number) => Math.round(n * 100) / 100;
++const rated = (p: Player) => p.dynastyValue != null && Number.isFinite(p.dynastyValue) && p.dynastyValue >= 0;
++const player = (p: Player) => p.assetType !== 'draftPick';
++export function packageScore(items: Player[]) {
++  if (!items.every(rated)) return null;
++  return round(items.reduce((sum,p) => sum + p.dynastyValue! ** exponent, 0) ** (1/exponent));
++}
++
++export const pools = ['regular','minors','il'] as const;
++export type Pool = typeof pools[number];
++export const labels = {regular:'Active + reserve', minors:'Minors', il:'IL'};
++export type Plan = {
++  assigned: Record<string,Pool>;
++  eligible: string[];
++  overrides: string[];
++};
++export const regularLimit = 30;
++export const minorLimit = 7;
++export function initialPlan(): Plan {
++  return { assigned:{}, eligible:[], overrides:[] };
++}
++export function poolOf(p: Player): Pool | undefined {
++  switch (p.rosterStatus) {
++    case 'ACTIVE': case 'RESERVE': return 'regular';
++    case 'MINORS': return 'minors';
++    case 'INJURED_RESERVE': return 'il';
++    default: return undefined;
++  }
++}
++
++// A prior IL or minor slot is not evidence of transferable eligibility.
++export function destinationOf(p: Player, plan: Plan): Pool | undefined {
++  const confirmed = plan.assigned[p.assetId!];
++  if (pools.includes(confirmed)) return confirmed;
++  return poolOf(p) === 'regular' ? 'regular' : undefined;
++}
++
++export interface Exchange {
++  team: string;
++  teamId: string;
++  before: Player[];
++  sends: Player[];
++  receives: Player[];
++}
++
++function positions(p: Player) {
++  // Use snapshot position labels as coverage evidence, never as drop permission.
++  return (p.rosterPosition ?? '').split(/[,/\s]+/).filter(x => x && !['UT','UTIL','BN','IL'].includes(x));
++}
++function priority(p: Player, remaining: Player[]) {
++  const pos = positions(p);
++  const depth = pos.length ? Math.min(...pos.map(slot => remaining.filter(q =>
++    q.assetId !== p.assetId && q.role === p.role && positions(q).includes(slot)).length)) : null;
++  const upside = p.prospectRank != null || p.rosterStatus === 'MINORS' || p.futureTier?.startsWith('prospect');
++  return { p, depth, upside, protect: Number(!depth) + Number(!!upside) };
++}
++
++function orderedCandidates(candidates: Player[], remaining: Player[]) {
++  return candidates.map(p => priority(p,remaining)).sort((a,b) =>
++    a.protect - b.protect || a.p.dynastyValue! - b.p.dynastyValue! ||
++    (b.depth ?? 0) - (a.depth ?? 0) || (b.p.prospectRank ?? 101) - (a.p.prospectRank ?? 101) ||
++    a.p.assetId!.localeCompare(b.p.assetId!));
++}
++
++export function evaluateRoster(exchange: Exchange, plan: Plan) {
++  const {before, sends, receives, teamId} = exchange;
++  const outgoing = sends.filter(player);
++  const incoming = receives.filter(player);
++  const snapshot = before[0]?.snapshotId;
++  const ids = new Set(before.map(p => p.assetId));
++  const sent = new Set(outgoing.map(p => p.assetId));
++  const incomingIds = new Set(incoming.map(p => p.assetId));
++  if (!snapshot || ids.size !== before.length || sent.size !== outgoing.length ||
++      incomingIds.size !== incoming.length ||
++      before.some(p => !p.assetId || !player(p) || p.snapshotId !== snapshot || p.teamId !== teamId) ||
++      outgoing.some(p => !ids.has(p.assetId) || p.teamId !== teamId || p.snapshotId !== snapshot) ||
++      incoming.some(p => !p.assetId || !p.teamId || ids.has(p.assetId) || p.snapshotId !== snapshot || p.teamId === teamId)) {
++    return null;
++  }
++  const retained = before.filter(p => !sent.has(p.assetId));
++  const projected = [...retained,...incoming];
++  const bucket = (p: Player) => incomingIds.has(p.assetId) ? destinationOf(p,plan) : poolOf(p);
++  const unplaced = projected.filter(p => !bucket(p));
++  const unknown = unplaced.length > 0 || before.some(p => !poolOf(p));
++  const cuts: Player[] = [];
++  const groups = pools.map(key => {
++    const limit = {regular:regularLimit, minors:minorLimit, il:6}[key];
++    const prior = before.filter(p => poolOf(p) === key).length;
++    const members = projected.filter(p => bucket(p) === key);
++    const next = members.length;
++    // Confirmed placements give a lower bound while any destination is unresolved.
++    const required = Math.max(0,next - limit);
++    const options = retained.filter(p => bucket(p) === key);
++    const eligible = options.filter(p => plan.eligible.includes(p.assetId!) && rated(p));
++    const selected: ReturnType<typeof priority>[] = [];
++    const remaining = [...members];
++    while (selected.length < required) {
++      const choices = orderedCandidates(eligible.filter(p => remaining.includes(p)),remaining);
++      if (!choices.length) break;
++      const choice = choices.find(c => plan.overrides.includes(c.p.assetId!)) ?? choices[0];
++      selected.push(choice);
++      remaining.splice(remaining.indexOf(choice.p),1);
++      cuts.push(choice.p);
++    }
++    return {key,limit,prior,next,required,selected,options,eligible,final:remaining.length,
++      open: Math.max(0,limit-prior),
++      openAfter: Math.max(0,limit-remaining.length),
++      priorExcess: Math.max(0,prior-limit)};
++  });
++  const after = projected.filter(p=>!cuts.includes(p));
++  const resolved = !unknown && groups.every(g=>g.required === g.selected.length);
++  const sentScore = packageScore(sends);
++  const receivedScore = packageScore(receives);
++  const combined = packageScore([...sends,...cuts]);
++  const market = sentScore == null || receivedScore == null ? null : round(receivedScore-sentScore);
++  const impact = resolved && receivedScore != null && combined != null ? round(receivedScore-combined) : null;
++  const cost = resolved && sentScore != null && combined != null ? round(combined-sentScore) : null;
++  function coverage(items: Player[]) {
++    const known = items.filter(rated);
++    return { rated:known.length, total:items.length, value:packageScore(items),
++      ratedScore:known.length ? packageScore(known) : null,
++      hitters:items.filter(p=>p.role === 'HITTER').length,
++      pitchers:items.filter(p=>p.role === 'PITCHER').length,
++      prospects:items.filter(p=>p.prospectRank != null).length };
++  }
++  const depth = [...new Set([...before,...after].flatMap(positions))].sort().map(slot=>{
++    const count = (items: Player[], pool: (p: Player) => Pool | undefined) =>
++      items.filter(p=>pool(p)==='regular' && positions(p).includes(slot)).length;
++    return {slot,prior:count(before,poolOf),next:count(after,bucket)};
++  }).filter(row=>row.prior!==row.next);
++  return {groups, regular:groups[0], unplaced, depth, before, incoming, outgoing:before.filter(p=>sent.has(p.assetId)), projected, after, cuts, unknown, resolved,
++    priorCoverage:coverage(before), afterCoverage:coverage(after), market, impact, cost, combined, sentScore, receivedScore,
++    onlyPicks: !incoming.length && !outgoing.length};
++}
+diff --git a/src/pages/uti-trade-analyzer/trade-analyzer-data.ts b/src/pages/uti-trade-analyzer/trade-analyzer-data.ts
+index 55cf6952..f4481663 100644
+--- a/src/pages/uti-trade-analyzer/trade-analyzer-data.ts
++++ b/src/pages/uti-trade-analyzer/trade-analyzer-data.ts
+@@ -16,6 +16,7 @@ export interface Player {
+   teamId?: string;
+   snapshotId?: string;
+   rosterStatus?: string;
++  rosterPosition?: string;
+   role?: 'HITTER' | 'PITCHER';
+   aliases?: string[];
+   prospectRank?: number | null;
+@@ -38,6 +39,8 @@ export interface Player {
+   draftYear?: number;
+   draftRound?: number;
+   pickLabel?: string;
++  originalTeamId?: string;
++  draftSlot?: number;
+   performanceRank?: number;
+   performanceSeason?: number;
+   performanceStats?: Record<string, string | number>;
+diff --git a/src/pages/uti-trade-analyzer/trade-analyzer-model.ts b/src/pages/uti-trade-analyzer/trade-analyzer-model.ts
+index 484435b8..ed3a16e9 100644
+--- a/src/pages/uti-trade-analyzer/trade-analyzer-model.ts
++++ b/src/pages/uti-trade-analyzer/trade-analyzer-model.ts
+@@ -29,7 +29,7 @@ export const TEAM_NEEDS: Record<string, string[]> = {
+ 
+ // Draft pick values are editable. Values assume a 10-team dynasty league prospect/draft pick market.
+ const DRAFT_PICK_YEARS = [2027, 2028];
+-const DRAFT_PICK_ROUNDS = [
++export const DRAFT_PICK_ROUNDS = [
+   { round: 1, label: "1st Round Pick", baseValue: 45 },
+   { round: 2, label: "2nd Round Pick", baseValue: 28 },
+   { round: 3, label: "3rd Round Pick", baseValue: 18 },
+@@ -75,17 +75,35 @@ export function formatAssetType(asset: Player) {
+   return asset.role ? [asset.role === 'HITTER' ? 'Hitter' : 'Pitcher', positions].filter(Boolean).join(' · ') : positions;
+ }
+ 
+-export function buildDraftPicks(teams = TEAM_NAMES.map(name => ({ id: name, name }))): Player[] {
+-  return teams.flatMap(({ id, name: teamName }) => {
+-    const multiplier = TEAM_PICK_MULTIPLIER[teamName] ?? 1;
+-    return DRAFT_PICK_YEARS.flatMap(year => DRAFT_PICK_ROUNDS.map(pick => {
+-      const dynastyValue = Math.max(1, Math.round(pick.baseValue * multiplier));
++export interface DraftOrder {
++  season: number;
++  picks: string[];
++  // Only confirmed final holders, one entry per original pick.
++  transfers?: {year:number; round:number; original:string; owner:string}[];
++}
++
++export function buildDraftPicks(teams = TEAM_NAMES.map(name => ({ id: name, name })), order?: DraftOrder): Player[] {
++  const slots = order?.season === 2027 && Array.isArray(order.picks) && order.picks.length === 10 &&
++    new Set(order.picks).size === 10 && order.picks.every(name=>teams.some(t=>t.name===name))
++    ? order.picks : [];
++  return teams.flatMap(({ id, name: original }) => {
++    return DRAFT_PICK_YEARS.flatMap(year => DRAFT_PICK_ROUNDS.flatMap(pick => {
++      const transfers = order?.transfers?.filter(t=>t.year===year && t.round===pick.round && t.original===original) ?? [];
++      const owner = teams.find(t=>t.name===(transfers[0]?.owner ?? original));
++      if (!owner || transfers.length > 1) return [];
++      const slot = year===2027 ? slots.indexOf(original)+1 : 0;
++      const factor = slot ? 1 + 0.10*(11-2*slot)/9 : 1;
++      const dynastyValue = order ? Math.round(pick.baseValue*factor*100)/100
++        : Math.max(1,Math.round(pick.baseValue*(TEAM_PICK_MULTIPLIER[original] ?? 1)));
++      const origin = owner.id===id ? '' : ' via '+original;
+       return {
+-        id: `pick-${year}-${pick.round}-${id === teamName ? normalizeName(teamName) : id}`,
+-        teamId: id,
+-        name: `${year} ${pick.label}`,
++        id: 'pick-'+year+'-'+pick.round+'-'+(id===original ? normalizeName(original) : id),
++        originalTeamId:id,
++        draftSlot:slot || undefined,
++        teamId:owner.id,
++        name: year+' '+pick.label+origin,
+         mlbTeam: "DRAFT",
+-        fantasyTeam: teamName,
++        fantasyTeam: owner.name,
+         positions: ["PICK"],
+         age: "—",
+         dynastyValue,
+diff --git a/src/pages/uti-trade-analyzer/trade-analyzer-state.ts b/src/pages/uti-trade-analyzer/trade-analyzer-state.ts
+index 27fec066..1a944de6 100644
+--- a/src/pages/uti-trade-analyzer/trade-analyzer-state.ts
++++ b/src/pages/uti-trade-analyzer/trade-analyzer-state.ts
+@@ -1,3 +1,5 @@
++import { LEAGUE_API_CONFIG } from '../../shared/league-api/league-api';
++import type { DraftOrder } from './trade-analyzer-model';
+ import { computed, inject, Injectable, signal } from '@angular/core';
+ import { TradeAnalyzerData, type Player, type ScoreMode } from './trade-analyzer-data';
+ import {
+@@ -13,7 +15,10 @@ export class TradeAnalyzerState {
+   private readonly data = inject(TradeAnalyzerData);
+   private readonly snapshot = signal<Awaited<ReturnType<TradeAnalyzerData['load']>> | null>(null);
+   readonly teamOptions = computed(() => this.snapshot()?.teams ?? []);
+-  private readonly picks = computed(() => buildDraftPicks(this.teamOptions()));
++  private readonly order = inject(LEAGUE_API_CONFIG).rosterImpactPreview
++    ? (window as Window & {UTI_DRAFT_ORDER?:DraftOrder}).UTI_DRAFT_ORDER ?? {season:0,picks:[]}
++    : undefined;
++  private readonly picks = computed(() => buildDraftPicks(this.teamOptions(),this.order));
+   private readonly selected = signal<Record<Side, string[]>>({ sideA: [], sideB: [] });
+   private readonly teams = signal<Record<Side, string>>({ sideA: 'Gunnarrhea', sideB: 'Dixon Cider' });
+   private readonly mode = signal<ScoreMode>('dynasty');
+@@ -162,6 +167,10 @@ export class TradeAnalyzerState {
+     return (player.teamId ?? player.fantasyTeam) === this.teamId(side);
+   }
+ 
++  fullRoster(side: Side) {
++    return this.players().filter(p => this.owns(side,p) && !isDraftPick(p));
++  }
++
+   package(side: Side) {
+     return this.packages()[side];
+   }
+diff --git a/src/pages/uti-trade-analyzer/trade-roster.ts b/src/pages/uti-trade-analyzer/trade-roster.ts
+index e69ef527..01f9d565 100644
+--- a/src/pages/uti-trade-analyzer/trade-roster.ts
++++ b/src/pages/uti-trade-analyzer/trade-roster.ts
+@@ -66,7 +66,7 @@ export function databaseRoster(source: SeasonRosters, catalog: Player[], ranking
+         ...match, ...(rankOnly.length === 1 ? { dynastyRank: rankOnly[0].rank } : {}),
+         name, assetId, playerId, role, mlbId, snapshotId,
+         teamId: team.id, fantasyTeam: team.displayName, mlbTeam: entry.mlbTeam,
+-        rosterStatus: entry.status, fantraxPlayerIds: entry.fantraxPlayerIds ?? [],
++        rosterStatus: entry.status, rosterPosition: entry.position, fantraxPlayerIds: entry.fantraxPlayerIds ?? [],
+         positions: match?.positions ?? [entry.position || entry.slot],
+         prospectRank: ranks.length === 1 ? ranks[0].rank : null,
+         identityMatch: match ? match.mlbId != null ? 'mlb' : 'reviewed' :
+diff --git a/src/pages/uti-trade-analyzer/trade-workbench.html b/src/pages/uti-trade-analyzer/trade-workbench.html
+index 58f79842..dbbbe138 100644
+--- a/src/pages/uti-trade-analyzer/trade-workbench.html
++++ b/src/pages/uti-trade-analyzer/trade-workbench.html
+@@ -30,8 +30,8 @@
+           }
+         </div>
+         <select #draft [attr.aria-label]="'Add draft pick for '+s.team(side)" (change)="s.add(side,o.picks[draft.selectedIndex-1]);draft.selectedIndex=0">
+-          <option disabled selected>+ Draft pick</option>
+-          @for (p of o.picks; track key(p)) { <option>{{ p.name }}</option> }
++          <option disabled selected>{{ preview() ? "+ Draft pick · Hypothetical" : "+ Draft pick" }}</option>
++          @for (p of o.picks; track key(p)) { <option>{{ p.name }}{{ preview() ? " · Est. "+p.dynastyValue : "" }}</option> }
+         </select>
+       </div>
+       <div class="list" [id]="side+'List'">
+@@ -40,7 +40,7 @@
+             <span class="avatar" aria-hidden="true">{{ pick(p) ? '#'+p.draftRound : initials(p) }}
+               @if (p.mlbId) { <img [src]="photo(p.mlbId,96)" alt="" (error)="$any($event.target).hidden=true"> }
+             </span>
+-            <div>{{ p.name }}<small>{{ pick(p) ? 'Draft pick' : p.positions?.join(' / ') || p.role }}</small></div>
++            <div>{{ p.name }}<small>{{ pick(p) ? (preview() ? (p.draftSlot ? 'Est. · Slot '+p.draftSlot : 'Est. · Neutral order') : 'Draft pick') : p.positions?.join(' / ') || p.role }}</small></div>
+             <strong>{{ !dynasty() && pick(p) ? '—' : p.dynastyValue ?? 'Unrated' }}</strong>
+             <button [attr.aria-label]="'Remove '+p.name" (click)="s.remove(side,p)">×</button>
+           </article>
+@@ -51,7 +51,7 @@
+   }
+ </div>
+ <section class="verdict" aria-live="polite">
+-  <small>Trade verdict</small>
++  <small>{{ preview() ? 'Market grades · 1.6 model' : 'Trade verdict' }}</small>
+   @if (grades(); as g) {
+     <h2>{{ g.gap <= .05 ? 'Similar value for both teams' : s.team(g.net>0?'sideA':'sideB')+' gains more value' }}</h2>
+     <div class="columns">
+@@ -72,12 +72,20 @@
+     @if (ready()) { <p>Both packages need rated assets and at least one positive total. Picks count only in Dynasty Value.</p> }
+   }
+ </section>
++@if (preview() && ready()) {
++  <uti-roster-impact [exchanges]="exchanges()" />
++}
+ <details>
+-  <summary>Detailed analysis {{ space() ? '· Check roster space' : '' }}</summary>
++  <summary>Detailed analysis {{ !preview() && space() ? '· Check roster space' : '' }}</summary>
+   @if (grades(); as g) {
+     <p>Gap of {{ g.gap*100 | number:'1.0-2' }}% = {{ (g.net < 0 ? -g.net : g.net) | number:'1.0-2' }} divided by the larger package. Grades exclude fit and roster costs.</p>
+   }
+-  @if (space(); as room) {
++  @if (preview()) {
++    <p>Each dynasty package uses the 1.6 power sum, raised to 1/1.6. Player prices stay unchanged. Pick estimates use the original 2027 slot (±10%) or neutral pricing when unknown. Picks use no roster space.</p>
++    @for (o of offers(); track o.side) {
++      @if (!o.missing) { <p>{{ s.team(o.side) }} · Individual sum {{ o.raw }} · Package {{ o.total }}</p> }
++    }
++  } @else if (space(); as room) {
+     <section class="space">
+       <h3>{{ room.team }} receives {{ room.extra }} more {{ room.extra === 1 ? 'player' : 'players' }} than it sends</h3>
+       <p>Capacity unverified. Check eligible openings, including minor league and IL rules. Picks use no current roster spots.</p>
+diff --git a/src/pages/uti-trade-analyzer/trade-workbench.ts b/src/pages/uti-trade-analyzer/trade-workbench.ts
+index 04ce4754..967e67c4 100644
+--- a/src/pages/uti-trade-analyzer/trade-workbench.ts
++++ b/src/pages/uti-trade-analyzer/trade-workbench.ts
+@@ -4,11 +4,14 @@ import { mlbHeadshot } from '../../shared/player-headshot';
+ import type { Player } from './trade-analyzer-data';
+ import { getPlayerKey, isDraftPick, TEAM_NEEDS } from './trade-analyzer-model';
+ import { SIDES, TradeAnalyzerState, type Side } from './trade-analyzer-state';
++import { LEAGUE_API_CONFIG } from '../../shared/league-api/league-api';
++import { packageScore } from './roster-impact';
++import { RosterImpactPanel } from './roster-impact-panel';
+ import { bands, marketOffer, ownerImpact, valueGrades } from './trade-grades';
+ 
+ @Component({
+   selector: 'uti-trade-workbench',
+-  imports: [DecimalPipe],
++  imports: [DecimalPipe, RosterImpactPanel],
+   changeDetection: ChangeDetectionStrategy.OnPush,
+   templateUrl: './trade-workbench.html',
+   styleUrl: './trade-workbench.css',
+@@ -20,6 +23,12 @@ export class TradeWorkbench {
+   readonly pick = isDraftPick;
+   readonly photo = mlbHeadshot;
+   readonly dynasty = computed(() => this.s.scoreMode() === 'dynasty');
++  private readonly enabled = inject(LEAGUE_API_CONFIG).rosterImpactPreview === true;
++  readonly preview = computed(() => this.enabled && this.dynasty());
++  readonly exchanges = computed(() => SIDES.map(side => ({
++    team: this.s.team(side), teamId: this.s.teamId(side), before: this.s.fullRoster(side),
++    sends: this.s.package(side), receives: this.s.package(side === 'sideA' ? 'sideB' : 'sideA'),
++  })));
+   readonly offers = computed(() => {
+     const values = SIDES.map(side => marketOffer(this.s.package(side), this.dynasty()));
+     return SIDES.map((side, i) => {
+@@ -28,7 +37,8 @@ export class TradeWorkbench {
+       const players = this.s.package(side);
+       return {
+         side, players, otherId: this.s.teamId(other), recipient: this.s.team(other),
+-        ...values[i], extra: values[i].slots - values[1-i].slots,
++        ...values[i], total: this.preview() ? packageScore(players) ?? 0 : values[i].total,
++        raw: values[i].total, extra: values[i].slots - values[1-i].slots,
+         picks: this.s.search(side, '').filter(isDraftPick),
+       };
+     });
+diff --git a/src/pages/uti-trade-analyzer/uti-trade-analyzer.document.html b/src/pages/uti-trade-analyzer/uti-trade-analyzer.document.html
+index f79fa63d..82d1c2be 100644
+--- a/src/pages/uti-trade-analyzer/uti-trade-analyzer.document.html
++++ b/src/pages/uti-trade-analyzer/uti-trade-analyzer.document.html
+@@ -12,6 +12,7 @@
+ </head>
+ 
+ <body>
++  <script src="../data/draft-order.js?v=draft-1"></script>
+   <script src="../data/rosters.js?v=trade-roster-2"></script>
+   <script src="players-data.js?v=2026-10-24"></script>
+ </body>
+diff --git a/src/shared/league-api/league-api-config.local.ts b/src/shared/league-api/league-api-config.local.ts
+index 3356b61f..a229b3b5 100644
+--- a/src/shared/league-api/league-api-config.local.ts
++++ b/src/shared/league-api/league-api-config.local.ts
+@@ -5,7 +5,8 @@ export const leagueApiConfig = {
+   rosterSeason: 2027,
+   staticFallback: true,
+   tradeRoster: true,
+-  tradeHistory: true,
++  rosterImpactPreview: true,
++  tradeHistory: false,
+   homeCategoryLeaders: true,
+   fantasyPeriodLeaders: true,
+   onDemandCategoryLeaders: true,
+diff --git a/src/shared/league-api/league-api.ts b/src/shared/league-api/league-api.ts
+index 9c92ab99..5c08611d 100644
+--- a/src/shared/league-api/league-api.ts
++++ b/src/shared/league-api/league-api.ts
+@@ -11,6 +11,7 @@ export interface LeagueApiConfig {
+   rosterSeason: number;
+   staticFallback: boolean;
+   tradeRoster?: boolean;
++  rosterImpactPreview?: boolean;
+   tradeHistory?: boolean;
+   homeCategoryLeaders?: boolean;
+   fantasyPeriodLeaders?: boolean;
