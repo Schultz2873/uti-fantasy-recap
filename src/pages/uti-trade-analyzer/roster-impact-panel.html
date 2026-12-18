@@ -1,0 +1,120 @@
+<section aria-label="Roster impact">
+  <header>Roster impact <small>30 regular · 7 minors · 6 IL · Immediate cuts</small></header>
+  <div class="pair" aria-live="polite">
+    @for (side of sides(); track side.trade.teamId) {
+      <div>
+        <strong>{{ side.trade.team }}</strong>
+        @if (side.assessment; as a) {
+          @let r = a.regular;
+          <p>Regular {{ r.prior }}/{{ r.limit }} · {{ r.open }} open → {{ r.next }} after trade</p>
+          @if (r.required) {
+            <p class="suggestion">{{ a.unknown ? 'At least ' : '' }}{{ r.required }} immediate {{ r.required === 1 ? 'cut' : 'cuts' }} required · {{ r.selected.length }} selected</p>
+          } @else if (!a.unknown) {
+            <p>No regular cuts · {{ r.openAfter }} open after trade</p>
+          }
+          @if (!a.resolved) {
+            <p>Conditional · {{ a.unknown ? 'Confirm player placement' : 'Review eligibility and capacity' }}</p>
+          }
+          @for (g of a.groups; track g.key) {
+            @if (g.key !== 'regular' && g.required) {
+              <p>{{ labels[g.key] }} · {{ g.required }} immediate {{ g.required === 1 ? 'cut' : 'cuts' }} required · {{ g.selected.length }} selected</p>
+            }
+          }
+          <p>Market {{ signed(a.market) }} · Adjusted <b>{{ signed(a.impact) }}</b></p>
+        } @else { <p>Database roster required. Drop eligibility unavailable.</p> }
+      </div>
+    }
+  </div>
+  <details>
+    <summary>Review capacity, drops and full rosters</summary>
+    <p>The commissioner confirmed a maximum of 30 active and reserve players combined. Any excess requires immediate cuts. Picks take no space. The <a href="../league-contract.html">league contract</a> allows seven minor slots. The six IL spots cannot cover regular or minor league overflow.</p>
+    <p>Confirm eligibility before using an IL or minor slot. A previous assignment alone does not transfer. Drop selections are hypothetical and never submitted.</p>
+    <div class="pair">
+      @for (side of sides(); track side.trade.teamId; let i=$index) {
+        <div>
+          <h3>{{ side.trade.team }}</h3>
+          @if (side.assessment; as a) {
+            <p>All players · {{ a.before.length }} before → {{ a.projected.length }} after trade → {{ a.after.length }} after selected cuts</p>
+            @if (a.unknown) { <p>Conditional · Unconfirmed placements are excluded from slot counts. Confirm destinations before relying on the result.</p> }
+            @for (p of a.incoming; track p.assetId) {
+              <label class="destination">{{ p.name }} · destination
+                <select #destination (change)="assign(i,p.assetId!,destination.value)">
+                  @if (p.rosterStatus !== 'ACTIVE' && p.rosterStatus !== 'RESERVE') {
+                    <option value="" [selected]="!destinationOf(p,side.plan)">Confirm placement</option>
+                  }
+                  @for (key of pools; track key) {
+                    <option [value]="key" [selected]="destinationOf(p,side.plan) === key">{{ key === 'regular' ? labels[key] : labels[key] + ' · eligibility confirmed' }}</option>
+                  }
+                </select>
+              </label>
+            }
+            @for (g of a.groups; track g.key) {
+              <div class="group">
+                <strong>{{ labels[g.key] }} · {{ g.limit }} spots</strong>
+                <p>{{ g.prior }} before · {{ g.next }} after trade · {{ g.final }} after selected cuts</p>
+                <p>{{ g.open }} open before · {{ g.openAfter }} open after selected cuts</p>
+                @if (g.priorExcess) { <p>Already {{ g.priorExcess }} over this limit before the trade.</p> }
+                @if (g.required) {
+                  <p>{{ g.required }} immediate {{ g.required === 1 ? 'cut' : 'cuts' }} required</p>
+                  @for (c of g.selected; track c.p.assetId) {
+                    <p class="suggestion">{{ side.plan.overrides.includes(c.p.assetId!) ? 'Override' : 'Suggested' }} · {{ c.p.name }} ({{ c.p.dynastyValue }})
+                      · {{ c.depth ?? 'Unknown' }} other players covering {{ c.p.rosterPosition || c.p.role }}
+                      @if (c.upside) { · Prospect upside } </p>
+                  } @empty { <p>No drops assumed. Confirm eligible players below.</p> }
+                  <details class="eligibility">
+                    <summary>Confirm eligible players and override</summary>
+                    <p>Check only retained players you verified may be released from this pool. Unrated players cannot be priced. Select your own cuts with “Use” to replace suggestions.</p>
+                    @for (p of g.options; track p.assetId) {
+                      <div class="candidate">
+                        <label><input type="checkbox" [disabled]="p.dynastyValue == null"
+                          [checked]="side.plan.eligible.includes(p.assetId!)"
+                          (change)="confirm(i,p.assetId!,$any($event.target).checked)">
+                          {{ p.name }} · {{ p.rosterPosition || p.role }} · {{ p.dynastyValue ?? 'Unrated' }}
+                          @if (p.prospectRank) { · Prospect #{{ p.prospectRank }} }
+                        </label>
+                        @if (side.plan.eligible.includes(p.assetId!)) {
+                          <button type="button" [attr.aria-pressed]="side.plan.overrides.includes(p.assetId!)"
+                            [attr.aria-label]="'Use '+p.name+' as a drop'"
+                            (click)="override(i,g.key,p.assetId!,!side.plan.overrides.includes(p.assetId!))">
+                            {{ side.plan.overrides.includes(p.assetId!) ? 'Undo' : 'Use' }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  </details>
+                }
+              </div>
+            }
+            <p>Market {{ signed(a.market) }} · Incremental cut cost {{ a.cost ?? 'pending' }} · Adjusted {{ signed(a.impact) }}</p>
+            @if (a.resolved && a.impact !== null) {
+              <p>Received {{ a.receivedScore }} − outgoing with cuts {{ a.combined }} = {{ signed(a.impact) }}</p>
+            }
+            <details class="inventory">
+              <summary>Full roster · {{ a.before.length }} → {{ a.after.length }}</summary>
+              <p>Hitters {{ a.priorCoverage.hitters }} → {{ a.afterCoverage.hitters }} · Pitchers {{ a.priorCoverage.pitchers }} → {{ a.afterCoverage.pitchers }} · Top 100 prospects {{ a.priorCoverage.prospects }} → {{ a.afterCoverage.prospects }}</p>
+              <p>Rated {{ a.priorCoverage.rated }}/{{ a.priorCoverage.total }} → {{ a.afterCoverage.rated }}/{{ a.afterCoverage.total }}. Full roster score {{ a.priorCoverage.value ?? 'incomplete' }} → {{ a.afterCoverage.value ?? 'incomplete' }}.</p>
+              @if (a.priorCoverage.value === null || a.afterCoverage.value === null) {
+                <p>Rated subset only · {{ a.priorCoverage.ratedScore ?? '—' }} → {{ a.afterCoverage.ratedScore ?? '—' }}. Unrated players remain on the roster and are excluded from this score.</p>
+              }
+              <p>Roster scores apply the same 1.6 formula to players only. They are separate from the trade assessment and never deducted.</p>
+              @if (a.depth.length) {
+                <h4>Active and reserve coverage changes</h4>
+                @for (row of a.depth; track row.slot) {
+                  <p>{{ row.slot }} · {{ row.prior }} → {{ row.next }} @if (!row.next) { · No remaining coverage }</p>
+                }
+              }
+              <h4>Player movements</h4>
+              @for (p of a.before; track p.assetId) {
+                <p>{{ p.name }} · {{ p.rosterStatus }} · {{ p.dynastyValue ?? 'Unrated' }} · {{ a.outgoing.includes(p) ? 'Sent' : a.cuts.includes(p) ? 'Drop' : 'Retained' }}</p>
+              }
+              @for (p of a.incoming; track p.assetId) {
+                <p>+ {{ p.name }} · {{ destinationOf(p,side.plan) ?? 'Unconfirmed' }} · {{ p.dynastyValue ?? 'Unrated' }} · Received</p>
+              }
+            </details>
+          }
+        </div>
+      }
+    </div>
+    <p>Suggestions protect prospects and positions with no known backup, then prefer lower dynasty values and deeper coverage. Snapshot positions are approximate. Depth is recalculated after each cut. Adjusted net uses the same 1.6 package formula for outgoing assets and drops together. Market grades never change.</p>
+  </details>
+</section>

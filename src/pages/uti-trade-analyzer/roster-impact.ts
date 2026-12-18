@@ -1,0 +1,138 @@
+import type { Player } from './trade-analyzer-data';
+
+// Local experiment. Use the same norm for both sides and for outgoing assets plus cuts.
+export const exponent = 1.6;
+const round = (n: number) => Math.round(n * 100) / 100;
+const rated = (p: Player) => p.dynastyValue != null && Number.isFinite(p.dynastyValue) && p.dynastyValue >= 0;
+const player = (p: Player) => p.assetType !== 'draftPick';
+export function packageScore(items: Player[]) {
+  if (!items.every(rated)) return null;
+  return round(items.reduce((sum,p) => sum + p.dynastyValue! ** exponent, 0) ** (1/exponent));
+}
+
+export const pools = ['regular','minors','il'] as const;
+export type Pool = typeof pools[number];
+export const labels = {regular:'Active + reserve', minors:'Minors', il:'IL'};
+export type Plan = {
+  assigned: Record<string,Pool>;
+  eligible: string[];
+  overrides: string[];
+};
+export const regularLimit = 30;
+export const minorLimit = 7;
+export function initialPlan(): Plan {
+  return { assigned:{}, eligible:[], overrides:[] };
+}
+export function poolOf(p: Player): Pool | undefined {
+  switch (p.rosterStatus) {
+    case 'ACTIVE': case 'RESERVE': return 'regular';
+    case 'MINORS': return 'minors';
+    case 'INJURED_RESERVE': return 'il';
+    default: return undefined;
+  }
+}
+
+// A prior IL or minor slot is not evidence of transferable eligibility.
+export function destinationOf(p: Player, plan: Plan): Pool | undefined {
+  const confirmed = plan.assigned[p.assetId!];
+  if (pools.includes(confirmed)) return confirmed;
+  return poolOf(p) === 'regular' ? 'regular' : undefined;
+}
+
+export interface Exchange {
+  team: string;
+  teamId: string;
+  before: Player[];
+  sends: Player[];
+  receives: Player[];
+}
+
+function positions(p: Player) {
+  // Use snapshot position labels as coverage evidence, never as drop permission.
+  return (p.rosterPosition ?? '').split(/[,/\s]+/).filter(x => x && !['UT','UTIL','BN','IL'].includes(x));
+}
+function priority(p: Player, remaining: Player[]) {
+  const pos = positions(p);
+  const depth = pos.length ? Math.min(...pos.map(slot => remaining.filter(q =>
+    q.assetId !== p.assetId && q.role === p.role && positions(q).includes(slot)).length)) : null;
+  const upside = p.prospectRank != null || p.rosterStatus === 'MINORS' || p.futureTier?.startsWith('prospect');
+  return { p, depth, upside, protect: Number(!depth) + Number(!!upside) };
+}
+
+function orderedCandidates(candidates: Player[], remaining: Player[]) {
+  return candidates.map(p => priority(p,remaining)).sort((a,b) =>
+    a.protect - b.protect || a.p.dynastyValue! - b.p.dynastyValue! ||
+    (b.depth ?? 0) - (a.depth ?? 0) || (b.p.prospectRank ?? 101) - (a.p.prospectRank ?? 101) ||
+    a.p.assetId!.localeCompare(b.p.assetId!));
+}
+
+export function evaluateRoster(exchange: Exchange, plan: Plan) {
+  const {before, sends, receives, teamId} = exchange;
+  const outgoing = sends.filter(player);
+  const incoming = receives.filter(player);
+  const snapshot = before[0]?.snapshotId;
+  const ids = new Set(before.map(p => p.assetId));
+  const sent = new Set(outgoing.map(p => p.assetId));
+  const incomingIds = new Set(incoming.map(p => p.assetId));
+  if (!snapshot || ids.size !== before.length || sent.size !== outgoing.length ||
+      incomingIds.size !== incoming.length ||
+      before.some(p => !p.assetId || !player(p) || p.snapshotId !== snapshot || p.teamId !== teamId) ||
+      outgoing.some(p => !ids.has(p.assetId) || p.teamId !== teamId || p.snapshotId !== snapshot) ||
+      incoming.some(p => !p.assetId || !p.teamId || ids.has(p.assetId) || p.snapshotId !== snapshot || p.teamId === teamId)) {
+    return null;
+  }
+  const retained = before.filter(p => !sent.has(p.assetId));
+  const projected = [...retained,...incoming];
+  const bucket = (p: Player) => incomingIds.has(p.assetId) ? destinationOf(p,plan) : poolOf(p);
+  const unplaced = projected.filter(p => !bucket(p));
+  const unknown = unplaced.length > 0 || before.some(p => !poolOf(p));
+  const cuts: Player[] = [];
+  const groups = pools.map(key => {
+    const limit = {regular:regularLimit, minors:minorLimit, il:6}[key];
+    const prior = before.filter(p => poolOf(p) === key).length;
+    const members = projected.filter(p => bucket(p) === key);
+    const next = members.length;
+    // Confirmed placements give a lower bound while any destination is unresolved.
+    const required = Math.max(0,next - limit);
+    const options = retained.filter(p => bucket(p) === key);
+    const eligible = options.filter(p => plan.eligible.includes(p.assetId!) && rated(p));
+    const selected: ReturnType<typeof priority>[] = [];
+    const remaining = [...members];
+    while (selected.length < required) {
+      const choices = orderedCandidates(eligible.filter(p => remaining.includes(p)),remaining);
+      if (!choices.length) break;
+      const choice = choices.find(c => plan.overrides.includes(c.p.assetId!)) ?? choices[0];
+      selected.push(choice);
+      remaining.splice(remaining.indexOf(choice.p),1);
+      cuts.push(choice.p);
+    }
+    return {key,limit,prior,next,required,selected,options,eligible,final:remaining.length,
+      open: Math.max(0,limit-prior),
+      openAfter: Math.max(0,limit-remaining.length),
+      priorExcess: Math.max(0,prior-limit)};
+  });
+  const after = projected.filter(p=>!cuts.includes(p));
+  const resolved = !unknown && groups.every(g=>g.required === g.selected.length);
+  const sentScore = packageScore(sends);
+  const receivedScore = packageScore(receives);
+  const combined = packageScore([...sends,...cuts]);
+  const market = sentScore == null || receivedScore == null ? null : round(receivedScore-sentScore);
+  const impact = resolved && receivedScore != null && combined != null ? round(receivedScore-combined) : null;
+  const cost = resolved && sentScore != null && combined != null ? round(combined-sentScore) : null;
+  function coverage(items: Player[]) {
+    const known = items.filter(rated);
+    return { rated:known.length, total:items.length, value:packageScore(items),
+      ratedScore:known.length ? packageScore(known) : null,
+      hitters:items.filter(p=>p.role === 'HITTER').length,
+      pitchers:items.filter(p=>p.role === 'PITCHER').length,
+      prospects:items.filter(p=>p.prospectRank != null).length };
+  }
+  const depth = [...new Set([...before,...after].flatMap(positions))].sort().map(slot=>{
+    const count = (items: Player[], pool: (p: Player) => Pool | undefined) =>
+      items.filter(p=>pool(p)==='regular' && positions(p).includes(slot)).length;
+    return {slot,prior:count(before,poolOf),next:count(after,bucket)};
+  }).filter(row=>row.prior!==row.next);
+  return {groups, regular:groups[0], unplaced, depth, before, incoming, outgoing:before.filter(p=>sent.has(p.assetId)), projected, after, cuts, unknown, resolved,
+    priorCoverage:coverage(before), afterCoverage:coverage(after), market, impact, cost, combined, sentScore, receivedScore,
+    onlyPicks: !incoming.length && !outgoing.length};
+}

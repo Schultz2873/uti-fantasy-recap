@@ -11,6 +11,7 @@ export interface LeagueApiConfig {
   rosterSeason: number;
   staticFallback: boolean;
   tradeRoster?: boolean;
+  rosterImpactPreview?: boolean;
   tradeHistory?: boolean;
   homeCategoryLeaders?: boolean;
   fantasyPeriodLeaders?: boolean;
