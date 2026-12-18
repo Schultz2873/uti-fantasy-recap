@@ -41,6 +41,13 @@ export interface Player {
   performanceSeason?: number;
   performanceStats?: Record<string, string | number>;
   dynastyRank?: number;
+  dynastyOutlook?: number | null;
+  dynastyBreakdown?: {
+    baseline: number | null;
+    productionScore: number | null;
+    productionWeight: number;
+    seasons: { season: number; score: number | null; reliability: number }[];
+  };
   dynastyConfidence?: string;
 }
 export interface Ranking {

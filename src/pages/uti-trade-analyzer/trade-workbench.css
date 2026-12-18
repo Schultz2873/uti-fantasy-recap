@@ -1,0 +1,81 @@
+:host {
+  display: block;
+  --accent: var(--trade-a);
+  --rule: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.second { --accent: var(--trade-b); }
+.columns, .tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.tools { grid-template-columns: 1fr 38%; gap: 10px; margin: 12px 0; }
+section, details, .options {
+  padding: 18px 22px;
+  border: var(--rule);
+  border-radius: 16px;
+  background: var(--color-surface-solid, #111f34);
+}
+.offer { display: flex; flex-direction: column; border-top: 3px solid var(--accent); }
+.list { flex: 1; }
+.toolbar, article, footer, .return, .options button { display: flex; align-items: center; gap: 12px; }
+.toolbar { margin-bottom: 16px; flex-wrap: wrap; font-size: .88rem; }
+.modes { margin-right: auto; border: var(--rule); border-radius: 11px; padding: 3px; }
+button, select, input { font: inherit; color: inherit; cursor: pointer; }
+button { background: transparent; border: none; border-radius: 8px; padding: 8px 12px; font-weight: 600; }
+button:hover, summary:hover { color: var(--accent); }
+button[aria-pressed=true] { background: var(--trade-a); color: #061826; }
+select, input[type=search] {
+  border: var(--rule);
+  border-radius: 9px;
+  padding: 10px;
+  background: #071425;
+  width: 100%;
+  font-size: 1rem;
+  height: 44px;
+}
+input[type=search] { cursor: text; }
+.team { border: none; padding-left: 0; background: transparent; font-weight: 700; font-size: 1.32rem; }
+option { background: #071425; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.player-search-wrap { position: relative; }
+.options { position: absolute; inset: 100% 0 auto; z-index: 5; padding: 6px; max-height: 260px; overflow: auto; box-shadow: 0 16px 32px #0006; }
+.options button { width: 100%; text-align: left; justify-content: space-between; }
+article { padding: 9px 0; font-weight: 600; }
+article + article, footer, h4 { border-top: var(--rule); }
+.avatar { position: relative; flex: none; width: 42px; line-height: 42px; text-align: center; overflow: hidden; border-radius: 50%; color: var(--accent); background: #ffffff10; }
+img { position: absolute; inset: 0; width: 100%; height: 100%; background: #203149; object-fit: cover; }
+strong { color: var(--accent); margin-left: auto; font-size: 1.12rem; }
+article button { font-size: 1.4rem; color: var(--color-text-muted); padding: 4px 9px; }
+small, p { display: block; color: var(--color-text-muted); font-size: .87rem; font-weight: 400; line-height: 1.5; }
+p { margin: 8px 0 0; }
+.offer > label, .verdict > small { color: var(--accent); text-transform: uppercase; font-size: .72rem; font-weight: 700; letter-spacing: .13em; }
+footer { padding-top: 12px; margin-top: 10px; font-weight: 600; }
+footer strong { font-size: 1.45rem; }
+.verdict, details { margin-top: 16px; }
+h2 { margin: 3px 0 14px; font-size: clamp(1.25rem,2vw,1.7rem); }
+.return { margin-bottom: 6px; font-weight: 600; }
+.return > div { flex: 1; }
+.return strong { float: right; }
+b { font-size: 1.85rem; color: var(--accent); min-width: 58px; text-align: center; background: #ffffff09; border-radius: 10px; line-height: 64px; }
+.bar { background: #ffffff13; margin: 8px 0 4px; clear: both; }
+.bar, .bar div { height: 6px; border-radius: 6px; }
+.bar div { background: var(--accent); }
+summary { cursor: pointer; font-weight: 600; }
+h4 { padding-top: 12px; margin: 12px 0 0; }
+details span { display: inline-block; margin-right: 14px; }
+@media (max-width: 740px) {
+  .columns { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  section, details { padding: 14px; }
+  .toolbar, article { gap: 6px; }
+  .modes { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .toolbar > button { margin-left: auto; padding-inline: 4px; }
+  .tools { grid-template-columns: 1fr 125px; gap: 6px; }
+  .options { width: min(270px, 76vw); }
+  article { font-size: .9rem; }
+  .avatar { width: 34px; line-height: 34px; }
+}
+
+.space { margin: 14px 0; border-left: 3px solid var(--accent); }
+.space h3 { margin: 0; }
+.space label { display: block; margin-top: 12px; }
+.space select { display: block; max-width: 420px; margin-top: 6px; }
