@@ -1,6 +1,8 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TradeAnalyzerData, type Player, type ScoreMode } from './trade-analyzer-data';
 import { formatAssetType, formatCategory, getPlayerKey, getTopCategories, isDraftPick } from './trade-analyzer-model';
+import { LEAGUE_API_CONFIG } from '../../shared/league-api/league-api';
+import { TradeWorkbench } from './trade-workbench';
 import { TradeAnalyzerSide } from './trade-analyzer-side';
 import { SIDES, TradeAnalyzerState } from './trade-analyzer-state';
 
@@ -8,7 +10,7 @@ import { SIDES, TradeAnalyzerState } from './trade-analyzer-state';
   selector: 'uti-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TradeAnalyzerSide],
+  imports: [TradeAnalyzerSide, TradeWorkbench],
   providers: [TradeAnalyzerData, TradeAnalyzerState],
   templateUrl: './trade-analyzer-page.html',
   host: {
@@ -16,6 +18,7 @@ import { SIDES, TradeAnalyzerState } from './trade-analyzer-state';
   },
 })
 export class TradeAnalyzerPage {
+  protected readonly preview = inject(LEAGUE_API_CONFIG).tradeRoster;
   protected readonly state = inject(TradeAnalyzerState);
   protected readonly sides = SIDES;
   protected readonly key = getPlayerKey;

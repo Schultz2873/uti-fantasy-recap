@@ -3,7 +3,7 @@
   <section class="trade-hero">
 
     <h1>Trade Analyzer<span class="trade-title-dot" aria-hidden="true">.</span></h1>
-    <p>Pick two teams. Add players. Compare the deal.</p>
+    @if (!preview) { <p>Pick two teams. Add players. Compare the deal.</p> }
     <div role="status" class="muted">
       @if (state.source()) { {{ state.source() }} }
       @else if (!state.error()) { Loading rosters and ratings… }
@@ -21,6 +21,7 @@
   }
 
   @if (state.ready()) {
+  @if (preview) { <uti-trade-workbench /> } @else {
   <section class="trade-shell" aria-label="Trade analyzer">
     <div class="trade-card">
       <div class="builder-heading">
@@ -182,6 +183,7 @@
       </table>
     </div>
   </details>
+  }
   }
 </main>
 </div>

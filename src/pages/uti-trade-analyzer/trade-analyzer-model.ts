@@ -14,7 +14,7 @@ export const TEAM_NAMES = [
 ];
 
 // Edit these anytime your standings/team needs change.
-const TEAM_NEEDS: Record<string, string[]> = {
+export const TEAM_NEEDS: Record<string, string[]> = {
   "Gunnarrhea": ["AVG", "NSB", "NS"],
   "BB's Bold Team": ["K", "ERA", "WHIP", "BAA"],
   "Dixon Cider": ["HR", "RBI", "TB", "K"],
