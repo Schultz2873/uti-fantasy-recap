@@ -1,8 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { leagueApiConfig } from './league-api-config';
-import type { CategoryLeadersDto, FantasyPeriodLeadersDto, FantasyPeriodScheduleDto, LeagueDto, MlbBattingTotals, MlbPitchingTotals, MlbStatsPage, SeasonDto, SeasonTeamDto, TeamRosterDto } from './league-api-dtos';
+import type { TradeHistoryDto, TradeHistoryRequest, CategoryLeadersDto, FantasyPeriodLeadersDto, FantasyPeriodScheduleDto, LeagueDto, MlbBattingTotals, MlbPitchingTotals, MlbStatsPage, SeasonDto, SeasonTeamDto, TeamRosterDto } from './league-api-dtos';
 
 export interface LeagueApiConfig {
   source: 'static' | 'api';
@@ -11,6 +11,7 @@ export interface LeagueApiConfig {
   rosterSeason: number;
   staticFallback: boolean;
   tradeRoster?: boolean;
+  tradeHistory?: boolean;
   homeCategoryLeaders?: boolean;
   fantasyPeriodLeaders?: boolean;
   onDemandCategoryLeaders?: boolean;
@@ -53,6 +54,30 @@ export class LeagueApi {
       throw error;
     });
     this.requests.set(year, request);
+    return request;
+  }
+
+  private readonly pendingHistory = new Map<string, Promise<TradeHistoryDto>>();
+
+  tradeHistory(query: TradeHistoryRequest): Promise<TradeHistoryDto> {
+    const { league, rosterSeason, source, tradeHistory } = this.config;
+    if (source !== 'api' || !tradeHistory) return Promise.reject(new Error('Historical comparisons are disabled.'));
+    const [teamA, teamB] = [query.teamA, query.teamB].sort();
+    const params = { league, rosterSeason, snapshotId: query.snapshotId, teamA, teamB,
+      from: query.from, through: query.through };
+    const key = JSON.stringify(params);
+    const pending = this.pendingHistory.get(key);
+    if (pending) return pending;
+    // Share concurrent reads only. A newer MLB observation can appear on the same roster.
+    const request = firstValueFrom(this.get<TradeHistoryDto>('/trade-analysis/history', params))
+      .catch(error => {
+        if (error instanceof HttpErrorResponse && error.status === 409) {
+          this.requests.delete(rosterSeason);
+          this.teamRequests.delete(rosterSeason);
+        }
+        throw error;
+      }).finally(() => this.pendingHistory.delete(key));
+    this.pendingHistory.set(key, request);
     return request;
   }
 
