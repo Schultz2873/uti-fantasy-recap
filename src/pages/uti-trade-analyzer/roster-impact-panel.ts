@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
-import { evaluateRoster, initialPlan, labels, destinationOf, pools, type Exchange, type Plan, type Pool } from './roster-impact';
+import { rosterGrade, rosterBands, marketComparison, packageScore, evaluateRoster, initialPlan, labels, destinationOf, pools, type Exchange, type Plan, type Pool } from './roster-impact';
 
 @Component({
   selector: 'uti-roster-impact',
@@ -10,6 +10,18 @@ import { evaluateRoster, initialPlan, labels, destinationOf, pools, type Exchang
 export class RosterImpactPanel {
   readonly exchanges = input.required<Exchange[]>();
   readonly plans = linkedSignal(() => this.exchanges().map(() => initialPlan()));
+  readonly grade = rosterGrade;
+  readonly bands = rosterBands;
+  readonly market = computed(()=>{
+    const [a,b] = this.exchanges().map(t=>packageScore(t.sends));
+    const comparison = marketComparison(a,b);
+    return comparison && {...comparison,a,b,percent: (comparison.gap*100).toFixed(2)};
+  });
+
+  confirmDrops(i:number, confirmed:boolean) {
+    this.plans.update(plans=>plans.map((plan,index)=>i===index ? {...plan,confirmed} : plan));
+  }
+
   readonly pools = pools;
   readonly labels = labels;
   readonly destinationOf = destinationOf;
@@ -18,7 +30,7 @@ export class RosterImpactPanel {
   })));
 
   private change(i: number, update: (plan: Plan) => Plan) {
-    this.plans.update(plans=>plans.map((plan,index)=>i === index ? update(plan) : plan));
+    this.plans.update(plans=>plans.map((plan,index)=>i === index ? {...update(plan),confirmed:false} : plan));
   }
 
   assign(i: number, id: string, value: string) {

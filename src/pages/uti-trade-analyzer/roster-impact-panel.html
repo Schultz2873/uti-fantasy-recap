@@ -1,10 +1,17 @@
 <section aria-label="Roster impact">
-  <header>Roster impact <small>30 regular · 7 minors · 6 IL · Immediate cuts</small></header>
+  <header>Roster-adjusted verdict <small>30 regular · 7 minors · 6 IL · Immediate cuts</small></header>
   <div class="pair" aria-live="polite">
     @for (side of sides(); track side.trade.teamId) {
       <div>
         <strong>{{ side.trade.team }}</strong>
         @if (side.assessment; as a) {
+          @let letter = grade(a,side.plan.confirmed);
+          @if (letter && market()) {
+            <div class="result"><b>{{ letter }}</b> {{ signed(a.impact) }} adjusted</div>
+          } @else {
+            <div class="pending">Conditional</div>
+            <p>{{ a.unknown ? 'Confirm incoming placement' : !a.resolved ? 'Verify eligible drops' : !market() ? 'Check missing or zero package values' : 'Confirm the proposed drops below' }}</p>
+          }
           @let r = a.regular;
           <p>Regular {{ r.prior }}/{{ r.limit }} · {{ r.open }} open → {{ r.next }} after trade</p>
           @if (r.required) {
@@ -12,19 +19,21 @@
           } @else if (!a.unknown) {
             <p>No regular cuts · {{ r.openAfter }} open after trade</p>
           }
-          @if (!a.resolved) {
-            <p>Conditional · {{ a.unknown ? 'Confirm player placement' : 'Review eligibility and capacity' }}</p>
-          }
           @for (g of a.groups; track g.key) {
             @if (g.key !== 'regular' && g.required) {
               <p>{{ labels[g.key] }} · {{ g.required }} immediate {{ g.required === 1 ? 'cut' : 'cuts' }} required · {{ g.selected.length }} selected</p>
             }
           }
-          <p>Market {{ signed(a.market) }} · Adjusted <b>{{ signed(a.impact) }}</b></p>
-        } @else { <p>Database roster required. Drop eligibility unavailable.</p> }
+
+        } @else { <p>Conditional · Database roster required. Drop eligibility unavailable.</p> }
       </div>
     }
   </div>
+  <p class="comparison">
+    @if (market(); as m) {
+      Market · {{ m.label }} · {{ m.a }} vs {{ m.b }} · {{ m.percent }}% gap before cuts
+    } @else { Market comparison unavailable }
+  </p>
   <details>
     <summary>Review capacity, drops and full rosters</summary>
     <p>The commissioner confirmed a maximum of 30 active and reserve players combined. Any excess requires immediate cuts. Picks take no space. The <a href="../league-contract.html">league contract</a> allows seven minor slots. The six IL spots cannot cover regular or minor league overflow.</p>
@@ -85,6 +94,10 @@
                 }
               </div>
             }
+            @if (a.resolved && a.cuts.length && market()) {
+              <label class="confirm-drops"><input type="checkbox" #confirmPlan [checked]="!!side.plan.confirmed"
+                (change)="confirmDrops(i,confirmPlan.checked)"> Confirm these {{ a.cuts.length }} hypothetical {{ a.cuts.length===1 ? 'drop' : 'drops' }}</label>
+            }
             <p>Market {{ signed(a.market) }} · Incremental cut cost {{ a.cost ?? 'pending' }} · Adjusted {{ signed(a.impact) }}</p>
             @if (a.resolved && a.impact !== null) {
               <p>Received {{ a.receivedScore }} − outgoing with cuts {{ a.combined }} = {{ signed(a.impact) }}</p>
@@ -115,6 +128,12 @@
         </div>
       }
     </div>
-    <p>Suggestions protect prospects and positions with no known backup, then prefer lower dynasty values and deeper coverage. Snapshot positions are approximate. Depth is recalculated after each cut. Adjusted net uses the same 1.6 package formula for outgoing assets and drops together. Market grades never change.</p>
+    <details>
+      <summary>How the verdict works</summary>
+      <p>For each team, compare the incoming package with the outgoing package including confirmed drops once. Divide the absolute difference by the larger value. The first matching row gives the grade for a gain or loss. B means a fair exchange.</p>
+      @for (band of bands; track band[0]) { <p>Up to {{ band[0] }}% · Gain {{ band[1] }} · Loss {{ band[2] }}</p> }
+      <p>The market compares packages before cuts. Up to 5% is balanced, up to 15% slightly uneven and over 15% significantly uneven.</p>
+    </details>
+    <p>Suggestions protect prospects and positions with no known backup, then prefer lower dynasty values and deeper coverage. Snapshot positions are approximate. Depth is recalculated after each cut. Adjusted net uses the same 1.6 package formula for outgoing assets and drops together. Drop choices leave the market comparison unchanged.</p>
   </details>
 </section>

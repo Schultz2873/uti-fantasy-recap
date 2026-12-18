@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluateRoster, initialPlan, packageScore} from './roster-impact.ts';
+import {rosterGrade, marketComparison, evaluateRoster, initialPlan, packageScore} from './roster-impact.ts';
 import {valueGrades} from './trade-grades.ts';
 
 const fixture = (assetId,dynastyValue,extra={})=>({
@@ -171,4 +171,39 @@ test('unused IL cannot absorb regular or minor overflow and prospect rank grants
   const result=evaluateRoster(trade,plan);
   assert.deepEqual(result.groups.map(g=>g.required),[0,1,0]);
   assert.deepEqual(result.cuts,[minors[0]]);
+});
+
+test('market descriptors and owner grades use different thresholds with inclusive boundaries',()=>{
+  const assess=(sent,received)=>rosterGrade(evaluateRoster(swap([mike],[{...mike,dynastyValue:sent}],[{...cam,dynastyValue:received}]),full()));
+  for(const [gap,gain,loss] of [[0,'B','B'],[5,'B','B'],[5.01,'B+','B−'],[10,'B+','B−'],
+    [20,'A−','C+'],[30,'A','C'],[45,'A+','D'],[45.01,'A+','F'],[100,'A+','F']]){
+    assert.equal(assess(100-gap,100),gain);
+    assert.equal(assess(100,100-gap),loss);
+  }
+  assert.equal(assess(0,0),null);
+  assert.equal(marketComparison(0,0),null);
+  assert.equal(marketComparison(null,5),null);
+  assert.equal(marketComparison(95,100).label,'Balanced');
+  assert.equal(marketComparison(85,100).label,'Slightly uneven');
+  assert.equal(marketComparison(84.99,100).label,'Significantly uneven');
+});
+
+test('Alvarez trade needs placement and explicit confirmation of every required cut',()=>{
+  const incoming=[22.4,27.1,31.94,23.43,34.9].map((v,i)=>fixture('incoming'+i,v,
+    i===2?{rosterStatus:'INJURED_RESERVE'}:{}));
+  const drops=[25,29,30,33].map((v,i)=>fixture('drop'+i,v));
+  const trade=swap(fill([yordan,...drops]),[yordan],incoming);
+  const plan=full(drops.map(p=>p.assetId));
+  assert.equal(rosterGrade(evaluateRoster(trade,plan),true),null);
+  plan.assigned.incoming2='regular';
+  const result=evaluateRoster(trade,plan);
+  assert.equal(result.receivedScore,77.11);
+  assert.equal(marketComparison(result.receivedScore,result.sentScore).label,'Balanced');
+  assert.equal(result.cuts.length,4);
+  assert.equal(rosterGrade(result),null);
+  assert.equal(rosterGrade(result,true),'D');
+  assert.equal(rosterGrade(evaluateRoster({...trade,before:trade.before.slice(0,26)},plan)),'B');
+  plan.eligible.pop();
+  assert.equal(rosterGrade(evaluateRoster(trade,plan),true),null);
+  assert.equal(rosterGrade(null,true),null);
 });

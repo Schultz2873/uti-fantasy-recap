@@ -50,8 +50,11 @@
     </section>
   }
 </div>
+@if (preview() && ready()) {
+  <uti-roster-impact [exchanges]="exchanges()" />
+} @else {
 <section class="verdict" aria-live="polite">
-  <small>{{ preview() ? 'Market grades · 1.6 model' : 'Trade verdict' }}</small>
+  <small>Trade verdict</small>
   @if (grades(); as g) {
     <h2>{{ g.gap <= .05 ? 'Similar value for both teams' : s.team(g.net>0?'sideA':'sideB')+' gains more value' }}</h2>
     <div class="columns">
@@ -72,16 +75,14 @@
     @if (ready()) { <p>Both packages need rated assets and at least one positive total. Picks count only in Dynasty Value.</p> }
   }
 </section>
-@if (preview() && ready()) {
-  <uti-roster-impact [exchanges]="exchanges()" />
 }
 <details>
   <summary>Detailed analysis {{ !preview() && space() ? '· Check roster space' : '' }}</summary>
-  @if (grades(); as g) {
+  @if (!preview() && grades(); as g) {
     <p>Gap of {{ g.gap*100 | number:'1.0-2' }}% = {{ (g.net < 0 ? -g.net : g.net) | number:'1.0-2' }} divided by the larger package. Grades exclude fit and roster costs.</p>
   }
   @if (preview()) {
-    <p>Each dynasty package uses the 1.6 power sum, raised to 1/1.6. Player prices stay unchanged. Pick estimates use the original 2027 slot (±10%) or neutral pricing when unknown. Picks use no roster space.</p>
+    <p>Each dynasty package uses the 1.6 power sum, raised to 1/1.6. Player prices stay unchanged. Pick estimates use the original 2027 slot (±10%) or neutral pricing when unknown. Pick ownership is unverified. Confirm the holder before trading. Picks use no roster space.</p>
     @for (o of offers(); track o.side) {
       @if (!o.missing) { <p>{{ s.team(o.side) }} · Individual sum {{ o.raw }} · Package {{ o.total }}</p> }
     }
@@ -144,9 +145,11 @@
     }
   </div>
   <p>Needs use preset team priorities and profile scores of 60 or higher. Full roster changes are not calculated. A dash indicates missing data or no sample.</p>
+  @if (!preview()) {
   <details>
     <summary>How market grades work</summary>
     <p>Read each row as the larger return followed by the smaller return. The first matching limit applies.</p>
     @for (band of bands; track band[0]) { <p>Up to {{ band[0] }}% · {{ band[1] }} / {{ band[2] }}</p> }
   </details>
+  }
 </details>

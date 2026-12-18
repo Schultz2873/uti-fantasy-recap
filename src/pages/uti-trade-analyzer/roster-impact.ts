@@ -14,6 +14,7 @@ export const pools = ['regular','minors','il'] as const;
 export type Pool = typeof pools[number];
 export const labels = {regular:'Active + reserve', minors:'Minors', il:'IL'};
 export type Plan = {
+  confirmed?: boolean;
   assigned: Record<string,Pool>;
   eligible: string[];
   overrides: string[];
@@ -135,4 +136,28 @@ export function evaluateRoster(exchange: Exchange, plan: Plan) {
   return {groups, regular:groups[0], unplaced, depth, before, incoming, outgoing:before.filter(p=>sent.has(p.assetId)), projected, after, cuts, unknown, resolved,
     priorCoverage:coverage(before), afterCoverage:coverage(after), market, impact, cost, combined, sentScore, receivedScore,
     onlyPicks: !incoming.length && !outgoing.length};
+}
+
+// Inclusive upper bounds. Compare integer cents before rounding percentages for display.
+export const rosterBands = [
+  [5,'B','B'], [10,'B+','B−'], [20,'A−','C+'],
+  [30,'A','C'], [45,'A+','D'], [100,'A+','F']
+] as const;
+
+export function rosterGrade(a: ReturnType<typeof evaluateRoster>, confirmed = false) {
+  if (!a?.resolved || a.impact == null || a.combined == null || a.receivedScore == null ||
+      (a.cuts.length && !confirmed)) return null;
+  const top = Math.round(100*Math.max(a.combined,a.receivedScore));
+  if (!top) return null;
+  const delta = Math.round(100*a.impact);
+  const band = rosterBands.find(([limit])=>Math.abs(delta)*100 <= limit*top);
+  return band?.[delta>0 ? 1 : 2] ?? null;
+}
+
+export function marketComparison(a:number|null,b:number|null) {
+  if (a == null || b == null || !Number.isFinite(a+b) || Math.min(a,b)<0) return null;
+  const top = Math.round(Math.max(a,b)*100);
+  if (!top) return null;
+  const gap = Math.abs(Math.round(a*100)-Math.round(b*100))/top;
+  return {gap, label:gap<=.05 ? 'Balanced' : gap<=.15 ? 'Slightly uneven' : 'Significantly uneven'};
 }
