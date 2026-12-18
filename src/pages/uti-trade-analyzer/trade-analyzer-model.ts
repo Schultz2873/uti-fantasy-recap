@@ -29,7 +29,7 @@ export const TEAM_NEEDS: Record<string, string[]> = {
 
 // Draft pick values are editable. Values assume a 10-team dynasty league prospect/draft pick market.
 const DRAFT_PICK_YEARS = [2027, 2028];
-const DRAFT_PICK_ROUNDS = [
+export const DRAFT_PICK_ROUNDS = [
   { round: 1, label: "1st Round Pick", baseValue: 45 },
   { round: 2, label: "2nd Round Pick", baseValue: 28 },
   { round: 3, label: "3rd Round Pick", baseValue: 18 },
@@ -75,17 +75,35 @@ export function formatAssetType(asset: Player) {
   return asset.role ? [asset.role === 'HITTER' ? 'Hitter' : 'Pitcher', positions].filter(Boolean).join(' · ') : positions;
 }
 
-export function buildDraftPicks(teams = TEAM_NAMES.map(name => ({ id: name, name }))): Player[] {
-  return teams.flatMap(({ id, name: teamName }) => {
-    const multiplier = TEAM_PICK_MULTIPLIER[teamName] ?? 1;
-    return DRAFT_PICK_YEARS.flatMap(year => DRAFT_PICK_ROUNDS.map(pick => {
-      const dynastyValue = Math.max(1, Math.round(pick.baseValue * multiplier));
+export interface DraftOrder {
+  season: number;
+  picks: string[];
+  // Only confirmed final holders, one entry per original pick.
+  transfers?: {year:number; round:number; original:string; owner:string}[];
+}
+
+export function buildDraftPicks(teams = TEAM_NAMES.map(name => ({ id: name, name })), order?: DraftOrder): Player[] {
+  const slots = order?.season === 2027 && Array.isArray(order.picks) && order.picks.length === 10 &&
+    new Set(order.picks).size === 10 && order.picks.every(name=>teams.some(t=>t.name===name))
+    ? order.picks : [];
+  return teams.flatMap(({ id, name: original }) => {
+    return DRAFT_PICK_YEARS.flatMap(year => DRAFT_PICK_ROUNDS.flatMap(pick => {
+      const transfers = order?.transfers?.filter(t=>t.year===year && t.round===pick.round && t.original===original) ?? [];
+      const owner = teams.find(t=>t.name===(transfers[0]?.owner ?? original));
+      if (!owner || transfers.length > 1) return [];
+      const slot = year===2027 ? slots.indexOf(original)+1 : 0;
+      const factor = slot ? 1 + 0.10*(11-2*slot)/9 : 1;
+      const dynastyValue = order ? Math.round(pick.baseValue*factor*100)/100
+        : Math.max(1,Math.round(pick.baseValue*(TEAM_PICK_MULTIPLIER[original] ?? 1)));
+      const origin = owner.id===id ? '' : ' via '+original;
       return {
-        id: `pick-${year}-${pick.round}-${id === teamName ? normalizeName(teamName) : id}`,
-        teamId: id,
-        name: `${year} ${pick.label}`,
+        id: 'pick-'+year+'-'+pick.round+'-'+(id===original ? normalizeName(original) : id),
+        originalTeamId:id,
+        draftSlot:slot || undefined,
+        teamId:owner.id,
+        name: year+' '+pick.label+origin,
         mlbTeam: "DRAFT",
-        fantasyTeam: teamName,
+        fantasyTeam: owner.name,
         positions: ["PICK"],
         age: "—",
         dynastyValue,

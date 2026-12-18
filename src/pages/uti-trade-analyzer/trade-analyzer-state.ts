@@ -1,3 +1,5 @@
+import { LEAGUE_API_CONFIG } from '../../shared/league-api/league-api';
+import type { DraftOrder } from './trade-analyzer-model';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { TradeAnalyzerData, type Player, type ScoreMode } from './trade-analyzer-data';
 import {
@@ -13,7 +15,10 @@ export class TradeAnalyzerState {
   private readonly data = inject(TradeAnalyzerData);
   private readonly snapshot = signal<Awaited<ReturnType<TradeAnalyzerData['load']>> | null>(null);
   readonly teamOptions = computed(() => this.snapshot()?.teams ?? []);
-  private readonly picks = computed(() => buildDraftPicks(this.teamOptions()));
+  private readonly order = inject(LEAGUE_API_CONFIG).rosterImpactPreview
+    ? (window as Window & {UTI_DRAFT_ORDER?:DraftOrder}).UTI_DRAFT_ORDER ?? {season:0,picks:[]}
+    : undefined;
+  private readonly picks = computed(() => buildDraftPicks(this.teamOptions(),this.order));
   private readonly selected = signal<Record<Side, string[]>>({ sideA: [], sideB: [] });
   private readonly teams = signal<Record<Side, string>>({ sideA: 'Gunnarrhea', sideB: 'Dixon Cider' });
   private readonly mode = signal<ScoreMode>('dynasty');
@@ -160,6 +165,10 @@ export class TradeAnalyzerState {
 
   owns(side: Side, player: Player) {
     return (player.teamId ?? player.fantasyTeam) === this.teamId(side);
+  }
+
+  fullRoster(side: Side) {
+    return this.players().filter(p => this.owns(side,p) && !isDraftPick(p));
   }
 
   package(side: Side) {

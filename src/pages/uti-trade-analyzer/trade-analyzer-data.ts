@@ -16,6 +16,7 @@ export interface Player {
   teamId?: string;
   snapshotId?: string;
   rosterStatus?: string;
+  rosterPosition?: string;
   role?: 'HITTER' | 'PITCHER';
   aliases?: string[];
   prospectRank?: number | null;
@@ -38,6 +39,8 @@ export interface Player {
   draftYear?: number;
   draftRound?: number;
   pickLabel?: string;
+  originalTeamId?: string;
+  draftSlot?: number;
   performanceRank?: number;
   performanceSeason?: number;
   performanceStats?: Record<string, string | number>;

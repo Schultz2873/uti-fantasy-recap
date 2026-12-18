@@ -66,7 +66,7 @@ export function databaseRoster(source: SeasonRosters, catalog: Player[], ranking
         ...match, ...(rankOnly.length === 1 ? { dynastyRank: rankOnly[0].rank } : {}),
         name, assetId, playerId, role, mlbId, snapshotId,
         teamId: team.id, fantasyTeam: team.displayName, mlbTeam: entry.mlbTeam,
-        rosterStatus: entry.status, fantraxPlayerIds: entry.fantraxPlayerIds ?? [],
+        rosterStatus: entry.status, rosterPosition: entry.position, fantraxPlayerIds: entry.fantraxPlayerIds ?? [],
         positions: match?.positions ?? [entry.position || entry.slot],
         prospectRank: ranks.length === 1 ? ranks[0].rank : null,
         identityMatch: match ? match.mlbId != null ? 'mlb' : 'reviewed' :

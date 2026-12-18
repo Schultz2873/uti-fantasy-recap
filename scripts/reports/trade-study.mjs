@@ -1,6 +1,7 @@
 // Run manually against the December 16 restored V5 backup, never against Railway.
 // node scripts/reports/trade-study.mjs 18086 > report.md (UTF-8)
 import { marketOffer, valueGrades } from '../../src/pages/uti-trade-analyzer/trade-grades.ts';
+import { cases } from './trade-cases.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { players } from '../../data/players.js';
@@ -74,39 +75,6 @@ for (const p of missing.sort((a,b) => count(b)-count(a) || b.performanceScore-a.
     candidates.length ? 'DH only' : 'Absent'].join('|')+'|');
 }
 
-// Packages use actual owners. Pick syntax represents hypothetical 2027 draft capital.
-const cases = [
-  ['Mike Trout','Yordan Alvarez/Cam Schlittler'],
-  ['Mike Trout','Dixon Cider:1'],
-  ['Mike Trout','Shota Imanaga'],
-  ['Mike Trout','Bobby Witt Jr.'],
-  ['Juan Soto','Bobby Witt Jr.'],
-  ['Juan Soto/Jackson Chourio','Bobby Witt Jr.'],
-  ['Juan Soto','Cal Raleigh/Ceddanne Rafaela'],
-  ['Shohei Ohtani-H','Juan Soto'],
-  ['Shohei Ohtani-P','Paul Skenes'],
-  ['Caleb Bonemer/Ethan Holliday','Leo De Vries'],
-  ['BTA Boyz:1','Dixon Cider:2/Dixon Cider:3'],
-  ['BTA Boyz:2','Dixon Cider:2'],
-  ['Mike Trout/BTA Boyz:2','Cal Raleigh'],
-  ['Paul Skenes','Tarik Skubal'],
-  ['Paul Skenes','Cam Schlittler'],
-  ['Yordan Alvarez','Aaron Judge'],
-  ['Bryce Harper','Junior Caminero'],
-  ['Kyle Schwarber','Rafael Devers'],
-  ['Andrew Painter','Ethan Salas'],
-  ['Gunnar Henderson','Corbin Carroll'],
-  ['Jackson Chourio','Nick Kurtz'],
-  ['Kevin McGonigle','Konnor Griffin'],
-  ['Drew Rasmussen/Casey Mize','Yordan Alvarez'],
-  ['William Contreras/Mike Trout','Cal Raleigh/Shota Imanaga'],
-  ['Pete Crow-Armstrong','Elly De La Cruz'],
-  ['Corbin Burnes','Dustin May/Andrew Painter'],
-  ['Gerrit Cole/BTA Boyz:1','Cam Schlittler'],
-  ['Dixon Cider:1','Ethan Holliday'],
-  ['Mike Trout/Andrew Painter/Dustin May','Cam Schlittler'],
-  ['Salvador Perez','Cal Raleigh'],
-];
 function resolve(text) {
   const side = text.split('/').map(n => {
     if (!n.includes(':')) return byName(n);

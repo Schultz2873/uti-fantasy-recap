@@ -55,7 +55,7 @@ const pageComponents = {
   },
   'uti-trade-analyzer': {
     component: "import('../pages/uti-trade-analyzer/trade-analyzer-page').then(module => module.TradeAnalyzerPage)",
-    preload: /^(?:\.\.\/data\/rosters|players-data)\.js/,
+    preload: /^(?:\.\.\/data\/(?:rosters|draft-order)|players-data)\.js/,
   },
   'mlb-top-100': {
     component: "import('../pages/mlb-top-100/mlb-top-100-page').then(module => module.MlbTop100Page)",

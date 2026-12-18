@@ -30,8 +30,8 @@
           }
         </div>
         <select #draft [attr.aria-label]="'Add draft pick for '+s.team(side)" (change)="s.add(side,o.picks[draft.selectedIndex-1]);draft.selectedIndex=0">
-          <option disabled selected>+ Draft pick</option>
-          @for (p of o.picks; track key(p)) { <option>{{ p.name }}</option> }
+          <option disabled selected>{{ preview() ? "+ Draft pick · Hypothetical" : "+ Draft pick" }}</option>
+          @for (p of o.picks; track key(p)) { <option>{{ p.name }}{{ preview() ? " · Est. "+p.dynastyValue : "" }}</option> }
         </select>
       </div>
       <div class="list" [id]="side+'List'">
@@ -40,7 +40,7 @@
             <span class="avatar" aria-hidden="true">{{ pick(p) ? '#'+p.draftRound : initials(p) }}
               @if (p.mlbId) { <img [src]="photo(p.mlbId,96)" alt="" (error)="$any($event.target).hidden=true"> }
             </span>
-            <div>{{ p.name }}<small>{{ pick(p) ? 'Draft pick' : p.positions?.join(' / ') || p.role }}</small></div>
+            <div>{{ p.name }}<small>{{ pick(p) ? (preview() ? (p.draftSlot ? 'Est. · Slot '+p.draftSlot : 'Est. · Neutral order') : 'Draft pick') : p.positions?.join(' / ') || p.role }}</small></div>
             <strong>{{ !dynasty() && pick(p) ? '—' : p.dynastyValue ?? 'Unrated' }}</strong>
             <button [attr.aria-label]="'Remove '+p.name" (click)="s.remove(side,p)">×</button>
           </article>
@@ -51,7 +51,7 @@
   }
 </div>
 <section class="verdict" aria-live="polite">
-  <small>Trade verdict</small>
+  <small>{{ preview() ? 'Market grades · 1.6 model' : 'Trade verdict' }}</small>
   @if (grades(); as g) {
     <h2>{{ g.gap <= .05 ? 'Similar value for both teams' : s.team(g.net>0?'sideA':'sideB')+' gains more value' }}</h2>
     <div class="columns">
@@ -72,12 +72,20 @@
     @if (ready()) { <p>Both packages need rated assets and at least one positive total. Picks count only in Dynasty Value.</p> }
   }
 </section>
+@if (preview() && ready()) {
+  <uti-roster-impact [exchanges]="exchanges()" />
+}
 <details>
-  <summary>Detailed analysis {{ space() ? '· Check roster space' : '' }}</summary>
+  <summary>Detailed analysis {{ !preview() && space() ? '· Check roster space' : '' }}</summary>
   @if (grades(); as g) {
     <p>Gap of {{ g.gap*100 | number:'1.0-2' }}% = {{ (g.net < 0 ? -g.net : g.net) | number:'1.0-2' }} divided by the larger package. Grades exclude fit and roster costs.</p>
   }
-  @if (space(); as room) {
+  @if (preview()) {
+    <p>Each dynasty package uses the 1.6 power sum, raised to 1/1.6. Player prices stay unchanged. Pick estimates use the original 2027 slot (±10%) or neutral pricing when unknown. Picks use no roster space.</p>
+    @for (o of offers(); track o.side) {
+      @if (!o.missing) { <p>{{ s.team(o.side) }} · Individual sum {{ o.raw }} · Package {{ o.total }}</p> }
+    }
+  } @else if (space(); as room) {
     <section class="space">
       <h3>{{ room.team }} receives {{ room.extra }} more {{ room.extra === 1 ? 'player' : 'players' }} than it sends</h3>
       <p>Capacity unverified. Check eligible openings, including minor league and IL rules. Picks use no current roster spots.</p>

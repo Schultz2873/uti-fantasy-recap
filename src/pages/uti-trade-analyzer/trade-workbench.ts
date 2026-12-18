@@ -4,11 +4,14 @@ import { mlbHeadshot } from '../../shared/player-headshot';
 import type { Player } from './trade-analyzer-data';
 import { getPlayerKey, isDraftPick, TEAM_NEEDS } from './trade-analyzer-model';
 import { SIDES, TradeAnalyzerState, type Side } from './trade-analyzer-state';
+import { LEAGUE_API_CONFIG } from '../../shared/league-api/league-api';
+import { packageScore } from './roster-impact';
+import { RosterImpactPanel } from './roster-impact-panel';
 import { bands, marketOffer, ownerImpact, valueGrades } from './trade-grades';
 
 @Component({
   selector: 'uti-trade-workbench',
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, RosterImpactPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trade-workbench.html',
   styleUrl: './trade-workbench.css',
@@ -20,6 +23,12 @@ export class TradeWorkbench {
   readonly pick = isDraftPick;
   readonly photo = mlbHeadshot;
   readonly dynasty = computed(() => this.s.scoreMode() === 'dynasty');
+  private readonly enabled = inject(LEAGUE_API_CONFIG).rosterImpactPreview === true;
+  readonly preview = computed(() => this.enabled && this.dynasty());
+  readonly exchanges = computed(() => SIDES.map(side => ({
+    team: this.s.team(side), teamId: this.s.teamId(side), before: this.s.fullRoster(side),
+    sends: this.s.package(side), receives: this.s.package(side === 'sideA' ? 'sideB' : 'sideA'),
+  })));
   readonly offers = computed(() => {
     const values = SIDES.map(side => marketOffer(this.s.package(side), this.dynasty()));
     return SIDES.map((side, i) => {
@@ -28,7 +37,8 @@ export class TradeWorkbench {
       const players = this.s.package(side);
       return {
         side, players, otherId: this.s.teamId(other), recipient: this.s.team(other),
-        ...values[i], extra: values[i].slots - values[1-i].slots,
+        ...values[i], total: this.preview() ? packageScore(players) ?? 0 : values[i].total,
+        raw: values[i].total, extra: values[i].slots - values[1-i].slots,
         picks: this.s.search(side, '').filter(isDraftPick),
       };
     });
