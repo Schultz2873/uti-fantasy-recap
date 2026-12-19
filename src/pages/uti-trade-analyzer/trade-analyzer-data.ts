@@ -15,6 +15,9 @@ export interface Player {
   fantraxPlayerIds?: string[];
   teamId?: string;
   snapshotId?: string;
+  dropEligible?: boolean | null;
+  minorEligible?: boolean | null;
+  ilEligible?: boolean | null;
   rosterStatus?: string;
   rosterPosition?: string;
   role?: 'HITTER' | 'PITCHER';

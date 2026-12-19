@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { mlbHeadshot } from '../../shared/player-headshot';
 import type { Player } from './trade-analyzer-data';
 import { getPlayerKey, isDraftPick, TEAM_NEEDS } from './trade-analyzer-model';
@@ -11,7 +11,7 @@ import { bands, marketOffer, ownerImpact, valueGrades } from './trade-grades';
 
 @Component({
   selector: 'uti-trade-workbench',
-  imports: [DecimalPipe, RosterImpactPanel],
+  imports: [DecimalPipe, NgTemplateOutlet, RosterImpactPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trade-workbench.html',
   styleUrl: './trade-workbench.css',

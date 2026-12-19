@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {rosterGrade, marketComparison, evaluateRoster, initialPlan, packageScore} from './roster-impact.ts';
+import {hypotheticalPlan, toggleDrop, destinationOf, rosterGrade, marketComparison, evaluateRoster, initialPlan, packageScore} from './roster-impact.ts';
 import {valueGrades} from './trade-grades.ts';
 
 const fixture = (assetId,dynastyValue,extra={})=>({
@@ -206,4 +206,51 @@ test('Alvarez trade needs placement and explicit confirmation of every required 
   plan.eligible.pop();
   assert.equal(rosterGrade(evaluateRoster(trade,plan),true),null);
   assert.equal(rosterGrade(null,true),null);
+});
+
+test('automatic cuts exclude known locks and missing prices and protect upside and depth',()=>{
+  const locked=fixture('locked',1,{dropEligible:false});
+  const prospect=fixture('prospect',2,{prospectRank:4});
+  const catcher=fixture('catcher',3,{rosterPosition:'C'});
+  const spare=fixture('spare',10);
+  const plan=hypotheticalPlan();
+  const trade=swap(fill([locked,unrated,prospect,catcher,spare,may]),[pick],[cam]);
+  const a=evaluateRoster(trade,plan);
+  assert.deepEqual(a.cuts,[spare]);
+  assert.ok(rosterGrade(a,true));
+  assert.equal(a.combined,packageScore([pick,spare]));
+  for(const p of [locked,unrated,cam]) assert.equal(toggleDrop(plan,a.regular,p.assetId),plan);
+  const replace=toggleDrop(plan,a.regular,may.assetId);
+  const b=evaluateRoster(trade,replace);
+  assert.deepEqual(b.cuts,[may]);
+  assert.notEqual(b.impact,a.impact);
+  const incomplete=evaluateRoster(trade,toggleDrop(replace,b.regular,may.assetId));
+  assert.equal(incomplete.impact,null);
+  assert.equal(rosterGrade(incomplete,true),null);
+  const blocked=evaluateRoster({...trade,before:trade.before.map(p=>({...p,dropEligible:false}))},plan);
+  assert.equal(blocked.impact,null);
+  assert.equal(evaluateRoster({...trade,receives:[{...cam,teamId:'b',dynastyValue:null}]},plan).impact,null);
+});
+
+test('hypothetical incoming placement defaults to regular unless special assignment is verified',()=>{
+  for(const [rosterStatus,key,field] of [['MINORS','minors','minorEligible'],['INJURED_RESERVE','il','ilEligible']]){
+    const incoming=fixture('special',40,{rosterStatus});
+    const plan=hypotheticalPlan();
+    assert.equal(destinationOf(incoming,plan),'regular');
+    assert.equal(destinationOf({...incoming,[field]:true},plan),key);
+    plan.assigned.special=key;
+    assert.equal(destinationOf(incoming,plan),key);
+    assert.equal(destinationOf({...incoming,[field]:false},plan),'regular');
+  }
+});
+
+test('hypothetical edits are limited to the affected pool and open space prevents cuts',()=>{
+  const plan=hypotheticalPlan();
+  const injured=Array.from({length:6},(_,i)=>fixture('il'+i,12+i,{rosterStatus:'INJURED_RESERVE'}));
+  const trade=swap([may,...injured],[pick],[{...cam,rosterStatus:'INJURED_RESERVE',ilEligible:true}]);
+  const result=evaluateRoster(trade,plan);
+  assert.deepEqual(result.cuts,[injured[0]]);
+  assert.equal(toggleDrop(plan,result.groups[2],may.assetId),plan);
+  assert.deepEqual(evaluateRoster({...trade,before:[may]},plan).cuts,[]);
+  assert.deepEqual(evaluateRoster(swap([may],[pick],[pick]),plan).cuts,[]);
 });

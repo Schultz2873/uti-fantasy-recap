@@ -96,6 +96,9 @@ export interface MlbPitchingTotals {
 }
 
 export interface RosterEntryDto {
+  dropEligible?: boolean | null;
+  minorEligible?: boolean | null;
+  ilEligible?: boolean | null;
   playerId: string;
   assetId: string;
   role: 'HITTER' | 'PITCHER';

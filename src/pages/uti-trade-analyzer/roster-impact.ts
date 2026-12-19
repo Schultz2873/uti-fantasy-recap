@@ -14,7 +14,8 @@ export const pools = ['regular','minors','il'] as const;
 export type Pool = typeof pools[number];
 export const labels = {regular:'Active + reserve', minors:'Minors', il:'IL'};
 export type Plan = {
-  confirmed?: boolean;
+  hypothetical?: boolean;
+  edits?: Partial<Record<Pool,string[]>>;
   assigned: Record<string,Pool>;
   eligible: string[];
   overrides: string[];
@@ -36,7 +37,12 @@ export function poolOf(p: Player): Pool | undefined {
 // A prior IL or minor slot is not evidence of transferable eligibility.
 export function destinationOf(p: Player, plan: Plan): Pool | undefined {
   const confirmed = plan.assigned[p.assetId!];
-  if (pools.includes(confirmed)) return confirmed;
+  if (pools.includes(confirmed) && placementAllowed(p,confirmed)) return confirmed;
+  if (plan.hypothetical) {
+    if (poolOf(p)==='il' && p.ilEligible===true) return 'il';
+    if (poolOf(p)==='minors' && p.minorEligible===true) return 'minors';
+    return 'regular';
+  }
   return poolOf(p) === 'regular' ? 'regular' : undefined;
 }
 
@@ -96,18 +102,24 @@ export function evaluateRoster(exchange: Exchange, plan: Plan) {
     // Confirmed placements give a lower bound while any destination is unresolved.
     const required = Math.max(0,next - limit);
     const options = retained.filter(p => bucket(p) === key);
-    const eligible = options.filter(p => plan.eligible.includes(p.assetId!) && rated(p));
+    const eligible = options.filter(p => p.dropEligible !== false && rated(p) &&
+      (plan.hypothetical || plan.eligible.includes(p.assetId!)));
+    const edited = plan.edits?.[key];
     const selected: ReturnType<typeof priority>[] = [];
     const remaining = [...members];
     while (selected.length < required) {
-      const choices = orderedCandidates(eligible.filter(p => remaining.includes(p)),remaining);
+      const choices = orderedCandidates(eligible.filter(p => remaining.includes(p) && (!edited || edited.includes(p.assetId!))),remaining);
       if (!choices.length) break;
-      const choice = choices.find(c => plan.overrides.includes(c.p.assetId!)) ?? choices[0];
+      const choice = (edited
+        ? choices.sort((a,b)=>edited.indexOf(a.p.assetId!)-edited.indexOf(b.p.assetId!))[0]
+        : choices.find(c => plan.overrides.includes(c.p.assetId!))) ?? choices[0];
       selected.push(choice);
       remaining.splice(remaining.indexOf(choice.p),1);
       cuts.push(choice.p);
     }
-    return {key,limit,prior,next,required,selected,options,eligible,final:remaining.length,
+    // Keep selected players visible first, with lower-priced alternatives next.
+    const display = [...selected.map(c=>c.p),...orderedCandidates(eligible.filter(p=>remaining.includes(p)),remaining).map(c=>c.p)];
+    return {key,limit,prior,next,required,selected,options,eligible:display,final:remaining.length,
       open: Math.max(0,limit-prior),
       openAfter: Math.max(0,limit-remaining.length),
       priorExcess: Math.max(0,prior-limit)};
@@ -144,9 +156,9 @@ export const rosterBands = [
   [30,'A','C'], [45,'A+','D'], [100,'A+','F']
 ] as const;
 
-export function rosterGrade(a: ReturnType<typeof evaluateRoster>, confirmed = false) {
+export function rosterGrade(a: ReturnType<typeof evaluateRoster>, includeSuggested = false) {
   if (!a?.resolved || a.impact == null || a.combined == null || a.receivedScore == null ||
-      (a.cuts.length && !confirmed)) return null;
+      (a.cuts.length && !includeSuggested)) return null;
   const top = Math.round(100*Math.max(a.combined,a.receivedScore));
   if (!top) return null;
   const delta = Math.round(100*a.impact);
@@ -160,4 +172,20 @@ export function marketComparison(a:number|null,b:number|null) {
   if (!top) return null;
   const gap = Math.abs(Math.round(a*100)-Math.round(b*100))/top;
   return {gap, label:gap<=.05 ? 'Balanced' : gap<=.15 ? 'Slightly uneven' : 'Significantly uneven'};
+}
+
+export function placementAllowed(p:Player, key:Pool) {
+  return key==='regular' || (key==='il' ? p.ilEligible : p.minorEligible) !== false;
+}
+
+export function hypotheticalPlan(): Plan {
+  return {...initialPlan(), hypothetical:true};
+}
+
+export function toggleDrop(plan:Plan, group:NonNullable<ReturnType<typeof evaluateRoster>>['groups'][number], id:string):Plan {
+  if (!group.required || !group.eligible.some(p=>p.assetId===id)) return plan;
+  const current = group.selected.map(c=>c.p.assetId!);
+  const selected = current.includes(id) ? current.filter(key=>key!==id)
+    : [...current.slice(0,group.required-1),id];
+  return {...plan,edits:{...plan.edits,[group.key]:selected}};
 }

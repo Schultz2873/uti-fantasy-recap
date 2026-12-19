@@ -30,7 +30,7 @@
           }
         </div>
         <select #draft [attr.aria-label]="'Add draft pick for '+s.team(side)" (change)="s.add(side,o.picks[draft.selectedIndex-1]);draft.selectedIndex=0">
-          <option disabled selected>{{ preview() ? "+ Draft pick · Hypothetical" : "+ Draft pick" }}</option>
+          <option disabled selected>{{ preview() ? "+ Estimated pick" : "+ Draft pick" }}</option>
           @for (p of o.picks; track key(p)) { <option>{{ p.name }}{{ preview() ? " · Est. "+p.dynastyValue : "" }}</option> }
         </select>
       </div>
@@ -51,7 +51,9 @@
   }
 </div>
 @if (preview() && ready()) {
-  <uti-roster-impact [exchanges]="exchanges()" />
+  <uti-roster-impact [exchanges]="exchanges()">
+    <ng-container [ngTemplateOutlet]="analysis" />
+  </uti-roster-impact>
 } @else {
 <section class="verdict" aria-live="polite">
   <small>Trade verdict</small>
@@ -75,9 +77,12 @@
     @if (ready()) { <p>Both packages need rated assets and at least one positive total. Picks count only in Dynasty Value.</p> }
   }
 </section>
-}
 <details>
   <summary>Detailed analysis {{ !preview() && space() ? '· Check roster space' : '' }}</summary>
+  <ng-container [ngTemplateOutlet]="analysis" />
+</details>
+}
+<ng-template #analysis>
   @if (!preview() && grades(); as g) {
     <p>Gap of {{ g.gap*100 | number:'1.0-2' }}% = {{ (g.net < 0 ? -g.net : g.net) | number:'1.0-2' }} divided by the larger package. Grades exclude fit and roster costs.</p>
   }
@@ -152,4 +157,4 @@
     @for (band of bands; track band[0]) { <p>Up to {{ band[0] }}% · {{ band[1] }} / {{ band[2] }}</p> }
   </details>
   }
-</details>
+</ng-template>
