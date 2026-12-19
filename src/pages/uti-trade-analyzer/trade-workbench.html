@@ -34,6 +34,7 @@
           @for (p of o.picks; track key(p)) { <option>{{ p.name }}{{ preview() ? " · Est. "+p.dynastyValue : "" }}</option> }
         </select>
       </div>
+      @if (preview() && o.players.some(pick)) { <small>Estimated picks · Ownership unverified</small> }
       <div class="list" [id]="side+'List'">
         @for (p of o.players; track key(p)) {
           <article [attr.data-asset-id]="p.assetId">
@@ -46,14 +47,27 @@
           </article>
         } @empty { <p>Add a player or draft pick to start.</p> }
       </div>
+      @if (preview() && ready()) {
+        @if (assessments()[i].assessment; as a) {
+          @if (a.cuts.length) {
+            <details class="drops">
+              <summary>{{ a.cuts.length }} suggested {{ a.cuts.length===1 ? 'drop' : 'drops' }}</summary>
+              @for (group of a.groups; track group.key) {
+                @for (cut of group.selected; track cut.p.assetId) {
+                  <uti-drop-replacement [player]="cut.p" [group]="group"
+                    (replacement)="replace(i,group.key,cut.p.assetId!,$event)" />
+                }
+              }
+            </details>
+          }
+        }
+      }
       <footer>Package value <strong>{{ o.missing ? 'Incomplete' : o.players.length ? o.total : '—' }}</strong></footer>
     </section>
   }
 </div>
 @if (preview() && ready()) {
-  <uti-roster-impact [exchanges]="exchanges()">
-    <ng-container [ngTemplateOutlet]="analysis" />
-  </uti-roster-impact>
+  <uti-roster-impact [sides]="assessments()" />
 } @else {
 <section class="verdict" aria-live="polite">
   <small>Trade verdict</small>
@@ -77,10 +91,12 @@
     @if (ready()) { <p>Both packages need rated assets and at least one positive total. Picks count only in Dynasty Value.</p> }
   }
 </section>
+@if (!preview()) {
 <details>
   <summary>Detailed analysis {{ !preview() && space() ? '· Check roster space' : '' }}</summary>
   <ng-container [ngTemplateOutlet]="analysis" />
 </details>
+}
 }
 <ng-template #analysis>
   @if (!preview() && grades(); as g) {

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {hypotheticalPlan, toggleDrop, destinationOf, rosterGrade, marketComparison, evaluateRoster, initialPlan, packageScore} from './roster-impact.ts';
+import {alternatives, replaceDrop, hypotheticalPlan, toggleDrop, destinationOf, rosterGrade, marketComparison, evaluateRoster, initialPlan, packageScore} from './roster-impact.ts';
 import {valueGrades} from './trade-grades.ts';
 
 const fixture = (assetId,dynastyValue,extra={})=>({
@@ -253,4 +253,25 @@ test('hypothetical edits are limited to the affected pool and open space prevent
   assert.equal(toggleDrop(plan,result.groups[2],may.assetId),plan);
   assert.deepEqual(evaluateRoster({...trade,before:[may]},plan).cuts,[]);
   assert.deepEqual(evaluateRoster(swap([may],[pick],[pick]),plan).cuts,[]);
+});
+
+test('inline replacement edits one slot, preserving package scores and filtering candidates',()=>{
+  const cheap=fixture('cheap',8), other=fixture('other',10), locked=fixture('locked',1,{dropEligible:false});
+  const trade=swap(fill([cheap,other,may,locked,unrated,mike]),[mike],[cam,yordan,fixture('third',15)]);
+  const plan=hypotheticalPlan();
+  const a=evaluateRoster(trade,plan);
+  assert.deepEqual(a.cuts,[cheap,other]);
+  const pool=alternatives(a.regular);
+  assert.ok(pool.includes(may));
+  for (const p of [locked,unrated,mike,cam,yordan,cheap,other]) {
+    assert.ok(!pool.some(q=>q.assetId===p.assetId));
+    assert.equal(replaceDrop(plan,a.regular,'cheap',p.assetId),plan);
+  }
+  assert.equal(replaceDrop(plan,a.regular,'missing','May'),plan);
+  const changed=replaceDrop(plan,a.regular,'cheap','May');
+  const b=evaluateRoster(trade,changed);
+  assert.deepEqual(b.cuts,[may,other]);
+  assert.ok(alternatives(b.regular).includes(cheap));
+  assert.equal(b.market,a.market);
+  assert.notEqual(b.impact,a.impact);
 });

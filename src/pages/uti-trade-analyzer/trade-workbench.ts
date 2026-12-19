@@ -5,13 +5,14 @@ import type { Player } from './trade-analyzer-data';
 import { getPlayerKey, isDraftPick, TEAM_NEEDS } from './trade-analyzer-model';
 import { SIDES, TradeAnalyzerState, type Side } from './trade-analyzer-state';
 import { LEAGUE_API_CONFIG } from '../../shared/league-api/league-api';
-import { packageScore } from './roster-impact';
+import { assessSide, hypotheticalPlan, replaceDrop, packageScore, type Pool } from './roster-impact';
+import { DropReplacement } from './drop-replacement';
 import { RosterImpactPanel } from './roster-impact-panel';
 import { bands, marketOffer, ownerImpact, valueGrades } from './trade-grades';
 
 @Component({
   selector: 'uti-trade-workbench',
-  imports: [DecimalPipe, NgTemplateOutlet, RosterImpactPanel],
+  imports: [DecimalPipe, NgTemplateOutlet, DropReplacement, RosterImpactPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trade-workbench.html',
   styleUrl: './trade-workbench.css',
@@ -29,6 +30,14 @@ export class TradeWorkbench {
     team: this.s.team(side), teamId: this.s.teamId(side), before: this.s.fullRoster(side),
     sends: this.s.package(side), receives: this.s.package(side === 'sideA' ? 'sideB' : 'sideA'),
   })));
+  private readonly plans = linkedSignal(()=>this.exchanges().map(()=>hypotheticalPlan()));
+  readonly assessments = computed(()=>this.exchanges().map((trade,i)=>assessSide(trade,this.plans()[i])));
+
+  replace(i:number,pool:Pool,current:string,replacement:string) {
+    const group = this.assessments()[i].assessment?.groups.find(g=>g.key===pool);
+    if (group) this.plans.update(plans=>plans.map((plan,j)=>i===j ? replaceDrop(plan,group,current,replacement) : plan));
+  }
+
   readonly offers = computed(() => {
     const values = SIDES.map(side => marketOffer(this.s.package(side), this.dynasty()));
     return SIDES.map((side, i) => {

@@ -189,3 +189,25 @@ export function toggleDrop(plan:Plan, group:NonNullable<ReturnType<typeof evalua
     : [...current.slice(0,group.required-1),id];
   return {...plan,edits:{...plan.edits,[group.key]:selected}};
 }
+
+export function assessSide(trade: Exchange, plan: Plan) {
+  const assessment = evaluateRoster(trade,plan);
+  const required = assessment?.groups.reduce((n,g)=>n+g.required,0) ?? 0;
+  const gained = (assessment?.regular.openAfter ?? 0)-(assessment?.regular.open ?? 0);
+  return {trade,assessment,required,gained};
+}
+
+export type DropGroup = NonNullable<ReturnType<typeof evaluateRoster>>['groups'][number];
+
+export function alternatives(group:DropGroup) {
+  const used = new Set(group.selected.map(c=>c.p.assetId));
+  return group.eligible.filter(p=>!used.has(p.assetId));
+}
+
+export function replaceDrop(plan:Plan, group:DropGroup, current:string, replacement:string):Plan {
+  const ids = group.selected.map(c=>c.p.assetId!);
+  const index = ids.indexOf(current);
+  if (index<0 || !alternatives(group).some(p=>p.assetId===replacement)) return plan;
+  ids[index]=replacement;
+  return {...plan,edits:{...plan.edits,[group.key]:ids}};
+}
