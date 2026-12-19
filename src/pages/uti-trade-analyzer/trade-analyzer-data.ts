@@ -5,7 +5,7 @@ import type { TradeHistoryRequest } from '../../shared/league-api/league-api-dto
 import { databaseRoster, type ExpertRank } from './trade-roster';
 import { TEAM_NAMES } from './trade-analyzer-model';
 
-export type ScoreMode = 'dynasty' | 'performance';
+
 export interface Player {
   name: string;
   id?: string | number;
@@ -70,22 +70,9 @@ interface ExportScores {
   season: number;
   imported: string;
 }
-interface Tiers {
-  baseballTier(player: Player, mode: ScoreMode, rankings: Ranking[]): string;
-  packageTiers(players: Player[], mode: ScoreMode, rankings: Ranking[]): string;
-  isTop100Prospect(player: Player, rankings: Ranking[]): boolean;
-}
-interface PackageModel {
-  comparePackages(a: Player[], b: Player[], replacement: number | null, enabled: boolean): {
-    a: number;
-    b: number;
-    active: boolean;
-  };
-  replacementScore(players: Player[]): number | null;
-}
 interface Outlook {
   buildDynastyOutlook(player: Player): Player;
-  withScoreMode(player: Player, mode: ScoreMode): Player;
+  withScoreMode(player: Player, mode: 'dynasty'): Player;
 }
 interface TradeGlobals {
   UTI_ROSTERS?: Rosters;
@@ -106,19 +93,17 @@ export class TradeAnalyzerData {
     return loadTradeHistory(this.api,request);
   }
 
-  async load(mode: ScoreMode) {
+  async load() {
     const browser = this.document.defaultView as (Window & TradeGlobals) | null;
     if (!browser) throw Error('Trade Analyzer needs a browser window.');
     const rankings = browser.TOP_100_PLAYERS ?? [];
 
-    const tiers = await this.importModule<Tiers>('../scripts/baseball-tiers.mjs?v=explicit-rankings-1');
     const useApi = this.config.source === 'api' && this.config.tradeRoster;
     const players = await this.loadPlayers().catch(error => {
       if (!useApi) throw error;
       return [];
     });
 
-    const packageModel = await this.importModule<PackageModel>('../scripts/trade-package-values.mjs');
     const ratings = await Promise.all([
       this.importModule<{ fantraxPlayerScores: ExportScores }>('../data/fantrax-player-scores.js'),
       this.importModule<{ applyExportScore(player: Player, scores: ExportScores): Player }>('../scripts/fantrax-player-scores.mjs'),
@@ -163,7 +148,7 @@ export class TradeAnalyzerData {
     const rate = (player: Player): Player => {
       if (!ratings || !scores || !outlook) return { ...player, dynastyValue: null, dynastyRank: undefined };
       const scored = ratings[1].applyExportScore(player, scores);
-      return outlook.withScoreMode(outlook.buildDynastyOutlook(scored), mode);
+      return outlook.withScoreMode(outlook.buildDynastyOutlook(scored), 'dynasty');
     };
     return {
       teams: roster.teams,
@@ -172,12 +157,6 @@ export class TradeAnalyzerData {
       snapshotId: roster.snapshotId,
       players: roster.players.map(rate)
         .sort((a, b) => (b.dynastyValue ?? 0) - (a.dynastyValue ?? 0)),
-      ratingsSummary: scores ? `${scores.season} actual Fantrax league scores / Imported ${scores.imported.slice(0, 10)} / ${roster.source}` : roster.source,
-      baseballTier: (player: Player, scoreMode: ScoreMode) => tiers.baseballTier(player, scoreMode, rankings),
-      packageTiers: (players: Player[], scoreMode: ScoreMode) => tiers.packageTiers(players, scoreMode, rankings),
-      isTop100Prospect: (player: Player) => tiers.isTop100Prospect(player, rankings),
-      packageModel,
-      withScoreMode: outlook?.withScoreMode ?? rate,
     };
   }
 

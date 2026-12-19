@@ -1,11 +1,7 @@
 <div class="toolbar">
-  <div class="modes">
-    <button [attr.aria-pressed]="dynasty()" (click)="s.setScoreMode('dynasty')">Dynasty Value</button>
-    <button [attr.aria-pressed]="!dynasty()" (click)="s.setScoreMode('performance')">Performance</button>
-  </div>
+  <strong>Dynasty Value</strong>
   <button id="resetTradeBtn" (click)="s.clear()">Clear trade</button>
 </div>
-@if (!dynasty()) { <p>2026 Fantrax scores · Historical results only. Switch to Dynasty Value to compare picks.</p> }
 <div class="columns">
   @for (o of offers(); track o.side; let i = $index) {
     @let side = o.side;
@@ -30,24 +26,24 @@
           }
         </div>
         <select #draft [attr.aria-label]="'Add draft pick for '+s.team(side)" (change)="s.add(side,o.picks[draft.selectedIndex-1]);draft.selectedIndex=0">
-          <option disabled selected>{{ preview() ? "+ Estimated pick" : "+ Draft pick" }}</option>
-          @for (p of o.picks; track key(p)) { <option>{{ p.name }}{{ preview() ? " · Est. "+p.dynastyValue : "" }}</option> }
+          <option disabled selected>+ Estimated pick</option>
+          @for (p of o.picks; track key(p)) { <option>{{ p.name }} · Est. {{ p.dynastyValue }}</option> }
         </select>
       </div>
-      @if (preview() && o.players.some(pick)) { <small>Estimated picks · Ownership unverified</small> }
+      @if (o.players.some(pick)) { <small>Estimated picks · Ownership unverified</small> }
       <div class="list" [id]="side+'List'">
         @for (p of o.players; track key(p)) {
           <article [attr.data-asset-id]="p.assetId">
             <span class="avatar" aria-hidden="true">{{ pick(p) ? '#'+p.draftRound : initials(p) }}
               @if (p.mlbId) { <img [src]="photo(p.mlbId,96)" alt="" (error)="$any($event.target).hidden=true"> }
             </span>
-            <div>{{ p.name }}<small>{{ pick(p) ? (preview() ? (p.draftSlot ? 'Est. · Slot '+p.draftSlot : 'Est. · Neutral order') : 'Draft pick') : p.positions?.join(' / ') || p.role }}</small></div>
-            <strong>{{ !dynasty() && pick(p) ? '—' : p.dynastyValue ?? 'Unrated' }}</strong>
+            <div>{{ p.name }}<small>{{ pick(p) ? (p.draftSlot ? 'Est. · Slot '+p.draftSlot : 'Est. · Neutral order') : p.positions?.join(' / ') || p.role }}</small></div>
+            <strong>{{ p.dynastyValue ?? 'Unrated' }}</strong>
             <button [attr.aria-label]="'Remove '+p.name" (click)="s.remove(side,p)">×</button>
           </article>
         } @empty { <p>Add a player or draft pick to start.</p> }
       </div>
-      @if (preview() && ready()) {
+      @if (ready()) {
         @if (assessments()[i].assessment; as a) {
           @if (a.cuts.length) {
             <details class="drops">
@@ -66,111 +62,8 @@
     </section>
   }
 </div>
-@if (preview() && ready()) {
+@if (ready()) {
   <uti-roster-impact [sides]="assessments()" />
 } @else {
-<section class="verdict" aria-live="polite">
-  <small>Trade verdict</small>
-  @if (grades(); as g) {
-    <h2>{{ g.gap <= .05 ? 'Similar value for both teams' : s.team(g.net>0?'sideA':'sideB')+' gains more value' }}</h2>
-    <div class="columns">
-      @for (side of sides; track side; let i=$index) {
-        @let net = i ? -g.net : g.net;
-        @let received = offers()[1-i].total;
-        <div class="return" [class.second]="i">
-          <b>{{ g[side] }}</b>
-          <div>{{ s.team(side) }} <strong>{{ net>0?'+':'' }}{{ net | number:'1.0-2' }}</strong>
-            <div class="bar"><div [style.width.%]="100*received/(received+offers()[i].total)"></div></div>
-            <small>Receives {{ received }} · Sends {{ offers()[i].total }}</small>
-          </div>
-        </div>
-      }
-    </div>
-  } @else {
-    <h2>{{ ready() ? 'Comparison incomplete' : 'Build both packages to compare' }}</h2>
-    @if (ready()) { <p>Both packages need rated assets and at least one positive total. Picks count only in Dynasty Value.</p> }
-  }
-</section>
-@if (!preview()) {
-<details>
-  <summary>Detailed analysis {{ !preview() && space() ? '· Check roster space' : '' }}</summary>
-  <ng-container [ngTemplateOutlet]="analysis" />
-</details>
+  <p>Build both packages to compare.</p>
 }
-}
-<ng-template #analysis>
-  @if (!preview() && grades(); as g) {
-    <p>Gap of {{ g.gap*100 | number:'1.0-2' }}% = {{ (g.net < 0 ? -g.net : g.net) | number:'1.0-2' }} divided by the larger package. Grades exclude fit and roster costs.</p>
-  }
-  @if (preview()) {
-    <p>Each dynasty package uses the 1.6 power sum, raised to 1/1.6. Player prices stay unchanged. Pick estimates use the original 2027 slot (±10%) or neutral pricing when unknown. Pick ownership is unverified. Confirm the holder before trading. Picks use no roster space.</p>
-    @for (o of offers(); track o.side) {
-      @if (!o.missing) { <p>{{ s.team(o.side) }} · Individual sum {{ o.raw }} · Package {{ o.total }}</p> }
-    }
-  } @else if (space(); as room) {
-    <section class="space">
-      <h3>{{ room.team }} receives {{ room.extra }} more {{ room.extra === 1 ? 'player' : 'players' }} than it sends</h3>
-      <p>Capacity unverified. Check eligible openings, including minor league and IL rules. Picks use no current roster spots.</p>
-      @if (dynasty() && grades()) {
-        <label>Required drops for this scenario
-          <select id="requiredDrops" [value]="required()" (change)="required.set(+$any($event.target).value)">
-            <option value="-1">Unknown capacity</option>
-            <option value="0">None · enough open spots</option>
-            @for (n of room.choices; track n) { <option [value]="n">{{ n }} required</option> }
-          </select>
-        </label>
-        @for (id of cuts(); track $index; let i=$index) {
-          <label>Drop {{ i+1 }} from {{ room.team }}
-            <select class="cut" [value]="id" (change)="chooseCut(i,$any($event.target).value)">
-              <option value="">Choose a retained player</option>
-              @for (p of room.retained; track key(p)) {
-                <option [value]="key(p)" [disabled]="id !== key(p) && cuts().includes(key(p))">{{ p.name }} · {{ p.dynastyValue ?? 'Unrated' }}</option>
-              }
-            </select>
-          </label>
-        }
-        @if (impact(); as result) {
-          <p>{{ room.team }} only · Market net {{ (room.owner === 'sideA' ? grades()!.net : -grades()!.net) | number:'1.0-2' }} − {{ result.cost }} in drops = <strong>{{ result.net | number:'1.0-2' }}</strong></p>
-        } @else if (required() > 0) {
-          <p>Owner impact unavailable until every required drop has a distinct, rated player.</p>
-        } @else if (required() === 0) { <p>No drop needed. Market values stand.</p> }
-        <p>Hypothetical only. No roster changes are submitted.</p>
-      }
-    </section>
-  }
-  <p>{{ s.ratingsSummary() }}</p>
-  <p>Dynasty blends the expert baseline with up to 30% sample-weighted production. Past scores are descriptive. Risk is an editorial penalty scale. Higher numbers mean more risk.</p>
-  <div class="columns">
-    @for (o of offers(); track o.side) {
-      <div>
-        <h3>{{ o.recipient }} receives</h3>
-        @if (ready()) {
-          @for (position of lostPositions(o.side); track position) {
-            <p>Check {{ position }} depth. No incoming player covers that outgoing position.</p>
-          }
-        }
-        @for (p of o.players; track key(p)) {
-          <h4>{{ p.name }}</h4>
-          @if (pick(p)) { <p>Dynasty only · {{ p.dynastyValue }} points · No roster slot</p> }
-          @else {
-            @if (p.dynastyBreakdown; as d) {
-              <p>Rank {{ p.dynastyRank ?? '—' }} · Baseline {{ d.baseline ?? '—' }} · Production {{ (d.productionScore | number:'1.0-2') ?? '—' }} ({{ d.productionWeight*100 | number:'1.0-1' }}%) · Dynasty {{ p.dynastyOutlook ?? 'unrated' }}</p>
-              <p>{{ p.dynastyConfidence }}</p>
-              <p>@for (year of d.seasons; track $index) { <span>{{ year.season }} · {{ year.reliability ? year.score : '—' }}</span> }</p>
-            }
-            <p>Age {{ p.age ?? '—' }} · Risk {{ p.riskPenalty ?? '—' }} @if (p.prospectRank) { · Prospect #{{ p.prospectRank }} }</p>
-            <p>{{ needs(p,o.recipient) ? 'Helps with '+needs(p,o.recipient) : 'No verified strength for a preset need.' }}</p>
-          }
-        }
-      </div>
-    }
-  </div>
-  <p>Needs use preset team priorities and profile scores of 60 or higher. Full roster changes are not calculated. A dash indicates missing data or no sample.</p>
-  @if (!preview()) {
-  <details>
-    <summary>How market grades work</summary>
-    <p>Read each row as the larger return followed by the smaller return. The first matching limit applies.</p>
-    @for (band of bands; track band[0]) { <p>Up to {{ band[0] }}% · {{ band[1] }} / {{ band[2] }}</p> }
-  </details>
-  }
-</ng-template>
